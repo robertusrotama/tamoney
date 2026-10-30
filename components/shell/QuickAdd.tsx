@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { TxForm } from "@/components/transactions/TxForm";
 import { Button } from "@/components/ui/Button";
@@ -16,22 +16,7 @@ const noop = () => () => {};
 export function QuickAdd({ wallets, categories, budgetPeriod }: { wallets: Wallet[]; categories: Category[]; budgetPeriod?: { id: string; label: string } }) {
   const d = useDialog();
   const t = useT();
-  const mounted = useSyncExternalStore(
-    noop,
-    () => true,
-    () => false,
-  ); // document.body exists only on the client
-  // ?scan=1: opened by the iPhone "share struk" Shortcut (screenshot already on the clipboard).
-  const [scanPrompt, setScanPrompt] = useState(false);
-  const { show } = d;
-  useEffect(() => {
-    const url = new URL(location.href);
-    if (!url.searchParams.has("scan")) return;
-    url.searchParams.delete("scan");
-    history.replaceState(history.state, "", url);
-    setScanPrompt(true);
-    show();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on arrival
+  const mounted = useSyncExternalStore(noop, () => true, () => false); // document.body exists only on the client
   return (
     <>
       <span className="hidden md:contents">
@@ -55,7 +40,7 @@ export function QuickAdd({ wallets, categories, budgetPeriod }: { wallets: Walle
           document.body,
         )}
       <Dialog open={d.open} origin={d.origin} onClose={d.close} title={t("Catat Transaksi")}>
-        <TxForm wallets={wallets} categories={categories} onDone={d.close} budgetPeriod={budgetPeriod} scanPrompt={scanPrompt} />
+        <TxForm wallets={wallets} categories={categories} onDone={d.close} budgetPeriod={budgetPeriod} />
       </Dialog>
     </>
   );

@@ -19,14 +19,11 @@ import type { Tx, Wallet } from "@/lib/types";
 const TOP_UP = [50_000, 100_000, 1_000_000];
 
 /** wallets = active wallets; an edited transfer also offers its own (possibly archived) wallets. */
-type Prefill = { walletId?: string | null; toWalletId?: string | null; amount?: number; note?: string; date?: string | null };
-
-/** `prefill` = a scanned receipt (new transfer only). */
-export function TransferForm({ wallets, initial, onDone, prefill }: { wallets: Wallet[]; initial?: Tx; onDone?: () => void; prefill?: Prefill }) {
+export function TransferForm({ wallets, initial, onDone }: { wallets: Wallet[]; initial?: Tx; onDone?: () => void }) {
   const { state, pending, onSubmit, version } = useFormDone(saveTransfer, onDone);
   const t = useT();
   const options = wallets.map((w) => ({ value: w.id, label: w.name, icon: WALLET_ICON[w.type] }));
-  const [amount, setAmount] = useState(initial ? withDots(String(initial.amount)) : prefill?.amount ? withDots(String(prefill.amount)) : "");
+  const [amount, setAmount] = useState(initial ? withDots(String(initial.amount)) : "");
   const defaultWallet = useDefaultWalletId(wallets);
 
   return (
@@ -38,18 +35,12 @@ export function TransferForm({ wallets, initial, onDone, prefill }: { wallets: W
             name="wallet_id"
             label={t("Dari dompet")}
             placeholder={t("Pilih dompet")}
-            defaultValue={initial?.wallet_id ?? prefill?.walletId ?? defaultWallet}
+            defaultValue={initial?.wallet_id ?? defaultWallet}
             options={options}
           />
         </Field>
         <Field label={t("Ke dompet")}>
-          <Picker
-            name="to_wallet_id"
-            label={t("Ke dompet")}
-            placeholder={t("Pilih dompet")}
-            defaultValue={initial?.to_wallet_id ?? prefill?.toWalletId ?? ""}
-            options={options}
-          />
+          <Picker name="to_wallet_id" label={t("Ke dompet")} placeholder={t("Pilih dompet")} defaultValue={initial?.to_wallet_id ?? ""} options={options} />
         </Field>
       </div>
       <div className="space-y-2">
@@ -73,15 +64,10 @@ export function TransferForm({ wallets, initial, onDone, prefill }: { wallets: W
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("Catatan")}>
-          <Input name="note" defaultValue={initial?.note ?? prefill?.note ?? ""} maxLength={200} placeholder={t("Opsional")} />
+          <Input name="note" defaultValue={initial?.note ?? ""} maxLength={200} placeholder={t("Opsional")} />
         </Field>
         <Field label={t("Tanggal")}>
-          <DateField
-            name="occurred_at"
-            label={t("Tanggal")}
-            today={todayWib()}
-            defaultValue={initial ? wibDate(initial.occurred_at) : (prefill?.date ?? todayWib())}
-          />
+          <DateField name="occurred_at" label={t("Tanggal")} today={todayWib()} defaultValue={initial ? wibDate(initial.occurred_at) : todayWib()} />
         </Field>
       </div>
       <FormError message={state.error} />
