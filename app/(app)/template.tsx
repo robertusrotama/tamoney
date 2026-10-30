@@ -1,7 +1,12 @@
 "use client";
 
-import { animate, stagger } from "motion/react";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { animate } from "motion/react";
+import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+
+const subscribe = () => () => {};
+
+// Opacity on an ancestor turns backdrop blur off (Safari) until it ends: glass blocks only rise, they don't fade.
+const GLASS = '.glass, [class*="backdrop-blur"]';
 
 /**
  * Remounts on every menu switch (Next.js template): the new page's top-level blocks — title, cards, sections —
@@ -10,24 +15,29 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
  */
 export default function Template({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Hydration renders with the server snapshot (true); a client navigation mounts with the client one (false).
+  const hydrating = useRef(
+    useSyncExternalStore(
+      subscribe,
+      () => false,
+      () => true,
+    ),
+  ).current;
 
   useLayoutEffect(() => {
     const root = ref.current;
-    if (!root) return;
+    if (!root || hydrating) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const firstLoad = document.readyState !== "complete";
-    let run: ReturnType<typeof animate> | undefined;
+    let runs: ReturnType<typeof animate>[] = [];
     const reveal = () => {
-      if (firstLoad) return;
       const page = root.firstElementChild;
       const blocks = page ? ([...page.children].slice(0, 12) as HTMLElement[]) : [];
-      if (!blocks.length) return;
-      run?.stop();
-      run = animate(blocks, still ? { opacity: [0, 1] } : { opacity: [0, 1], y: [14, 0], scale: [0.985, 1] }, {
-        type: "spring",
-        bounce: 0,
-        duration: 0.45,
-        delay: stagger(0.05),
+      runs.forEach((r) => r.stop());
+      runs = blocks.map((el, i) => {
+        const glass = el.matches(GLASS) || !!el.querySelector(GLASS);
+        const fade = glass ? {} : { opacity: [0, 1] };
+        const move = still ? {} : { y: [14, 0], scale: [0.985, 1] };
+        return animate(el, { ...fade, ...move }, { type: "spring", bounce: 0, duration: 0.45, delay: i * 0.05 });
       });
     };
     reveal();
@@ -36,9 +46,9 @@ export default function Template({ children }: { children: ReactNode }) {
     mo.observe(root, { childList: true });
     return () => {
       mo.disconnect();
-      run?.stop();
+      runs.forEach((r) => r.stop());
     };
-  }, []);
+  }, [hydrating]);
 
   return <div ref={ref}>{children}</div>;
 }
