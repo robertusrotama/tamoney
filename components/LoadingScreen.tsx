@@ -17,6 +17,10 @@ const LINES = [
 ];
 
 const STEP_MS = 1100;
+
+// The root loading screen hands over to the warmup one (shell/Warmup) a moment later: keep counting, don't restart at 1.
+let startedAt = 0;
+let lastSeen = 0;
 const DASHES = ["#34c759", "#ffcc00", "#ff2d55", "#ff9500", "#ff3b30", "#34c759", "#ffcc00", "#ff9500", "#ff2d55", "#ff3b30", "#ffcc00", "#34c759"];
 
 /** Ring of colored dashes, turning slowly (opacity-only fallback under Reduce Motion via MotionConfig). */
@@ -61,8 +65,14 @@ export function LoadingScreen() {
   const [step, setStep] = useState(0);
 
   useEffect(() => {
-    const id = setInterval(() => setStep((s) => Math.min(s + 1, LINES.length - 1)), STEP_MS);
-    return () => clearInterval(id);
+    if (performance.now() - lastSeen > 1000) startedAt = performance.now();
+    const tick = () => setStep(Math.min(Math.floor((performance.now() - startedAt) / STEP_MS), LINES.length - 1));
+    tick();
+    const id = setInterval(tick, 200);
+    return () => {
+      clearInterval(id);
+      lastSeen = performance.now();
+    };
   }, []);
 
   const shown = LINES.slice(0, step + 1)

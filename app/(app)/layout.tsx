@@ -5,6 +5,7 @@ import { PrivacyProvider } from "@/components/ui/Privacy";
 import { Notifications } from "@/components/shell/Notifications";
 import { QuickAdd } from "@/components/shell/QuickAdd";
 import { UserMenu } from "@/components/shell/UserMenu";
+import { Warmup } from "@/components/shell/Warmup";
 import { localeOf, makeT } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n-server";
 import { monthLabel } from "@/lib/budget";
@@ -32,6 +33,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
 
   return (
     <PrivacyProvider initial={cookieStore.get(HIDE_BALANCE_COOKIE)?.value === "1"}>
+      <Warmup />
       <AppShell
         initialCollapsed={cookieStore.get(SIDEBAR_COOKIE)?.value === "1"}
         header={
