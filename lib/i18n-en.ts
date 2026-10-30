@@ -551,4 +551,12 @@ export const EN: Record<string, string> = {
   "Ngecek tanggal sama tokonya…": "Checking the date and the shop…",
   "Nebak kategorinya dari kebiasaan kamu…": "Guessing the category from your habits…",
   "Dikit lagi, lagi dirapihin…": "Almost there, tidying up…",
+  "Aduh geli! Udah dong 😾": "Hey, that tickles! Stop it 😾",
+  "Colek kucing TaMoney": "Poke the TaMoney cat",
+  "Cuan! 💰": "Ka-ching! 💰",
+  "Hemat pangkal kaya!": "Saving is the root of wealth!",
+  "Nabung dulu, jajan nanti.": "Save first, treat yourself later.",
+  "Semangat cari cuan!": "Go get that money!",
+  "Meong~ 🐾": "Meow~ 🐾",
+  "Catat terus ya!": "Keep logging!",
 };
