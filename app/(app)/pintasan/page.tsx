@@ -21,6 +21,7 @@ export default async function PintasanPage() {
       : t("belum pernah");
   const h = await headers();
   const endpoint = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}/api/pintasan`;
+  const scanUrl = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}/?scan=1`;
   const h2 = "mb-2 px-1 text-[20px] font-bold tracking-[-0.01em]";
 
   return (
@@ -83,6 +84,37 @@ export default async function PintasanPage() {
               "Kategori bahasa Inggris dari AI (Food, Transportation, Bills, …) otomatis dipetakan; yang tidak dikenal masuk kategori Lainnya. Sumber harus cocok dengan nama dompet aktif (Credit Card → Kartu Kredit, Cash → Tunai).",
             )}
           </p>
+        </Card>
+      </section>
+
+      <section>
+        <h2 className={h2}>{t("Scan struk dari Share Sheet")}</h2>
+        <Card className="space-y-4 text-[15px]">
+          <p className="text-on-surface-variant">
+            {t("Screenshot struk atau bukti transfer, tekan Bagikan, pilih Shortcut ini. TaMoney terbuka; ketuk Tempel dan form terisi otomatis.")}
+          </p>
+          <div className="space-y-1.5">
+            <Label>{t("URL untuk Shortcut")}</Label>
+            <div className="flex items-center gap-2">
+              <code className="min-w-0 flex-1 truncate rounded-[8px] bg-surface-dim px-2.5 py-2 text-[13px]">{scanUrl}</code>
+              <CopyButton text={scanUrl} label={t("Salin")} />
+            </div>
+          </div>
+          <ol className="list-decimal space-y-1.5 pl-5">
+            <li>
+              {t("Buat Shortcut baru, nyalakan")} <b>Show in Share Sheet</b> {t("dengan tipe")} <b>Images</b>.
+            </li>
+            <li>
+              {t("Tambah aksi")} <b>Extract Text from Image</b> ({t("isinya: Shortcut Input")}).
+            </li>
+            <li>
+              {t("Tambah aksi")} <b>Copy to Clipboard</b> ({t("isinya: Text dari langkah sebelumnya")}).
+            </li>
+            <li>
+              {t("Tambah aksi")} <b>Open URLs</b> {t("dengan URL di atas.")}
+            </li>
+            <li>{t("Beri nama, mis. Catat ke TaMoney.")}</li>
+          </ol>
         </Card>
       </section>
     </div>

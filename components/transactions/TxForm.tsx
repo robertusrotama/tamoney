@@ -17,6 +17,8 @@ import { useFormDone } from "@/components/ui/useFormDone";
 import { useDefaultWalletId } from "@/components/wallets/DefaultWallet";
 import { TransferForm } from "@/components/wallets/TransferForm";
 import { saveTransaction } from "@/lib/actions/transactions";
+import type { ReceiptDraft } from "@/lib/receipt-text";
+import { ScanReceipt } from "./ScanReceipt";
 import { parseRupiah } from "@/lib/money";
 import { todayWib, wibDate } from "@/lib/reports";
 import type { Category, Tx, Wallet } from "@/lib/types";
@@ -33,6 +35,7 @@ export function TxForm({
   initial,
   onDone,
   budgetPeriod,
+  scanPrompt,
 }: {
   wallets: Wallet[];
   categories: Category[];
@@ -40,6 +43,8 @@ export function TxForm({
   onDone?: () => void;
   /** Running salary period: offers "Masukkan ke budget bulanan" for income. */
   budgetPeriod?: { id: string; label: string };
+  /** Opened from the iPhone "share struk" Shortcut: the paste button is highlighted. */
+  scanPrompt?: boolean;
 }) {
   const { state, pending, onSubmit, version } = useFormDone(saveTransaction, onDone);
   const t = useT();
@@ -54,11 +59,22 @@ export function TxForm({
   const defaultWallet = useDefaultWalletId(wallets);
   const [walletId, setWalletId] = useState(initial?.wallet_id ?? defaultWallet);
   const [amount, setAmount] = useState(initial ? withDots(String(initial.amount)) : "");
+  // A scanned receipt prefills the form; a new key re-applies the field defaults.
+  const [scan, setScan] = useState<ReceiptDraft | null>(null);
+  const [scanKey, setScanKey] = useState(0);
   const [seenVersion, setSeenVersion] = useState(version);
   if (version !== seenVersion) {
     setSeenVersion(version);
     setAmount("");
+    setScan(null);
   }
+  const onScan = (r: ReceiptDraft) => {
+    setKind(r.kind);
+    setAmount(withDots(String(r.amount)));
+    if (r.walletId) setWalletId(r.walletId);
+    setScan(r);
+    setScanKey((k) => k + 1);
+  };
 
   if (wallets.length === 0) {
     return (
@@ -107,6 +123,7 @@ export function TxForm({
   return (
     <div className="space-y-4">
       {switcher}
+      {!initial && <ScanReceipt onRead={onScan} highlight={scanPrompt && !scan} />}
       {/* popLayout: the new form is in place (and measured) at once while the old one fades out on top,
           so AutoHeight glides straight from the old height to the new one. */}
       <AutoHeight>
@@ -122,10 +139,19 @@ export function TxForm({
               wallets.length < 2 ? (
                 <p className="text-[15px] text-on-surface-variant">{t("Butuh minimal 2 dompet aktif untuk transfer.")}</p>
               ) : (
-                <TransferForm wallets={wallets} onDone={onDone} />
+                <TransferForm
+                  key={scanKey}
+                  wallets={wallets}
+                  onDone={onDone}
+                  prefill={
+                    scan?.kind === "transfer"
+                      ? { walletId: scan.walletId, toWalletId: scan.toWalletId, amount: scan.amount, note: scan.note, date: scan.date }
+                      : undefined
+                  }
+                />
               )
             ) : (
-              <form method="post" onSubmit={onSubmit} key={version} className="space-y-4">
+              <form method="post" onSubmit={onSubmit} key={`${version}-${scanKey}`} className="space-y-4">
                 {initial && <input type="hidden" name="id" value={initial.id} />}
                 <input type="hidden" name="kind" value={kind} />
 
@@ -152,7 +178,7 @@ export function TxForm({
                       key={kind}
                       name="category_id"
                       label={t("Kategori")}
-                      defaultValue={initial?.kind === kind ? (initial.category_id ?? "") : ""}
+                      defaultValue={scan?.kind === kind ? (scan.categoryId ?? "") : initial?.kind === kind ? (initial.category_id ?? "") : ""}
                       options={options.map((c) => ({
                         value: c.id,
                         label: c.name,
@@ -205,10 +231,15 @@ export function TxForm({
                   </>
                 )}
                 <Field label={t("Catatan")}>
-                  <Input name="note" defaultValue={initial?.note ?? ""} maxLength={200} placeholder={t("Contoh: Makan siang mie ayam")} />
+                  <Input name="note" defaultValue={scan?.note ?? initial?.note ?? ""} maxLength={200} placeholder={t("Contoh: Makan siang mie ayam")} />
                 </Field>
                 <Field label={t("Tanggal")}>
-                  <DateField name="occurred_at" label={t("Tanggal")} today={todayWib()} defaultValue={initial ? wibDate(initial.occurred_at) : todayWib()} />
+                  <DateField
+                    name="occurred_at"
+                    label={t("Tanggal")}
+                    today={todayWib()}
+                    defaultValue={scan?.date ?? (initial ? wibDate(initial.occurred_at) : todayWib())}
+                  />
                 </Field>
 
                 <FormError message={state.error} />
