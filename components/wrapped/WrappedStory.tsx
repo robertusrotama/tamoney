@@ -1,12 +1,13 @@
 "use client";
 
-import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useLocale, useT } from "@/components/I18n";
 import { Icon } from "@/components/ui/Icon";
 import { formatRupiah } from "@/lib/money";
 import type { Wrapped } from "@/lib/wrapped";
+import { CompareBars, CountUp, GrowBars, ParticleNumber, RekapCat } from "./RekapMotion";
 
 const SLIDE_MS = 6000;
 
@@ -20,17 +21,6 @@ const BG = [
   "linear-gradient(160deg, #ffd60a 0%, #ff9f0a 50%, #3a2200 100%)",
   "linear-gradient(160deg, #30d158 0%, #0a84ff 50%, #1c1c1e 100%)",
 ];
-
-/** Rupiah counting up from 0 when the slide appears. */
-function CountUp({ value, className = "" }: { value: number; className?: string }) {
-  const mv = useMotionValue(0);
-  const text = useTransform(mv, (v) => formatRupiah(Math.round(v)));
-  useEffect(() => {
-    const c = animate(mv, value, { duration: 1.4, ease: [0.16, 1, 0.3, 1] });
-    return () => c.stop();
-  }, [mv, value]);
-  return <motion.span className={`tabular-nums ${className}`}>{text}</motion.span>;
-}
 
 /** Children rise in one after another. */
 function Rise({ i = 0, children, className = "" }: { i?: number; children: ReactNode; className?: string }) {
@@ -74,6 +64,7 @@ export function WrappedStory({ data, months }: { data: Wrapped; months: string[]
     ? []
     : [
         <>
+          <RekapCat className="-mt-4 mb-2 h-[240px] w-full" />
           <Rise>
             <p className={kicker}>{t("Rekap TaMoney")}</p>
           </Rise>
@@ -86,14 +77,17 @@ export function WrappedStory({ data, months }: { data: Wrapped; months: string[]
         </>,
         <>
           <Rise>
-            <p className={kicker}>{t("Uang masuk")}</p>
-            <CountUp value={data.income} className={huge} />
+            <p className={kicker}>{t("Uang masuk vs keluar")}</p>
           </Rise>
-          <Rise i={2} className="mt-8">
-            <p className={kicker}>{t("Uang keluar")}</p>
-            <CountUp value={data.expense} className={huge} />
+          <Rise i={1} className="mt-6">
+            <GrowBars
+              rows={[
+                { label: t("Uang masuk"), value: data.income, strong: data.income >= data.expense },
+                { label: t("Uang keluar"), value: data.expense, strong: data.expense > data.income },
+              ]}
+            />
           </Rise>
-          <Rise i={4} className="mt-8">
+          <Rise i={3} className="mt-8">
             <p className="text-[20px] font-medium text-white/85">{t("dari {n} transaksi", { n: data.txCount })}</p>
           </Rise>
         </>,
@@ -102,9 +96,7 @@ export function WrappedStory({ data, months }: { data: Wrapped; months: string[]
             <Rise>
               <p className={kicker}>{t("Kamu berhasil nabung")}</p>
             </Rise>
-            <Rise i={1}>
-              <CountUp value={data.saved} className={huge} />
-            </Rise>
+            <ParticleNumber text={formatRupiah(data.saved)} className="mt-2 h-[120px]" />
             {data.savedRate !== null && (
               <Rise i={2}>
                 <p className="mt-4 text-[20px] font-medium text-white/85">{t("{x} dari pemasukanmu tidak terpakai. Mantap!", { x: pct(data.savedRate) })}</p>
@@ -116,9 +108,7 @@ export function WrappedStory({ data, months }: { data: Wrapped; months: string[]
             <Rise>
               <p className={kicker}>{t("Bulan ini tekor")}</p>
             </Rise>
-            <Rise i={1}>
-              <CountUp value={-data.saved} className={huge} />
-            </Rise>
+            <ParticleNumber text={formatRupiah(-data.saved)} accent="#ff8a8a" className="mt-2 h-[120px]" />
             <Rise i={2}>
               <p className="mt-4 text-[20px] font-medium text-white/85">{t("Pengeluaran lebih besar dari pemasukan. Bulan depan pasti bisa!")}</p>
             </Rise>
@@ -133,23 +123,11 @@ export function WrappedStory({ data, months }: { data: Wrapped; months: string[]
               <h2 className={huge}>{data.top[0].name}</h2>
             </Rise>
             <Rise i={2}>
-              <p className="mt-3 text-[22px] font-semibold">
-                <CountUp value={data.top[0].amount} /> · {t("{x} dari pengeluaran", { x: pct(data.top[0].share) })}
-              </p>
+              <p className="mt-2 text-[18px] font-medium text-white/85">{t("{x} dari pengeluaran", { x: pct(data.top[0].share) })}</p>
             </Rise>
-            {data.top.length > 1 && (
-              <Rise i={3} className="mt-10 space-y-3">
-                {data.top.slice(1).map((c, i) => (
-                  <div key={c.name} className="flex items-baseline justify-between gap-4 border-t border-white/25 pt-3 text-[19px]">
-                    <span className="font-semibold">
-                      <span className="mr-3 text-white/60 tabular-nums">#{i + 2}</span>
-                      {c.name}
-                    </span>
-                    <span className="font-medium tabular-nums">{formatRupiah(c.amount)}</span>
-                  </div>
-                ))}
-              </Rise>
-            )}
+            <Rise i={3} className="mt-8">
+              <GrowBars rows={data.top.map((c, i) => ({ label: `#${i + 1}  ${c.name}`, value: c.amount, strong: i === 0 }))} />
+            </Rise>
           </>
         ) : null,
         data.expenseDelta !== null ? (
@@ -163,15 +141,18 @@ export function WrappedStory({ data, months }: { data: Wrapped; months: string[]
                 {pct(data.expenseDelta)}
               </p>
             </Rise>
-            <Rise i={2}>
-              <p className="mt-4 text-[20px] font-medium text-white/85">
+            <Rise i={2} className="mt-6">
+              <CompareBars before={data.prevExpense} after={data.expense} beforeLabel={prevMonth} afterLabel={monthName(data.month, { month: "long" })} />
+            </Rise>
+            <Rise i={3}>
+              <p className="mt-4 text-[18px] font-medium text-white/85">
                 {data.expenseDelta > 0
                   ? t("Pengeluaranmu naik dari {from} jadi {to}.", { from: formatRupiah(data.prevExpense), to: formatRupiah(data.expense) })
                   : t("Pengeluaranmu turun dari {from} jadi {to}. Keren!", { from: formatRupiah(data.prevExpense), to: formatRupiah(data.expense) })}
               </p>
             </Rise>
             {data.biggestRise && (
-              <Rise i={3} className="mt-10 rounded-[20px] bg-black/20 p-4">
+              <Rise i={4} className="mt-6 rounded-[20px] bg-black/20 p-4">
                 <p className="text-[15px] text-white/75">{t("Paling naik")}</p>
                 <p className={big}>{data.biggestRise.name}</p>
                 <p className="text-[17px] font-medium">+{formatRupiah(data.biggestRise.diff)}</p>
@@ -209,6 +190,7 @@ export function WrappedStory({ data, months }: { data: Wrapped; months: string[]
   // Last slide: the summary, plus other months.
   const outro = (
     <>
+      {!empty && <RekapCat className="-mt-6 mb-1 h-[170px] w-full" every={2.2} />}
       <Rise>
         <p className={kicker}>{t("Rekap {month}", { month })}</p>
       </Rise>

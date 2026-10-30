@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { MENU_ROUTES } from "./PrefetchMenus";
@@ -15,6 +16,8 @@ const MAX_MS = 15_000; // never trap the user behind a slow or failed prefetch
  */
 export function Warmup() {
   const [warm, setWarm] = useState(false);
+  // the rekap story is its own full-screen show with timed slides: never cover its first seconds
+  const story = usePathname().startsWith("/rekap");
 
   useEffect(() => {
     const t0 = performance.now();
@@ -41,7 +44,7 @@ export function Warmup() {
 
   return (
     <AnimatePresence>
-      {!warm && (
+      {!warm && !story && (
         <motion.div key="warmup" exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="fixed inset-0 z-[100]">
           <LoadingScreen />
         </motion.div>

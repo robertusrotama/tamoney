@@ -559,4 +559,5 @@ export const EN: Record<string, string> = {
   "Semangat cari cuan!": "Go get that money!",
   "Meong~ 🐾": "Meow~ 🐾",
   "Catat terus ya!": "Keep logging!",
+  "Uang masuk vs keluar": "Money in vs out",
 };
