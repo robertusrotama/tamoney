@@ -23,6 +23,8 @@ let startedAt = 0;
 let lastSeen = 0;
 const DASHES = ["#34c759", "#ffcc00", "#ff2d55", "#ff9500", "#ff3b30", "#34c759", "#ffcc00", "#ff9500", "#ff2d55", "#ff3b30", "#ffcc00", "#34c759"];
 
+const round = (n: number) => Math.round(n * 100) / 100;
+
 /** Ring of colored dashes, turning slowly (opacity-only fallback under Reduce Motion via MotionConfig). */
 function Spinner() {
   return (
@@ -41,10 +43,11 @@ function Spinner() {
         return (
           <line
             key={i}
-            x1={18 + Math.cos(a) * r1}
-            y1={18 + Math.sin(a) * r1}
-            x2={18 + Math.cos(a) * r2}
-            y2={18 + Math.sin(a) * r2}
+            // rounded: server and browser Math.sin/cos can differ in the last digit (hydration mismatch)
+            x1={round(18 + Math.cos(a) * r1)}
+            y1={round(18 + Math.sin(a) * r1)}
+            x2={round(18 + Math.cos(a) * r2)}
+            y2={round(18 + Math.sin(a) * r2)}
             stroke={c}
             strokeWidth="3"
             strokeLinecap="round"

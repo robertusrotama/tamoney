@@ -31,13 +31,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const lang = asLang(jar.get(LANG_COOKIE)?.value);
   return (
     <html lang={lang} className="h-full antialiased" data-theme={theme === "light" || theme === "dark" ? theme : undefined}>
-      <head>
-        {/* eslint-disable-next-line @next/next/no-page-custom-font, @next/next/google-font-display -- icon font; "block" hides raw ligature names while loading */}
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"
-        />
-      </head>
       <body className="min-h-full font-sans">
         <I18nProvider lang={lang}>
           <MotionProvider>
