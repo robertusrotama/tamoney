@@ -58,6 +58,8 @@ export function WrappedStory({ data, months }: { data: Wrapped; months: string[]
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
+  // Menus stay cached for a while (staleTimes); the rekap always recounts from the latest data when opened.
+  useEffect(() => router.refresh(), [router]);
   const monthName = (ym: string, opts: Intl.DateTimeFormatOptions = { month: "long", year: "numeric" }) =>
     new Intl.DateTimeFormat(locale, { ...opts, timeZone: "UTC" }).format(new Date(`${ym}-01T00:00:00Z`));
   const dayName = (d: string) =>
