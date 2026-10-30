@@ -24,35 +24,53 @@ export function parseAmount(raw: string): number | null {
 // Rupiah amounts: with thousand separators, or Rp-prefixed, or 4–9 plain digits (no long ids or phone numbers).
 const MONEY = /(?:rp\.?\s*|idr\s*)?(?:\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d{4,9}(?:[.,]\d{2})?)(?!\d)/gi;
 const RP_MONEY = /(?:rp\.?\s*|idr\s*)(?:\d{1,3}(?:[.,]\d{3})+|\d+)(?:[.,]\d{2})?/gi;
+// With thousand separators only: menu prices, totals. No account numbers or codes.
+const SEPARATED = /\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?(?!\d)/g;
 
-const AMOUNT_LABELS: [RegExp, number][] = [
-  [/grand\s*total/, 100],
-  [/total\s*(bayar|pembayaran|tagihan|belanja|transaksi|transfer|harga)/, 90],
-  [/(?<!sub\s?)\btotal\b/, 80],
-  [/\b(nominal|jumlah|amount|nilai transaksi)\b/, 70],
-  [/\b(dibayar|pembayaran|bayar)\b/, 60],
-  [/sub\s?total/, 30],
-];
+// What the bill sums up to. The bottom-most of these wins (a restaurant bill: Subtotal → Service → Tax → Total).
+const TOTAL_LABEL = /grand\s*total|sub\s?total|\btotal\b|\bnominal\b|\bjumlah\b|\bamount\b|nilai transaksi/;
+// Weaker: "Bayar 300.000" is often the cash handed over, so only when there's no total at all.
+const PAID_LABEL = /\b(dibayar|pembayaran|bayar)\b/;
 // Lines that carry a number but never the amount paid.
-const NOT_AMOUNT = /tunai|cash|kembali|change|diskon|discount|hemat|ppn|pajak|tax|poin|point|saldo|biaya admin|admin fee|no\.? ref|referensi/;
+const NOT_AMOUNT =
+  /tunai|cash|kembali|change|diskon|discount|hemat|ppn|pajak|tax|service|servis|poin|point|saldo|biaya admin|admin fee|no\.? ref|referensi|total item|total qty|jumlah item/;
+
+const amounts = (line: string | undefined) => (line?.match(MONEY) ?? []).map(parseAmount).filter((n): n is number => !!n);
+const onlyMoney = (line: string | undefined) => !!line && /^(?:rp\.?\s*|idr\s*)?[\d.,]+$/i.test(line.trim()) && amounts(line).length > 0;
+
+/** The amount for the label on line i: on that line, or alone on the next one (an app screenshot puts "Total"
+ *  above its number). Not when a whole column of numbers follows: that's OCR reading a two-column bill
+ *  column by column, and the next number belongs to the first menu item. */
+function labelled(lines: string[], i: number): number | null {
+  const same = amounts(lines[i]);
+  if (same.length) return Math.max(...same);
+  if (onlyMoney(lines[i + 1]) && !onlyMoney(lines[i + 2])) return Math.max(...amounts(lines[i + 1]));
+  return null;
+}
+
+function bottomMost(lines: string[], label: RegExp): number | null {
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const lower = lines[i].toLowerCase();
+    if (!label.test(lower) || NOT_AMOUNT.test(lower)) continue;
+    const n = labelled(lines, i);
+    if (n) return n;
+  }
+  return null;
+}
 
 function findAmount(lines: string[]): number | null {
-  let best: { p: number; n: number } | null = null;
-  lines.forEach((line, i) => {
-    const lower = line.toLowerCase();
-    if (NOT_AMOUNT.test(lower)) return;
-    const p = AMOUNT_LABELS.find(([re]) => re.test(lower))?.[1];
-    if (!p) return;
-    // value on the same line, or on the next one (app screenshots put "Total" above the number)
-    const nums = (line.match(MONEY) ?? lines[i + 1]?.match(MONEY) ?? []).map(parseAmount).filter((n): n is number => !!n);
-    if (!nums.length) return;
-    const n = Math.max(...nums);
-    if (!best || p > best.p || (p === best.p && n > best.n)) best = { p, n };
-  });
-  if (best) return (best as { n: number }).n;
+  const labelledTotal = bottomMost(lines, TOTAL_LABEL) ?? bottomMost(lines, PAID_LABEL);
+  if (labelledTotal) return labelledTotal;
+
+  // Bank / e-wallet screenshots: the one "Rp …" / "IDR …" figure.
   const rp = lines.flatMap((l) => (NOT_AMOUNT.test(l.toLowerCase()) ? [] : (l.match(RP_MONEY) ?? []))).map(parseAmount);
-  const max = Math.max(0, ...rp.filter((n): n is number => !!n));
-  return max || null;
+  const rpMax = Math.max(0, ...rp.filter((n): n is number => !!n));
+  if (rpMax) return rpMax;
+
+  // Bill read column by column: total + change = cash paid gives the total; else the largest figure.
+  const nums = [...new Set(lines.flatMap((l) => (l.match(SEPARATED) ?? []).map(parseAmount)).filter((n): n is number => !!n))];
+  const totals = nums.filter((t) => nums.some((cash) => cash > t && nums.includes(cash - t)));
+  return totals.length ? Math.max(...totals) : nums.length ? Math.max(...nums) : null;
 }
 
 const MONTHS: Record<string, number> = {

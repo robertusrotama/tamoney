@@ -21,7 +21,7 @@ export default async function PintasanPage() {
       : t("belum pernah");
   const h = await headers();
   const endpoint = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}/api/pintasan`;
-  const scanUrl = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}/?scan=1`;
+  const scanUrl = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}/#struk=`;
   const h2 = "mb-2 px-1 text-[20px] font-bold tracking-[-0.01em]";
 
   return (
@@ -91,7 +91,9 @@ export default async function PintasanPage() {
         <h2 className={h2}>{t("Scan struk dari Share Sheet")}</h2>
         <Card className="space-y-4 text-[15px]">
           <p className="text-on-surface-variant">
-            {t("Screenshot struk atau bukti transfer, tekan Bagikan, pilih Shortcut ini. TaMoney terbuka; ketuk Tempel dan form terisi otomatis.")}
+            {t(
+              "Screenshot struk atau bukti transfer, tekan Bagikan, pilih Shortcut ini. TaMoney terbuka dan langsung mendeteksi transaksinya; tinggal periksa lalu Simpan.",
+            )}
           </p>
           <div className="space-y-1.5">
             <Label>{t("URL untuk Shortcut")}</Label>
@@ -108,10 +110,10 @@ export default async function PintasanPage() {
               {t("Tambah aksi")} <b>Extract Text from Image</b> ({t("isinya: Shortcut Input")}).
             </li>
             <li>
-              {t("Tambah aksi")} <b>Copy to Clipboard</b> ({t("isinya: Text dari langkah sebelumnya")}).
+              {t("Tambah aksi")} <b>URL Encode</b> ({t("isinya: Text dari langkah sebelumnya")}).
             </li>
             <li>
-              {t("Tambah aksi")} <b>Open URLs</b> {t("dengan URL di atas.")}
+              {t("Tambah aksi")} <b>Open URLs</b>: {t("tempel URL di atas, lalu sisipkan")} <b>URL Encoded Text</b> {t("tepat di belakangnya.")}
             </li>
             <li>{t("Beri nama, mis. Catat ke TaMoney.")}</li>
           </ol>

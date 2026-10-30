@@ -86,6 +86,40 @@ Done`;
     });
   });
 
+  it("restaurant bill: the bottom-most total, not the first menu price", () => {
+    const text = `KOPI KENANGAN
+Table 12
+1 Kopi Kenangan Mantan   25.000
+2 Nasi Goreng Spesial    90.000
+1 Es Teh                 12.000
+Subtotal                127.000
+Service 5%                6.350
+PB1 10%                  13.335
+Total                   146.685
+Cash                    150.000
+Change                    3.315`;
+    expect(parseReceiptText(text, wallets, today)?.amount).toBe(146_685);
+  });
+
+  it("restaurant bill read column by column (Live Text): total + change = cash", () => {
+    const text = `BAKMI GM
+Bakmi Ayam
+Pangsit Goreng
+Es Jeruk
+Subtotal
+Total
+Cash
+Change
+45.000
+32.000
+18.000
+95.000
+95.000
+100.000
+5.000`;
+    expect(parseReceiptText(text, wallets, today)?.amount).toBe(95_000);
+  });
+
   it("incoming money is income", () => {
     expect(parseReceiptText("BCA\nTransfer Masuk\nRp 1.500.000\nPengirim: Sari", wallets, today)).toMatchObject({
       kind: "income",

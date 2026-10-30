@@ -18,7 +18,6 @@ import { useDefaultWalletId } from "@/components/wallets/DefaultWallet";
 import { TransferForm } from "@/components/wallets/TransferForm";
 import { saveTransaction } from "@/lib/actions/transactions";
 import type { ReceiptDraft } from "@/lib/receipt-text";
-import { ScanReceipt } from "./ScanReceipt";
 import { parseRupiah } from "@/lib/money";
 import { todayWib, wibDate } from "@/lib/reports";
 import type { Category, Tx, Wallet } from "@/lib/types";
@@ -35,7 +34,7 @@ export function TxForm({
   initial,
   onDone,
   budgetPeriod,
-  scanPrompt,
+  prefill,
 }: {
   wallets: Wallet[];
   categories: Category[];
@@ -43,12 +42,12 @@ export function TxForm({
   onDone?: () => void;
   /** Running salary period: offers "Masukkan ke budget bulanan" for income. */
   budgetPeriod?: { id: string; label: string };
-  /** Opened from the iPhone "share struk" Shortcut: the paste button is highlighted. */
-  scanPrompt?: boolean;
+  /** A detected receipt (Catat → Pakai foto): the form opens filled in, to check and save. */
+  prefill?: ReceiptDraft;
 }) {
   const { state, pending, onSubmit, version } = useFormDone(saveTransaction, onDone);
   const t = useT();
-  const [kind, setKind] = useState<Kind>(initial?.kind === "income" ? "income" : "expense");
+  const [kind, setKind] = useState<Kind>(prefill?.kind ?? (initial?.kind === "income" ? "income" : "expense"));
   // An edited income keeps the period it already tops up; a new one can join the running period.
   const period = initial?.budget_period_id ? { id: initial.budget_period_id, label: "" } : budgetPeriod;
   const [toBudget, setToBudget] = useState(!!initial?.budget_period_id);
@@ -57,24 +56,16 @@ export function TxForm({
   const [owedAmount, setOwedAmount] = useState(initial?.owed_amount ? withDots(String(initial.owed_amount)) : "");
   // Kept here (not in the form) so switching Pengeluaran ↔ Pemasukan keeps the chosen wallet.
   const defaultWallet = useDefaultWalletId(wallets);
-  const [walletId, setWalletId] = useState(initial?.wallet_id ?? defaultWallet);
-  const [amount, setAmount] = useState(initial ? withDots(String(initial.amount)) : "");
-  // A scanned receipt prefills the form; a new key re-applies the field defaults.
-  const [scan, setScan] = useState<ReceiptDraft | null>(null);
-  const [scanKey, setScanKey] = useState(0);
+  const [walletId, setWalletId] = useState(initial?.wallet_id ?? prefill?.walletId ?? defaultWallet);
+  const [amount, setAmount] = useState(initial ? withDots(String(initial.amount)) : prefill ? withDots(String(prefill.amount)) : "");
+  // Field defaults from the detected receipt, until it's saved.
+  const [scan, setScan] = useState<ReceiptDraft | null>(prefill ?? null);
   const [seenVersion, setSeenVersion] = useState(version);
   if (version !== seenVersion) {
     setSeenVersion(version);
     setAmount("");
     setScan(null);
   }
-  const onScan = (r: ReceiptDraft) => {
-    setKind(r.kind);
-    setAmount(withDots(String(r.amount)));
-    if (r.walletId) setWalletId(r.walletId);
-    setScan(r);
-    setScanKey((k) => k + 1);
-  };
 
   if (wallets.length === 0) {
     return (
@@ -123,7 +114,6 @@ export function TxForm({
   return (
     <div className="space-y-4">
       {switcher}
-      {!initial && <ScanReceipt onRead={onScan} highlight={scanPrompt && !scan} />}
       {/* popLayout: the new form is in place (and measured) at once while the old one fades out on top,
           so AutoHeight glides straight from the old height to the new one. */}
       <AutoHeight>
@@ -140,7 +130,6 @@ export function TxForm({
                 <p className="text-[15px] text-on-surface-variant">{t("Butuh minimal 2 dompet aktif untuk transfer.")}</p>
               ) : (
                 <TransferForm
-                  key={scanKey}
                   wallets={wallets}
                   onDone={onDone}
                   prefill={
@@ -151,7 +140,7 @@ export function TxForm({
                 />
               )
             ) : (
-              <form method="post" onSubmit={onSubmit} key={`${version}-${scanKey}`} className="space-y-4">
+              <form method="post" onSubmit={onSubmit} key={version} className="space-y-4">
                 {initial && <input type="hidden" name="id" value={initial.id} />}
                 <input type="hidden" name="kind" value={kind} />
 
