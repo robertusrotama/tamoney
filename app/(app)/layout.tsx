@@ -15,16 +15,20 @@ import { requireUser } from "@/lib/supabase/server";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const { supabase, user } = await requireUser();
-  const [wallets, categories, plan, profile, cookieStore] = await Promise.all([
+  const [wallets, categories, plan, profile, cookieStore, dismissed] = await Promise.all([
     getWallets(supabase),
     getCategories(supabase),
     getPlanningState(supabase),
     getProfile(supabase, user.email),
     cookies(),
+    supabase.from("notification_dismissals").select("notice_id"),
   ]);
   const lang = await getLang();
   const budgetPeriod = plan.current ? { id: plan.current.period.id, label: monthLabel(plan.current.period.month, localeOf(lang)) } : undefined;
-  const notices = buildNotifications(plan, plan.today, Object.fromEntries(wallets.map((w) => [w.id, w.name])), makeT(lang), localeOf(lang));
+  const hidden = new Set(dismissed.data?.map((d) => d.notice_id));
+  const notices = buildNotifications(plan, plan.today, Object.fromEntries(wallets.map((w) => [w.id, w.name])), makeT(lang), localeOf(lang)).filter(
+    (n) => !hidden.has(n.id),
+  );
 
   return (
     <PrivacyProvider initial={cookieStore.get(HIDE_BALANCE_COOKIE)?.value === "1"}>

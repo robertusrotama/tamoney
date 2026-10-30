@@ -471,4 +471,8 @@ export const EN: Record<string, string> = {
   "{n} transaksi": "{n} transactions",
   "{pct}% dari semua {kind}": "{pct}% of all {kind}",
   "Saran: Rp {n}/bulan": "Suggested: Rp {n}/month",
+  "Hapus notifikasi: {x}": "Dismiss notification: {x}",
+  "Hapus semua": "Clear all",
+  "Kamu perlu masuk lagi untuk melihat data kamu.": "You'll need to sign in again to see your data.",
+  "Keluar dari TaMoney?": "Sign out of TaMoney?",
 };

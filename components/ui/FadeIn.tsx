@@ -11,7 +11,7 @@ const subscribe = () => () => {};
  * is visible as soon as it arrives instead of sitting at opacity 0 until JS runs. Components mounted later
  * (client navigations) read the client snapshot (true) and fade in.
  */
-export function FadeIn({ index = 0, children, className }: { index?: number; children: ReactNode; className?: string }) {
+export function FadeIn({ index = 0, rise = true, children, className }: { index?: number; rise?: boolean; children: ReactNode; className?: string }) {
   const animate = useSyncExternalStore(
     subscribe,
     () => true,
@@ -20,8 +20,8 @@ export function FadeIn({ index = 0, children, className }: { index?: number; chi
   return (
     <motion.div
       className={className}
-      initial={animate ? { opacity: 0, y: 8 } : false}
-      animate={{ opacity: 1, y: 0 }}
+      initial={animate ? (rise ? { opacity: 0, y: 8 } : { opacity: 0 }) : false}
+      animate={rise ? { opacity: 1, y: 0 } : { opacity: 1 }}
       transition={{ type: "spring", bounce: 0, duration: 0.4, delay: Math.min(index, 10) * 0.03 }}
     >
       {children}

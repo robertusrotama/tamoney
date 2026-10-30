@@ -6,6 +6,9 @@ import { PayBillButton } from "@/components/bills/PayBill";
 import { GoalMoneyButton } from "@/components/goals/GoalMoney";
 import { IconButton } from "@/components/ui/Button";
 import { useT } from "@/components/I18n";
+import { useState, useTransition } from "react";
+import { Button } from "@/components/ui/Button";
+import { dismissNotices } from "@/lib/actions/notifications";
 import { Icon } from "@/components/ui/Icon";
 import { HeaderPanel } from "./HeaderPanel";
 import type { GoalWithProgress } from "@/lib/goals";
@@ -28,7 +31,7 @@ const LOOK: Record<NoticeKind, { icon: string; tile: string }> = {
 
 type Props = { notices: Notice[]; bills: Bill[]; goals: GoalWithProgress[]; wallets: Wallet[]; owed: OwedItem[] };
 
-function List({ notices, bills, goals, wallets, owed, onNavigate }: Props & { onNavigate: () => void }) {
+function List({ notices, bills, goals, wallets, owed, onNavigate, onDismiss }: Props & { onNavigate: () => void; onDismiss: (id: string) => void }) {
   const t = useT();
   if (!notices.length)
     return (
@@ -53,6 +56,9 @@ function List({ notices, bills, goals, wallets, owed, onNavigate }: Props & { on
               <p className="truncate text-[15px] font-semibold">{n.title}</p>
               <p className="truncate text-[13px] text-on-surface-variant">{n.body}</p>
             </div>
+            <IconButton aria-label={t("Hapus notifikasi: {x}", { x: n.title })} onClick={() => onDismiss(n.id)} className="size-8">
+              <Icon name="close" className="text-[16px]" />
+            </IconButton>
             {debt ? (
               <SettleOwedButton owed={debt} wallets={wallets} />
             ) : bill ? (
@@ -60,7 +66,12 @@ function List({ notices, bills, goals, wallets, owed, onNavigate }: Props & { on
             ) : goal && goal.need > goal.depositedThisPeriod ? (
               <GoalMoneyButton goal={goal} wallets={wallets} mode="setor" />
             ) : (
-              <Link href={n.href} onClick={onNavigate} aria-label={t("Buka: {x}", { x: n.title })} className="flex size-9 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-dim">
+              <Link
+                href={n.href}
+                onClick={onNavigate}
+                aria-label={t("Buka: {x}", { x: n.title })}
+                className="flex size-9 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-dim"
+              >
                 <Icon name="chevron_right" className="text-[20px]" />
               </Link>
             )}
@@ -72,9 +83,17 @@ function List({ notices, bills, goals, wallets, owed, onNavigate }: Props & { on
 }
 
 /** Bell with a count; opens the shared header panel. */
-export function Notifications(props: Props) {
-  const count = props.notices.length;
+export function Notifications({ notices, ...rest }: Props) {
   const t = useT();
+  const [gone, setGone] = useState<string[]>([]);
+  const [, start] = useTransition();
+  const visible = notices.filter((n) => !gone.includes(n.id));
+  const count = visible.length;
+  const dismiss = (ids: string[]) => {
+    setGone((g) => [...g, ...ids]);
+    start(() => void dismissNotices(ids));
+  };
+  const props = { ...rest, notices: visible };
   return (
     <HeaderPanel
       label={t("Notifikasi")}
@@ -98,7 +117,18 @@ export function Notifications(props: Props) {
         </IconButton>
       )}
     >
-      {(close) => <List {...props} onNavigate={close} />}
+      {(close) => (
+        <>
+          <List {...props} onNavigate={close} onDismiss={(id) => dismiss([id])} />
+          {count > 0 && (
+            <div className="flex justify-end px-3 pt-1 pb-2">
+              <Button variant="ghost" size="sm" onClick={() => dismiss(visible.map((n) => n.id))}>
+                {t("Hapus semua")}
+              </Button>
+            </div>
+          )}
+        </>
+      )}
     </HeaderPanel>
   );
 }

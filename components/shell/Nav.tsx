@@ -137,6 +137,7 @@ function NavItem({
     <div className="relative" onPointerEnter={() => onHover(true)}>
       <Link
         href={item.href}
+        prefetch
         aria-current={active ? "page" : undefined}
         aria-label={collapsed ? label : undefined}
         onFocus={() => onHover(true)}
@@ -201,7 +202,10 @@ function TabBar() {
   const router = useRouter();
   const t = useT();
   const n = ITEMS.length;
-  const current = Math.max(0, ITEMS.findIndex((i) => isActive(path, i.href)));
+  const current = Math.max(
+    0,
+    ITEMS.findIndex((i) => isActive(path, i.href)),
+  );
   const bar = useRef<HTMLElement>(null);
   const dragged = useRef(false);
   const pressing = useRef(false);
@@ -269,6 +273,7 @@ function TabBar() {
           <Link
             key={i.href}
             href={i.href}
+            prefetch
             aria-current={idx === current ? "page" : undefined}
             onClick={(e) => dragged.current && e.preventDefault()}
             draggable={false}

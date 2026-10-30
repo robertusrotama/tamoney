@@ -77,8 +77,9 @@ export function WalletStacks({ wallets }: { wallets: Wallet[] }) {
   return (
     <>
       <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
+        {/* glass pockets only fade: moving blurred layers each frame is what made the entrance stutter */}
         {columns.map((c, i) => (
-          <FadeIn key={c.type} index={i}>
+          <FadeIn key={c.type} index={i} rise={false}>
             <Pocket type={c.type} wallets={c.items} onOpen={setOpen} />
           </FadeIn>
         ))}
@@ -105,14 +106,20 @@ function Pocket({ type, wallets, onOpen }: { type: WalletType; wallets: Wallet[]
   const height = (n - 1) * STEP + CARD_H * SHOWN + FRONT;
 
   return (
-    <section aria-label={t(WALLET_TYPE_LABEL[type])} className="relative" style={{ height }} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}>
+    <section
+      aria-label={t(WALLET_TYPE_LABEL[type])}
+      className="relative"
+      style={{ height }}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+    >
       {wallets.map((w, i) => (
         <motion.button
           key={w.id}
           type="button"
           onClick={() => onOpen(w)}
           aria-label={t("Buka kartu {name}", { name: w.name })}
-          className="absolute inset-x-3 rounded-[16px] text-left outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="absolute inset-x-3 transform-gpu rounded-[16px] text-left outline-none focus-visible:ring-2 focus-visible:ring-primary"
           style={{ top: i * STEP, zIndex: i + 1 }}
           initial={false}
           animate={{ y: hovered ? -10 - (n - 1 - i) * 4 : 0 }}
@@ -188,7 +195,9 @@ function CardModal({ wallet, onClose }: { wallet: Wallet | null; onClose: () => 
 
   const face =
     wallet?.card_last4 &&
-    (card ? { number: groups4(card.number), expiry: card.expiry, holder: card.holder || undefined } : { number: `•••• •••• •••• ${wallet.card_last4}`, expiry: "••/••" });
+    (card
+      ? { number: groups4(card.number), expiry: card.expiry, holder: card.holder || undefined }
+      : { number: `•••• •••• •••• ${wallet.card_last4}`, expiry: "••/••" });
 
   return (
     <Dialog open={!!wallet} onClose={onClose} title={wallet?.name ?? ""} glass>

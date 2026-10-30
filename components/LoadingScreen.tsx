@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { useT } from "@/components/I18n";
+import { PrefetchMenus } from "@/components/shell/PrefetchMenus";
 
 const LINES = [
   "Tunggu, lagi diitung duitnya…",
@@ -70,6 +71,8 @@ export function LoadingScreen() {
 
   return (
     <div role="status" aria-live="polite" className="flex min-h-dvh items-center justify-center bg-surface px-6">
+      {/* the animation below runs while every menu loads in the background */}
+      <PrefetchMenus />
       <div className="w-full max-w-sm">
         <div className="flex items-center gap-3">
           <Spinner />

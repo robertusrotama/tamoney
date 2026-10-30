@@ -29,14 +29,14 @@ export function Dialog({
   onClose,
   title,
   origin = null,
-  glass = false,
+  glass = true,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   origin?: Origin;
-  /** Frosted glass panel instead of the solid card (wallet card modal). */
+  /** Frosted glass panel (default); false = solid card. */
   glass?: boolean;
   children: ReactNode;
 }) {
@@ -80,13 +80,7 @@ export function Dialog({
       <AnimatePresence onExitComplete={() => ref.current?.close()}>
         {open && (
           <div key="layer" className="fixed inset-0 flex items-end justify-center md:items-center md:p-6">
-            <motion.div
-              className="absolute inset-0 bg-scrim"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={onClose}
-            />
+            <motion.div className="absolute inset-0 bg-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
             {mobile ? (
               <motion.div
                 data-sheet
@@ -117,6 +111,7 @@ export function Dialog({
               <motion.div
                 role="document"
                 className={`relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-[24px] text-left shadow-[0_25px_60px_-12px_rgb(0_0_0/0.35)] ${glass ? "glass glass-thick" : "bg-card"}`}
+                layout="size" // content that loads in later (wallet history, transactions) resizes the panel smoothly
                 initial={fromTrigger()}
                 animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
                 exit={fromTrigger()}

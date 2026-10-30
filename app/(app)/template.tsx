@@ -6,6 +6,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 /**
  * Remounts on every menu switch (Next.js template): the new page's top-level blocks — title, cards, sections —
  * fade and rise in one after another. Runs before paint so nothing flashes; Reduce Motion keeps only the fade.
+ * Not on a first load: the page is still hydrating then, and touching its styles here breaks hydration.
  */
 export default function Template({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -14,8 +15,10 @@ export default function Template({ children }: { children: ReactNode }) {
     const root = ref.current;
     if (!root) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const firstLoad = document.readyState !== "complete";
     let run: ReturnType<typeof animate> | undefined;
     const reveal = () => {
+      if (firstLoad) return;
       const page = root.firstElementChild;
       const blocks = page ? ([...page.children].slice(0, 12) as HTMLElement[]) : [];
       if (!blocks.length) return;
