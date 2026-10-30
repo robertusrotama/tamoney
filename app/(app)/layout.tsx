@@ -41,7 +41,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           initialCollapsed={cookieStore.get(SIDEBAR_COOKIE)?.value === "1"}
           header={
             <header className="sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center justify-between gap-3 px-4 pt-[env(safe-area-inset-top)] md:justify-end md:pr-6 md:pl-0">
-              <p className="glass rounded-full px-4 py-1.5 text-[17px] font-semibold md:hidden">TaMoney</p>
+              <p className="glass flex items-center gap-2 rounded-full py-1 pr-4 pl-1.5 text-[17px] font-semibold md:hidden">
+                <img src="/icons/logo.png" alt="" width={26} height={26} className="shrink-0" />
+                TaMoney
+              </p>
               <div className="glass flex items-center gap-1.5 rounded-full p-1">
                 <QuickAdd wallets={wallets} categories={categories} budgetPeriod={budgetPeriod} />
                 <Notifications notices={notices} bills={plan.bills} goals={plan.goals} wallets={wallets} owed={plan.owed} />

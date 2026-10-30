@@ -11,7 +11,11 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           className="flex flex-col rounded-[24px] px-5 py-5 sm:px-10 lg:px-14"
           style={{ backgroundImage: "radial-gradient(80% 50% at 30% 100%, var(--c-primary-container), transparent 70%)" }}
         >
-          <Link href="/masuk" className="self-start rounded-full border border-outline px-5 py-2 text-[20px] font-semibold tracking-[-0.02em] hover:bg-surface-dim">
+          <Link
+            href="/masuk"
+            className="flex items-center gap-2.5 self-start rounded-full border border-outline py-1.5 pr-5 pl-2 text-[20px] font-semibold tracking-[-0.02em] hover:bg-surface-dim"
+          >
+            <img src="/icons/logo.png" alt="" width={30} height={30} className="shrink-0" />
             TaMoney
           </Link>
           <div className="flex flex-1 items-center justify-center py-10">

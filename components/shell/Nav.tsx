@@ -76,8 +76,9 @@ function Sidebar({ collapsed, width, onToggle }: { collapsed: boolean; width: nu
               initial={{ opacity: 0, x: -6 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -6, transition: { duration: 0.12 } }}
-              className="pointer-events-none absolute left-2.5 text-[19px] font-bold tracking-[-0.02em] whitespace-nowrap"
+              className="pointer-events-none absolute left-2 flex items-center gap-2 text-[19px] font-bold tracking-[-0.02em] whitespace-nowrap"
             >
+              <img src="/icons/logo.png" alt="" width={28} height={28} className="shrink-0" />
               TaMoney
             </motion.span>
           )}
