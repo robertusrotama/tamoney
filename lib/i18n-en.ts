@@ -545,4 +545,10 @@ export const EN: Record<string, string> = {
   "Isi manual saja": "Enter manually instead",
   "Terdeteksi. Periksa lalu Simpan.": "Detected. Check it, then Save.",
   "Pilih foto": "Choose photo",
+  "Lagi liat foto kamu…": "Looking at your photo…",
+  "Lagi baca struk kamu…": "Reading your receipt…",
+  "Nyari angka totalnya…": "Finding the total…",
+  "Ngecek tanggal sama tokonya…": "Checking the date and the shop…",
+  "Nebak kategorinya dari kebiasaan kamu…": "Guessing the category from your habits…",
+  "Dikit lagi, lagi dirapihin…": "Almost there, tidying up…",
 };

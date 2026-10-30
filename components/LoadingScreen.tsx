@@ -59,60 +59,70 @@ function Spinner() {
   );
 }
 
+/** Spinner, a title, and playful lines appearing one by one (newest bright, older fading above). */
+export function LoadingLines({ title, lines, carryOver }: { title: string; lines: string[]; /** keep counting across a hand-over */ carryOver?: boolean }) {
+  const t = useT();
+  const [step, setStep] = useState(0);
+
+  useEffect(() => {
+    const from = carryOver && performance.now() - lastSeen <= 1000 ? startedAt : performance.now();
+    if (carryOver) startedAt = from;
+    const tick = () => setStep(Math.min(Math.floor((performance.now() - from) / STEP_MS), lines.length - 1));
+    tick();
+    const id = setInterval(tick, 200);
+    return () => {
+      clearInterval(id);
+      if (carryOver) lastSeen = performance.now();
+    };
+  }, [carryOver, lines.length]);
+
+  const shown = lines
+    .slice(0, step + 1)
+    .map((line, i) => ({ line, n: i + 1 }))
+    .slice(-3);
+
+  return (
+    <div className="w-full max-w-sm">
+      <div className="flex items-center gap-3">
+        <Spinner />
+        <p className="text-[22px] font-semibold tracking-[-0.01em] text-on-surface">{title}</p>
+      </div>
+      <ol className="mt-6 space-y-3 font-[ui-monospace,_SFMono-Regular,_Menlo,_monospace] text-[15px]">
+        <AnimatePresence initial={false}>
+          {shown.map(({ line, n }, i) => {
+            const age = shown.length - 1 - i; // 0 = newest
+            return (
+              <motion.li
+                key={n}
+                layout
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: age === 0 ? 1 : age === 1 ? 0.6 : 0.35, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ type: "spring", bounce: 0, duration: 0.45 }}
+                className="flex gap-5"
+              >
+                <span className="w-4 text-right text-on-surface-variant tabular-nums">{n}</span>
+                <span className="text-on-surface">{t(line)}</span>
+              </motion.li>
+            );
+          })}
+        </AnimatePresence>
+      </ol>
+    </div>
+  );
+}
+
 /**
  * First-load screen (app/loading.tsx): streams before any data, so Safari never sits on a blank page.
  * A new playful line appears every ~1s; the newest is bright, older ones fade out above it.
  */
 export function LoadingScreen() {
   const t = useT();
-  const [step, setStep] = useState(0);
-
-  useEffect(() => {
-    if (performance.now() - lastSeen > 1000) startedAt = performance.now();
-    const tick = () => setStep(Math.min(Math.floor((performance.now() - startedAt) / STEP_MS), LINES.length - 1));
-    tick();
-    const id = setInterval(tick, 200);
-    return () => {
-      clearInterval(id);
-      lastSeen = performance.now();
-    };
-  }, []);
-
-  const shown = LINES.slice(0, step + 1)
-    .map((line, i) => ({ line, n: i + 1 }))
-    .slice(-3);
-
   return (
     <div role="status" aria-live="polite" className="flex min-h-dvh items-center justify-center bg-surface px-6">
       {/* the animation below runs while every menu loads in the background */}
       <PrefetchMenus />
-      <div className="w-full max-w-sm">
-        <div className="flex items-center gap-3">
-          <Spinner />
-          <p className="text-[22px] font-semibold tracking-[-0.01em] text-on-surface">{t("Menyiapkan TaMoney…")}</p>
-        </div>
-        <ol className="mt-6 space-y-3 font-[ui-monospace,_SFMono-Regular,_Menlo,_monospace] text-[15px]">
-          <AnimatePresence initial={false}>
-            {shown.map(({ line, n }, i) => {
-              const age = shown.length - 1 - i; // 0 = newest
-              return (
-                <motion.li
-                  key={n}
-                  layout
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: age === 0 ? 1 : age === 1 ? 0.6 : 0.35, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ type: "spring", bounce: 0, duration: 0.45 }}
-                  className="flex gap-5"
-                >
-                  <span className="w-4 text-right text-on-surface-variant tabular-nums">{n}</span>
-                  <span className="text-on-surface">{t(line)}</span>
-                </motion.li>
-              );
-            })}
-          </AnimatePresence>
-        </ol>
-      </div>
+      <LoadingLines title={t("Menyiapkan TaMoney…")} lines={LINES} carryOver />
     </div>
   );
 }

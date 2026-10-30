@@ -9,11 +9,22 @@ import { Icon } from "@/components/ui/Icon";
 import { readReceiptText } from "@/lib/actions/receipt";
 import type { ReceiptDraft } from "@/lib/receipt-text";
 import type { Category, Wallet } from "@/lib/types";
+import { LoadingLines } from "@/components/LoadingScreen";
 import { TxForm } from "./TxForm";
 
 /** form = Isi manual; photo = Pakai foto, with the picked `file` or the Shortcut's Live Text `text` (both run at once). */
 export type CatatStart = { step: "photo" | "form"; text?: string; file?: File };
 type Step = "photo" | "form";
+
+// Same playful loading as the first-load screen, its own lines.
+const SCAN_LINES = [
+  "Lagi liat foto kamu…",
+  "Lagi baca struk kamu…",
+  "Nyari angka totalnya…",
+  "Ngecek tanggal sama tokonya…",
+  "Nebak kategorinya dari kebiasaan kamu…",
+  "Dikit lagi, lagi dirapihin…",
+];
 
 const MAX_SIDE = 2000; // big enough for small print, small enough to OCR quickly on a phone
 
@@ -105,12 +116,8 @@ export function CatatFlow({
       {step === "photo" && (
         <motion.div key="photo" {...fade} className="space-y-4">
           {busy ? (
-            <div className="flex flex-col items-center gap-3 py-10 text-center">
-              <motion.span animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.9, ease: "linear" }} className="flex text-primary">
-                <Icon name="progress_activity" className="text-[32px]" />
-              </motion.span>
-              <p className="text-[17px] font-semibold">{busy}</p>
-              <p className="text-[13px] text-on-surface-variant">{t("Semua dibaca di perangkat dan akunmu, tanpa AI.")}</p>
+            <div role="status" aria-live="polite" className="flex justify-center py-8">
+              <LoadingLines title={busy} lines={SCAN_LINES} />
             </div>
           ) : (
             <>
@@ -148,11 +155,6 @@ export function CatatFlow({
 
       {step === "form" && (
         <motion.div key="form" {...fade} className="space-y-3">
-          {draft && (
-            <p className="flex items-center gap-2 rounded-[12px] bg-positive-container px-3 py-2 text-[14px] font-medium text-positive">
-              <Icon name="check_circle" className="text-[16px]" /> {t("Terdeteksi. Periksa lalu Simpan.")}
-            </p>
-          )}
           <TxForm wallets={wallets} categories={categories} budgetPeriod={budgetPeriod} onDone={onDone} prefill={draft ?? undefined} />
         </motion.div>
       )}

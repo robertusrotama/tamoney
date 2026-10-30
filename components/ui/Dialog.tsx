@@ -111,7 +111,6 @@ export function Dialog({
               <motion.div
                 role="document"
                 className={`relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-[24px] text-left shadow-[0_25px_60px_-12px_rgb(0_0_0/0.35)] ${glass ? "glass glass-thick" : "bg-card"}`}
-                layout="size" // content that loads in later (wallet history, transactions) resizes the panel smoothly
                 initial={fromTrigger()}
                 animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
                 exit={fromTrigger()}

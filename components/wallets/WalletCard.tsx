@@ -3,6 +3,7 @@
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
+import { AutoHeight } from "@/components/ui/AutoHeight";
 import { Button, IconButton } from "@/components/ui/Button";
 import { useConfirm } from "@/components/ui/Confirm";
 import { Icon } from "@/components/ui/Icon";
@@ -201,64 +202,67 @@ function CardModal({ wallet, onClose }: { wallet: Wallet | null; onClose: () => 
   return (
     <Dialog open={!!wallet} onClose={onClose} title={wallet?.name ?? ""} glass>
       {wallet && (
-        <div className="space-y-5">
-          <WalletFace wallet={wallet} card={face || undefined} actions={<SelectedActions wallet={wallet} />} />
-          {wallet.card_last4 && (
-            <Button variant="tonal" size="sm" onClick={reveal} disabled={pending}>
-              <Icon name={card ? "visibility_off" : "visibility"} className="text-[16px]" /> {card ? t("Sembunyikan data kartu") : t("Lihat data kartu")}
-            </Button>
-          )}
-          <FormError message={error} />
-
-          <section>
-            <h3 className="mb-1.5 text-[15px] font-semibold">{t("Riwayat saldo")}</h3>
-            {!detail ? (
-              <Bone className="h-12 rounded-[12px]" />
-            ) : detail.adjustments.length === 0 ? (
-              <p className="text-[13px] text-on-surface-variant">{t("Belum ada perubahan saldo manual.")}</p>
-            ) : (
-              <ul className="divide-y divide-outline overflow-hidden rounded-[12px] bg-surface-dim/50">
-                {detail.adjustments.map((a) => (
-                  <li key={a.created_at} className="flex items-center justify-between gap-3 px-3 py-2 text-[14px]">
-                    <span className="text-on-surface-variant">{fmtDate(a.created_at, locale)}</span>
-                    <span className="tabular-nums">
-                      <Money value={a.previous} sensitive /> → <Money value={a.balance} sensitive className="font-semibold" />
-                    </span>
-                  </li>
-                ))}
-              </ul>
+        // history and transactions load after the modal opens: grow into them smoothly
+        <AutoHeight>
+          <div className="space-y-5">
+            <WalletFace wallet={wallet} card={face || undefined} actions={<SelectedActions wallet={wallet} />} />
+            {wallet.card_last4 && (
+              <Button variant="tonal" size="sm" onClick={reveal} disabled={pending}>
+                <Icon name={card ? "visibility_off" : "visibility"} className="text-[16px]" /> {card ? t("Sembunyikan data kartu") : t("Lihat data kartu")}
+              </Button>
             )}
-          </section>
+            <FormError message={error} />
 
-          <section>
-            <div className="mb-1.5 flex items-baseline justify-between">
-              <h3 className="text-[15px] font-semibold">{t("Transaksi terakhir")}</h3>
-              <Link href={`/analitik?dompet=${wallet.id}`} className="text-[13px] text-primary">
-                {t("Semua")}
-              </Link>
-            </div>
-            {!detail ? (
-              <Bone className="h-24 rounded-[12px]" />
-            ) : detail.recent.length === 0 ? (
-              <p className="text-[13px] text-on-surface-variant">{t("Belum ada transaksi.")}</p>
-            ) : (
-              <ul className="divide-y divide-outline overflow-hidden rounded-[12px] bg-surface-dim/50">
-                {detail.recent.map((r) => {
-                  const out = r.kind === "expense" || (r.kind === "transfer" && r.wallet_id === wallet.id);
-                  return (
-                    <li key={r.id} className="flex items-center justify-between gap-3 px-3 py-2 text-[14px]">
-                      <span className="min-w-0">
-                        <span className="block truncate">{r.note || r.category || t(r.kind === "transfer" ? "Transfer" : "Transaksi")}</span>
-                        <span className="text-[12px] text-on-surface-variant">{fmtDate(r.occurred_at, locale)}</span>
+            <section>
+              <h3 className="mb-1.5 text-[15px] font-semibold">{t("Riwayat saldo")}</h3>
+              {!detail ? (
+                <Bone className="h-12 rounded-[12px]" />
+              ) : detail.adjustments.length === 0 ? (
+                <p className="text-[13px] text-on-surface-variant">{t("Belum ada perubahan saldo manual.")}</p>
+              ) : (
+                <ul className="divide-y divide-outline overflow-hidden rounded-[12px] bg-surface-dim/50">
+                  {detail.adjustments.map((a) => (
+                    <li key={a.created_at} className="flex items-center justify-between gap-3 px-3 py-2 text-[14px]">
+                      <span className="text-on-surface-variant">{fmtDate(a.created_at, locale)}</span>
+                      <span className="tabular-nums">
+                        <Money value={a.previous} sensitive /> → <Money value={a.balance} sensitive className="font-semibold" />
                       </span>
-                      <Money value={out ? -r.amount : r.amount} sign={r.kind === "transfer" ? "none" : "auto"} className="shrink-0 font-medium" />
                     </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        </div>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section>
+              <div className="mb-1.5 flex items-baseline justify-between">
+                <h3 className="text-[15px] font-semibold">{t("Transaksi terakhir")}</h3>
+                <Link href={`/analitik?dompet=${wallet.id}`} className="text-[13px] text-primary">
+                  {t("Semua")}
+                </Link>
+              </div>
+              {!detail ? (
+                <Bone className="h-24 rounded-[12px]" />
+              ) : detail.recent.length === 0 ? (
+                <p className="text-[13px] text-on-surface-variant">{t("Belum ada transaksi.")}</p>
+              ) : (
+                <ul className="divide-y divide-outline overflow-hidden rounded-[12px] bg-surface-dim/50">
+                  {detail.recent.map((r) => {
+                    const out = r.kind === "expense" || (r.kind === "transfer" && r.wallet_id === wallet.id);
+                    return (
+                      <li key={r.id} className="flex items-center justify-between gap-3 px-3 py-2 text-[14px]">
+                        <span className="min-w-0">
+                          <span className="block truncate">{r.note || r.category || t(r.kind === "transfer" ? "Transfer" : "Transaksi")}</span>
+                          <span className="text-[12px] text-on-surface-variant">{fmtDate(r.occurred_at, locale)}</span>
+                        </span>
+                        <Money value={out ? -r.amount : r.amount} sign={r.kind === "transfer" ? "none" : "auto"} className="shrink-0 font-medium" />
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          </div>
+        </AutoHeight>
       )}
     </Dialog>
   );
