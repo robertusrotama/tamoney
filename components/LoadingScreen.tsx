@@ -87,8 +87,10 @@ export function LoadingLines({ title, lines, carryOver }: { title: string; lines
         <Spinner />
         <p className="text-[22px] font-semibold tracking-[-0.01em] text-on-surface">{title}</p>
       </div>
-      <ol className="mt-6 space-y-3 font-[ui-monospace,_SFMono-Regular,_Menlo,_monospace] text-[15px]">
-        <AnimatePresence initial={false}>
+      {/* Fixed room for 3 lines, and the leaving line pops out of the flow: the block never changes height,
+          so the title (centered with it) stays put as lines come and go. */}
+      <ol className="relative mt-6 flex h-[5.75rem] flex-col justify-start gap-3 font-[ui-monospace,_SFMono-Regular,_Menlo,_monospace] text-[15px] leading-[1.45]">
+        <AnimatePresence initial={false} mode="popLayout">
           {shown.map(({ line, n }, i) => {
             const age = shown.length - 1 - i; // 0 = newest
             return (
