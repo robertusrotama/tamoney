@@ -49,6 +49,9 @@ function List({ notices, bills, goals, wallets, owed, onNavigate, onDismiss }: P
         const goal = n.kind === "goal-deposit" || n.kind === "goal-behind" ? goals.find((g) => g.id === n.goalId) : undefined;
         return (
           <li key={n.id} className="flex items-center gap-3 px-3 py-2.5">
+            <IconButton aria-label={t("Hapus notifikasi: {x}", { x: n.title })} onClick={() => onDismiss(n.id)} className="size-8">
+              <Icon name="close" className="text-[16px]" />
+            </IconButton>
             <span className={`flex size-9 shrink-0 items-center justify-center rounded-[10px] ${LOOK[n.kind].tile}`}>
               <Icon name={LOOK[n.kind].icon} className="text-[19px]" filled />
             </span>
@@ -56,9 +59,6 @@ function List({ notices, bills, goals, wallets, owed, onNavigate, onDismiss }: P
               <p className="truncate text-[15px] font-semibold">{n.title}</p>
               <p className="truncate text-[13px] text-on-surface-variant">{n.body}</p>
             </div>
-            <IconButton aria-label={t("Hapus notifikasi: {x}", { x: n.title })} onClick={() => onDismiss(n.id)} className="size-8">
-              <Icon name="close" className="text-[16px]" />
-            </IconButton>
             {debt ? (
               <SettleOwedButton owed={debt} wallets={wallets} />
             ) : bill ? (

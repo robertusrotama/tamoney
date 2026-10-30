@@ -475,4 +475,5 @@ export const EN: Record<string, string> = {
   "Hapus semua": "Clear all",
   "Kamu perlu masuk lagi untuk melihat data kamu.": "You'll need to sign in again to see your data.",
   "Keluar dari TaMoney?": "Sign out of TaMoney?",
+  "jt": "M",
 };

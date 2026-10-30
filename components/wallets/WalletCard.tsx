@@ -11,7 +11,6 @@ import type { CardData } from "@/lib/card-crypto";
 import { Dialog } from "@/components/ui/Dialog";
 import { FormError } from "@/components/ui/Field";
 import { Bone } from "@/components/ui/Skeleton";
-import { FadeIn } from "@/components/ui/FadeIn";
 import { Money } from "@/components/ui/Money";
 import { WALLET_TYPE_LABEL, type Wallet, type WalletType } from "@/lib/types";
 import { WALLET_ICON } from "./style";
@@ -77,11 +76,11 @@ export function WalletStacks({ wallets }: { wallets: Wallet[] }) {
   return (
     <>
       <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
-        {/* glass pockets only fade: moving blurred layers each frame is what made the entrance stutter */}
-        {columns.map((c, i) => (
-          <FadeIn key={c.type} index={i} rise={false}>
+        {/* No entrance animation on the pockets: backdrop blur is off while an ancestor animates opacity, so they looked clear until it finished */}
+        {columns.map((c) => (
+          <div key={c.type}>
             <Pocket type={c.type} wallets={c.items} onOpen={setOpen} />
-          </FadeIn>
+          </div>
         ))}
       </div>
       <CardModal wallet={current} onClose={() => setOpen(null)} />

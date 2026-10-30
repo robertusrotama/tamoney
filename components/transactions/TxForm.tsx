@@ -14,13 +14,12 @@ import { AutoHeight } from "@/components/ui/AutoHeight";
 import { Check } from "@/components/ui/Check";
 import { PillTabs } from "@/components/ui/PillTabs";
 import { useFormDone } from "@/components/ui/useFormDone";
-import { TransferForm } from "@/components/wallets/TransferForm";
+import { defaultWalletId, TransferForm } from "@/components/wallets/TransferForm";
 import { saveTransaction } from "@/lib/actions/transactions";
 import { parseRupiah } from "@/lib/money";
 import { todayWib, wibDate } from "@/lib/reports";
 import type { Category, Tx, Wallet } from "@/lib/types";
 
-const QUICK = [20_000, 50_000, 100_000, 500_000];
 type Kind = "expense" | "income" | "transfer";
 
 /**
@@ -51,7 +50,7 @@ export function TxForm({
   const [owed, setOwed] = useState(!!initial?.owed_amount);
   const [owedAmount, setOwedAmount] = useState(initial?.owed_amount ? withDots(String(initial.owed_amount)) : "");
   // Kept here (not in the form) so switching Pengeluaran ↔ Pemasukan keeps the chosen wallet.
-  const [walletId, setWalletId] = useState(initial?.wallet_id ?? wallets[0]?.id ?? "");
+  const [walletId, setWalletId] = useState(initial?.wallet_id ?? defaultWalletId(wallets));
   const [amount, setAmount] = useState(initial ? withDots(String(initial.amount)) : "");
   const [seenVersion, setSeenVersion] = useState(version);
   if (version !== seenVersion) {
@@ -130,21 +129,6 @@ export function TxForm({
 
                 <div className="space-y-2">
                   <AmountInput name="amount" value={amount} onChange={setAmount} large />
-                  <div className="flex gap-2">
-                    {QUICK.map((q) => (
-                      <Button
-                        key={q}
-                        type="button"
-                        variant="tonal"
-                        size="sm"
-                        onClick={() => setAmount(withDots(String((parseRupiah(amount) ?? 0) + q)))}
-                        className="flex-1 tabular-nums"
-                      >
-                        +{q / 1000}
-                        {t("rb")}
-                      </Button>
-                    ))}
-                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
