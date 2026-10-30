@@ -505,4 +505,6 @@ export const EN: Record<string, string> = {
   "Yuk lihat ke mana uangmu pergi bulan ini.": "Let's see where your money went this month.",
   "{x} dari pemasukanmu tidak terpakai. Mantap!": "{x} of your income stayed put. Great job!",
   "{x} dari pengeluaran": "{x} of spending",
+  "Lihat ke mana uangmu pergi": "See where your money went",
+  "Putar": "Play",
 };
