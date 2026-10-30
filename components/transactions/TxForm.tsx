@@ -14,7 +14,8 @@ import { AutoHeight } from "@/components/ui/AutoHeight";
 import { Check } from "@/components/ui/Check";
 import { PillTabs } from "@/components/ui/PillTabs";
 import { useFormDone } from "@/components/ui/useFormDone";
-import { defaultWalletId, TransferForm } from "@/components/wallets/TransferForm";
+import { useDefaultWalletId } from "@/components/wallets/DefaultWallet";
+import { TransferForm } from "@/components/wallets/TransferForm";
 import { saveTransaction } from "@/lib/actions/transactions";
 import { parseRupiah } from "@/lib/money";
 import { todayWib, wibDate } from "@/lib/reports";
@@ -50,7 +51,8 @@ export function TxForm({
   const [owed, setOwed] = useState(!!initial?.owed_amount);
   const [owedAmount, setOwedAmount] = useState(initial?.owed_amount ? withDots(String(initial.owed_amount)) : "");
   // Kept here (not in the form) so switching Pengeluaran ↔ Pemasukan keeps the chosen wallet.
-  const [walletId, setWalletId] = useState(initial?.wallet_id ?? defaultWalletId(wallets));
+  const defaultWallet = useDefaultWalletId(wallets);
+  const [walletId, setWalletId] = useState(initial?.wallet_id ?? defaultWallet);
   const [amount, setAmount] = useState(initial ? withDots(String(initial.amount)) : "");
   const [seenVersion, setSeenVersion] = useState(version);
   if (version !== seenVersion) {

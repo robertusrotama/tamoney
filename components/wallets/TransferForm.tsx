@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { DateField } from "@/components/ui/DateField";
 import { Field, FormError, Input } from "@/components/ui/Field";
 import { Picker } from "@/components/ui/Picker";
+import { useDefaultWalletId } from "./DefaultWallet";
 import { WALLET_ICON } from "./style";
 import { useFormDone } from "@/components/ui/useFormDone";
 import { saveTransfer } from "@/lib/actions/transactions";
@@ -17,15 +18,13 @@ import type { Tx, Wallet } from "@/lib/types";
 // Top-up amounts (e.g. e-money): each tap adds to the amount.
 const TOP_UP = [50_000, 100_000, 1_000_000];
 
-/** The wallet preselected in forms: "BRI" when it exists, otherwise the first active wallet. */
-export const defaultWalletId = (wallets: Wallet[]) => wallets.find((w) => w.name === "BRI")?.id ?? wallets[0]?.id ?? "";
-
 /** wallets = active wallets; an edited transfer also offers its own (possibly archived) wallets. */
 export function TransferForm({ wallets, initial, onDone }: { wallets: Wallet[]; initial?: Tx; onDone?: () => void }) {
   const { state, pending, onSubmit, version } = useFormDone(saveTransfer, onDone);
   const t = useT();
   const options = wallets.map((w) => ({ value: w.id, label: w.name, icon: WALLET_ICON[w.type] }));
   const [amount, setAmount] = useState(initial ? withDots(String(initial.amount)) : "");
+  const defaultWallet = useDefaultWalletId(wallets);
 
   return (
     <form method="post" onSubmit={onSubmit} key={version} className="space-y-4">
@@ -36,7 +35,7 @@ export function TransferForm({ wallets, initial, onDone }: { wallets: Wallet[]; 
             name="wallet_id"
             label={t("Dari dompet")}
             placeholder={t("Pilih dompet")}
-            defaultValue={initial?.wallet_id ?? defaultWalletId(wallets)}
+            defaultValue={initial?.wallet_id ?? defaultWallet}
             options={options}
           />
         </Field>

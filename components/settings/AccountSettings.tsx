@@ -2,18 +2,20 @@
 
 import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useT } from "@/components/I18n";
 import { Avatar, AVATARS, type Profile } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Field, FormError, Input, PasswordField } from "@/components/ui/Field";
+import { Picker } from "@/components/ui/Picker";
 import { Segmented } from "@/components/ui/Segmented";
 import { useFormDone } from "@/components/ui/useFormDone";
 import { THEME_COOKIE, type Theme } from "@/components/shell/prefs";
-import { CARD_COLORS, type CardColor } from "@/components/wallets/style";
-import { changePassword, saveProfile } from "@/lib/actions/account";
+import { CARD_COLORS, WALLET_ICON, type CardColor } from "@/components/wallets/style";
+import { changePassword, saveDefaultWallet, saveProfile } from "@/lib/actions/account";
 import { signOut } from "@/lib/actions/auth";
 import { LANG_COOKIE, type Lang } from "@/lib/i18n";
+import type { Wallet } from "@/lib/types";
 
 const card = "rounded-[14px] bg-card p-4";
 
@@ -175,6 +177,30 @@ export function LangPicker({ initial }: { initial: Lang }) {
         { value: "en", label: "English" },
       ]}
     />
+  );
+}
+
+/** Source wallet preselected in Catat (expense, income, transfer). Saves on pick. */
+export function DefaultWalletPicker({ wallets, initial }: { wallets: Wallet[]; initial: string | null }) {
+  const t = useT();
+  const [value, setValue] = useState(initial && wallets.some((w) => w.id === initial) ? initial : "");
+  const [error, setError] = useState<string>();
+  const [pending, start] = useTransition();
+  const pick = (id: string) => {
+    setValue(id);
+    start(async () => setError((await saveDefaultWallet(id)).error));
+  };
+  return (
+    <div className="space-y-1">
+      <Picker
+        label={t("Dompet default")}
+        placeholder={t("Dompet pertama")}
+        value={value}
+        onChange={pick}
+        options={wallets.map((w) => ({ value: w.id, label: w.name, icon: WALLET_ICON[w.type] }))}
+      />
+      {pending ? null : <FormError message={error} />}
+    </div>
   );
 }
 

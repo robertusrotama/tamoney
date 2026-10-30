@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Icon } from "@/components/ui/Icon";
 import { AnalyticsView } from "@/components/analytics/AnalyticsView";
 import { PeriodProvider } from "@/components/analytics/Period";
 import { localeOf } from "@/lib/i18n";
@@ -31,7 +33,12 @@ export default async function AnalitikPage({ searchParams }: PageProps<"/analiti
 
   return (
     <div className="space-y-6">
-      <h1 className="large-title px-1">{t("Analitik")}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+        <h1 className="large-title">{t("Analitik")}</h1>
+        <Link href="/rekap" className="inline-flex items-center gap-1.5 rounded-full bg-primary-container px-4 py-2 text-[15px] font-semibold text-primary">
+          <Icon name="auto_awesome" className="text-[16px]" /> {t("Rekap bulanan")}
+        </Link>
+      </div>
       <PeriodProvider>
         <AnalyticsView
           key={`${period.start}_${period.end}`}

@@ -10,7 +10,7 @@ import { WalletDialog } from "@/components/wallets/WalletForm";
 import { monthLabel } from "@/lib/budget";
 import { getPlanningState } from "@/lib/planning";
 import { getCategories, getProfile, getTransactionsBetween, getWallets } from "@/lib/queries";
-import { monthKey, monthRange, monthTotals, todayWib, wibDate, wibGreeting } from "@/lib/reports";
+import { monthKey, monthRange, monthTotals, shiftMonth, todayWib, wibDate, wibGreeting } from "@/lib/reports";
 import { getLang } from "@/lib/i18n-server";
 import { localeOf, makeT } from "@/lib/i18n";
 import { requireUser } from "@/lib/supabase/server";
@@ -62,6 +62,29 @@ export default async function DashboardPage() {
           {wibGreeting(new Date(), t)}, {firstName}
         </h1>
       </div>
+
+      {/* Start of the month: last month's rekap is ready (Wrapped-style teaser) */}
+      {Number(today.slice(8)) <= 10 && (
+        <Link
+          href="/rekap"
+          className="flex items-center gap-4 rounded-[20px] bg-[linear-gradient(135deg,#1db954,#0a84ff_60%,#5e5ce6)] p-5 text-white shadow-[0_18px_40px_-18px_rgb(10_132_255/0.7)] transition-transform hover:scale-[1.01]"
+        >
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white/20">
+            <Icon name="auto_awesome" className="text-[24px]" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[13px] font-semibold tracking-[0.06em] text-white/80 uppercase">{t("Rekap TaMoney")}</span>
+            <span className="block text-[20px] font-bold tracking-[-0.01em]">
+              {t("Rekap {month} sudah siap", {
+                month: new Intl.DateTimeFormat(localeOf(lang), { month: "long", timeZone: "UTC" }).format(
+                  new Date(`${shiftMonth(today.slice(0, 7), -1)}-01T00:00:00Z`),
+                ),
+              })}
+            </span>
+          </span>
+          <Icon name="chevron_right" className="text-[22px]" />
+        </Link>
+      )}
 
       {wallets.length === 0 ? (
         <Card>

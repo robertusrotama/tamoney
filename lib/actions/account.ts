@@ -18,6 +18,22 @@ export async function saveProfile(_: ActionState, fd: FormData): Promise<ActionS
   return { ok: true };
 }
 
+/** Pengaturan → Dompet default. Only an active wallet of this user; "" clears it. */
+export async function saveDefaultWallet(walletId: string): Promise<ActionState> {
+  const { supabase, user } = await requireUser();
+  if (walletId) {
+    const { data } = await supabase.from("wallets").select("id").eq("id", walletId).is("archived_at", null).maybeSingle();
+    if (!data) return { error: "Dompet tidak ditemukan atau sudah diarsipkan" };
+  }
+  const { error } = await supabase
+    .from("profiles")
+    .update({ default_wallet_id: walletId || null })
+    .eq("id", user.id);
+  if (error) return { error: "Gagal menyimpan, coba lagi" };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
 /** Re-checks the current password before changing it, so an open session alone can't take over the account. */
 export async function changePassword(_: ActionState, fd: FormData): Promise<ActionState> {
   const parsed = passwordSchema.safeParse(Object.fromEntries(fd));

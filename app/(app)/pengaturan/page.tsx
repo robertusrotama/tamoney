@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { LangPicker, PasswordForm, ProfileForm, SignOutButton, ThemePicker } from "@/components/settings/AccountSettings";
+import { DefaultWalletPicker, LangPicker, PasswordForm, ProfileForm, SignOutButton, ThemePicker } from "@/components/settings/AccountSettings";
 import { THEME_COOKIE, type Theme } from "@/components/shell/prefs";
 import { Icon } from "@/components/ui/Icon";
 import { localeOf, LANG_COOKIE, asLang } from "@/lib/i18n";
 import { getT } from "@/lib/i18n-server";
 import { getPlanningState } from "@/lib/planning";
-import { getProfile } from "@/lib/queries";
+import { getDefaultWalletId, getProfile, getWallets } from "@/lib/queries";
 import { requireUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Pengaturan · TaMoney" };
@@ -26,7 +26,14 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 
 export default async function PengaturanPage() {
   const { supabase, user } = await requireUser();
-  const [s, profile, cookieStore, t] = await Promise.all([getPlanningState(supabase), getProfile(supabase, user.email), cookies(), getT()]);
+  const [s, profile, cookieStore, t, wallets, defaultWallet] = await Promise.all([
+    getPlanningState(supabase),
+    getProfile(supabase, user.email),
+    cookies(),
+    getT(),
+    getWallets(supabase),
+    getDefaultWalletId(supabase),
+  ]);
   const theme = (cookieStore.get(THEME_COOKIE)?.value ?? "system") as Theme;
   const lang = asLang(cookieStore.get(LANG_COOKIE)?.value);
 
@@ -61,6 +68,18 @@ export default async function PengaturanPage() {
             <div className="w-full sm:w-72">
               <LangPicker initial={lang} />
             </div>
+          </div>
+        </div>
+      </Section>
+
+      <Section title={t("Transaksi")}>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-card px-4 py-3">
+          <div>
+            <p className="text-[17px]">{t("Dompet default")}</p>
+            <p className="text-[13px] text-on-surface-variant">{t("Dipilih otomatis saat mencatat pengeluaran, pemasukan, dan transfer")}</p>
+          </div>
+          <div className="w-full sm:w-72">
+            <DefaultWalletPicker wallets={wallets} initial={defaultWallet} />
           </div>
         </div>
       </Section>

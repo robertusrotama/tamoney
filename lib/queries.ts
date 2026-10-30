@@ -31,11 +31,18 @@ export const getProfile = cache(async (sb: Supabase, email: string): Promise<Pro
   return { display_name: data?.display_name || email.split("@")[0], avatar: data?.avatar ?? null, avatar_color: data?.avatar_color ?? null };
 });
 
+/** Pengaturan → Dompet default (null until chosen, or if the column isn't there yet). */
+export const getDefaultWalletId = cache(async (sb: Supabase): Promise<string | null> => {
+  const { data } = await sb.from("profiles").select("default_wallet_id").maybeSingle();
+  return data?.default_wallet_id ?? null;
+});
+
 export const getCategories = cache(async (sb: Supabase): Promise<Category[]> =>
   must(await sb.from("categories").select("id,kind,name,icon,budget_group_id").order("created_at")),
 );
 
-const TX_COLUMNS = "id,kind,amount,wallet_id,to_wallet_id,category_id,note,occurred_at,goal_id,bill_id,budget_period_id,owed_amount,owed_note,owed_settled_at,reimburses_id,category:categories(name,icon)";
+const TX_COLUMNS =
+  "id,kind,amount,wallet_id,to_wallet_id,category_id,note,occurred_at,goal_id,bill_id,budget_period_id,owed_amount,owed_note,owed_settled_at,reimburses_id,category:categories(name,icon)";
 
 type TxRow = Tx & { category: { name: string; icon: string } | null };
 const flatten = (rows: TxRow[]): TxWithCategory[] =>
@@ -64,14 +71,6 @@ export async function getTransactionsBetween(sb: Supabase, startIso: string, end
 }
 
 export async function getRecentTransfers(sb: Supabase, limit = 10): Promise<TxWithCategory[]> {
-  const rows = must(
-    await sb
-      .from("transactions")
-      .select(TX_COLUMNS)
-      .eq("kind", "transfer")
-      .order("occurred_at", { ascending: false })
-      .limit(limit),
-  );
+  const rows = must(await sb.from("transactions").select(TX_COLUMNS).eq("kind", "transfer").order("occurred_at", { ascending: false }).limit(limit));
   return flatten(rows as unknown as TxRow[]);
 }
-
