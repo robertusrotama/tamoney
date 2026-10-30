@@ -65,6 +65,27 @@ Total Transaksi Rp101.000
     expect(parseReceiptText(text, wallets, today)).toMatchObject({ kind: "transfer", amount: 101_000, walletId: "bri", toWalletId: "gopay" });
   });
 
+  it("BCA mobile in English: IDR amount without a label, beneficiary", () => {
+    const text = `15:45
+Transfer Successful
+28 Oct 2026 15:45:16
+IDR 1,500,000.00
+Beneficiary Name
+NURLIA SIMANULLANG
+Beneficiary Account
+552 - 059 - 6650
+Transaction Type
+Transfer to BCA Account
+Done`;
+    expect(parseReceiptText(text, wallets, today)).toMatchObject({
+      kind: "expense",
+      amount: 1_500_000,
+      date: "2026-10-28",
+      note: "Transfer ke Nurlia Simanullang",
+      walletId: "bca",
+    });
+  });
+
   it("incoming money is income", () => {
     expect(parseReceiptText("BCA\nTransfer Masuk\nRp 1.500.000\nPengirim: Sari", wallets, today)).toMatchObject({
       kind: "income",

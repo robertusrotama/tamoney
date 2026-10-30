@@ -156,7 +156,8 @@ function mentionedWallets(text: string, wallets: Wallet[]): string[] {
   return [...new Set(hits.sort((a, b) => a.at - b.at).map((h) => h.id))];
 }
 
-const LABEL = /^(nama penerima|penerima|tujuan|kepada|ke|recipient|to|nama merchant|merchant|toko|pengirim|dari|from)\b\s*:?\s*(.*)$/i;
+const LABEL =
+  /^(nama penerima|penerima|tujuan|kepada|ke|beneficiary name|beneficiary|recipient name|recipient|to|nama merchant|merchant name|merchant|toko|nama pengirim|pengirim|sender name|sender|dari|from)\b\s*:?\s*(.*)$/i;
 const title = (s: string) => (s === s.toUpperCase() ? s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()) : s);
 
 function findNote(lines: string[], kind: ReceiptDraft["kind"]): string {
@@ -167,7 +168,7 @@ function findNote(lines: string[], kind: ReceiptDraft["kind"]): string {
     if (!/[a-z]{3}/i.test(value) || value.match(MONEY)) continue;
     const name = title(value).slice(0, 50);
     const label = m[1].toLowerCase();
-    if (/pengirim|dari|from/.test(label)) return kind === "income" ? `Dari ${name}` : name;
+    if (/pengirim|sender|dari|from/.test(label)) return kind === "income" ? `Dari ${name}` : name;
     return /merchant|toko/.test(label) ? name : `Transfer ke ${name}`;
   }
   // a till receipt: the shop name heads it
