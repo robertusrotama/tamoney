@@ -11,8 +11,9 @@ import type { ReceiptDraft } from "@/lib/receipt-text";
 import type { Category, Wallet } from "@/lib/types";
 import { TxForm } from "./TxForm";
 
-export type CatatStart = { step: "choose" | "photo"; text?: string };
-type Step = "choose" | "photo" | "form";
+/** form = Isi manual; photo = Pakai foto, with the picked `file` or the Shortcut's Live Text `text` (both run at once). */
+export type CatatStart = { step: "photo" | "form"; text?: string; file?: File };
+type Step = "photo" | "form";
 
 const MAX_SIDE = 2000; // big enough for small print, small enough to OCR quickly on a phone
 
@@ -41,28 +42,8 @@ async function ocr(file: Blob, onProgress: (p: number) => void): Promise<string>
   }
 }
 
-function Choice({ icon, title, hint, onClick }: { icon: string; title: string; hint: string; onClick: () => void }) {
-  return (
-    <motion.button
-      type="button"
-      whileTap={{ scale: 0.97 }}
-      onClick={onClick}
-      className="flex w-full items-center gap-4 rounded-[18px] bg-surface-dim/70 p-4 text-left hover:bg-surface-dim"
-    >
-      <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-primary-container text-primary">
-        <Icon name={icon} className="text-[24px]" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[17px] font-semibold">{title}</span>
-        <span className="block text-[13px] text-on-surface-variant">{hint}</span>
-      </span>
-      <Icon name="chevron_right" className="text-[20px] text-on-surface-variant" />
-    </motion.button>
-  );
-}
-
 /**
- * Catat: choose "Isi manual" (the form) or "Pakai foto" (photo or camera → OCR → rules + learned category).
+ * Catat: "Isi manual" (the form) or "Pakai foto" (photo or camera → OCR → rules + learned category).
  * A photo's result opens the same form, filled in, to check and save. The iPhone Shortcut starts at "photo"
  * with Live Text's text already read, so detection runs at once.
  */
@@ -71,7 +52,7 @@ export function CatatFlow({
   categories,
   budgetPeriod,
   onDone,
-  start = { step: "choose" },
+  start = { step: "form" },
 }: {
   wallets: Wallet[];
   categories: Category[];
@@ -82,7 +63,7 @@ export function CatatFlow({
   const t = useT();
   const [step, setStep] = useState<Step>(start.step);
   const [draft, setDraft] = useState<ReceiptDraft | null>(null);
-  const [busy, setBusy] = useState<string | null>(start.text ? t("Mendeteksi transaksi…") : null);
+  const [busy, setBusy] = useState<string | null>(start.text ? t("Mendeteksi transaksi…") : start.file ? t("Membaca foto…") : null);
   const [error, setError] = useState<string>();
   const gallery = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
@@ -111,22 +92,16 @@ export function CatatFlow({
   // From the Shortcut: the text is here already, detect without a tap.
   const ran = useRef(false);
   useEffect(() => {
-    if (ran.current || !start.text) return;
+    if (ran.current) return;
     ran.current = true;
-    void detect(start.text);
-  }, [start.text]); // eslint-disable-line react-hooks/exhaustive-deps -- once per arrival
+    if (start.text) void detect(start.text);
+    else if (start.file) void fromPhoto(start.file);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once per open
 
   const fade = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -8 }, transition: { duration: 0.2 } };
 
   return (
     <AnimatePresence mode="wait" initial={false}>
-      {step === "choose" && (
-        <motion.div key="choose" {...fade} className="space-y-3">
-          <Choice icon="edit_note" title={t("Isi manual")} hint={t("Ketik nominal, kategori, dan dompet")} onClick={() => setStep("form")} />
-          <Choice icon="photo_camera" title={t("Pakai foto")} hint={t("Struk atau bukti transfer, terdeteksi otomatis")} onClick={() => setStep("photo")} />
-        </motion.div>
-      )}
-
       {step === "photo" && (
         <motion.div key="photo" {...fade} className="space-y-4">
           {busy ? (
