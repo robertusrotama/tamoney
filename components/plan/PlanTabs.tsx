@@ -14,9 +14,10 @@ export function PlanTabs({ initial, goals, bills }: { initial: Tab; goals: React
   const [{ tab }, set] = useUrlState<{ tab: string }>({ tab: initial });
   const current: Tab = tab === "tagihan" ? "tagihan" : "goals";
   return (
-    <div className="space-y-6">
-      <div className="max-w-xs">
+    <div className="space-y-8 sm:space-y-6">
+      <div className="sm:max-w-xs">
         <Segmented
+          glass
           value={current}
           onChange={(v) => set({ tab: v })}
           options={[

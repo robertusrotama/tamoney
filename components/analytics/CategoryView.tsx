@@ -122,6 +122,7 @@ export function CategoryView({
         wallets={wallets}
         show={{ categories: false, kind: false }}
         date={<PeriodBar period={period} today={today} />}
+        dateCompact={<PeriodBar compact period={period} today={today} />}
       />
 
       {pending ? (
@@ -158,10 +159,10 @@ export function CategoryView({
       )}
 
       <section>
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-3 px-1">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 px-1 sm:mb-2">
           <h2 className={h2}>{t("Per {unit}", { unit: chartUnit === "hari" ? t("Hari") : chartUnit === "minggu" ? t("Minggu") : t("Bulan") })}</h2>
           <div className="w-full sm:w-80">
-            <Segmented value={grouping} onChange={(kelompok) => set({ kelompok })} options={GROUPS.map((g) => ({ ...g, label: t(g.label) }))} />
+            <Segmented glass value={grouping} onChange={(kelompok) => set({ kelompok })} options={GROUPS.map((g) => ({ ...g, label: t(g.label) }))} />
           </div>
         </div>
         <Card>
@@ -176,7 +177,7 @@ export function CategoryView({
       </section>
 
       <section>
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-3 px-1">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 px-1 sm:mb-2">
           <h2 className={h2}>
             {t("Transaksi")} <span className="text-[15px] font-medium text-on-surface-variant tabular-nums">{mine.length}</span>
           </h2>

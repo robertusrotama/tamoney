@@ -56,11 +56,14 @@ export function FilterBar({
   wallets,
   show = { categories: true, kind: true },
   date,
+  dateCompact,
 }: {
   f: FilterInit;
   set: (p: Partial<FilterInit>) => void;
   /** The period picker, shown right beside the search field. */
   date?: ReactNode;
+  /** Icon-only period picker that joins the filter pills on phones (the full bar shows from sm up). */
+  dateCompact?: ReactNode;
   categories: Category[];
   wallets: Wallet[];
   show?: { categories?: boolean; kind?: boolean };
@@ -73,9 +76,10 @@ export function FilterBar({
         <div className="min-w-0 flex-1">
           <SearchField value={f.q} onChange={(q) => set({ q })} />
         </div>
-        {date && <div className="shrink-0">{date}</div>}
+        {date && <div className={`shrink-0 ${dateCompact ? "hidden sm:block" : ""}`}>{date}</div>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        {dateCompact && <div className="sm:hidden">{dateCompact}</div>}
         {show.categories && (
           <MultiSelect
             label={t("Kategori")}
@@ -174,7 +178,9 @@ export function AnalyticsView({
 
   return (
     <div className="space-y-6">
-      <FilterBar f={f} set={set} categories={categories} wallets={wallets} date={<PeriodBar period={period} today={today} />} />
+      <FilterBar f={f} set={set} categories={categories} wallets={wallets} date={<PeriodBar period={period} today={today} />}
+        dateCompact={<PeriodBar compact period={period} today={today} />}
+      />
 
       {pending ? (
         <Bone className="h-[104px] rounded-[14px]" />
@@ -240,7 +246,7 @@ export function AnalyticsView({
         </section>
 
         <section ref={listTop} className="min-w-0 scroll-mt-20 lg:order-1">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-3 px-1">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 px-1 sm:mb-2">
             <h2 className={h2}>
               {t("Riwayat")} <span className="text-[15px] font-medium text-on-surface-variant tabular-nums">{cur.length}</span>
             </h2>

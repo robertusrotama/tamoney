@@ -16,6 +16,7 @@ export function SortControl({ by, dir, onChange }: { by: SortBy; dir: Dir; onCha
     <div className="flex items-center gap-2">
       <div className="min-w-0 flex-1">
         <Segmented
+          glass
           value={by}
           onChange={(v) => onChange(v, v === "nama" ? "asc" : "desc")} // sensible default direction per field
           options={[

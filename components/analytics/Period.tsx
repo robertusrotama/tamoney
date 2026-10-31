@@ -118,7 +118,7 @@ function RangePanel({ period, today, onPick }: { period: Period; today: string; 
               {t("Terapkan")}
             </Button>
           </div>
-          <Segmented value={unit} onChange={setUnit} options={UNITS.map((u) => ({ ...u, label: t(u.label) }))} />
+          <Segmented glass value={unit} onChange={setUnit} options={UNITS.map((u) => ({ ...u, label: t(u.label) }))} />
         </div>
       </section>
 
@@ -160,13 +160,39 @@ const rangeText = (s: string, e: string, locale: string) => {
 };
 
 /** ‹ [📅 period ▾] › — the panel picks any range; the arrows step through periods of the same length. */
-export function PeriodBar({ period, today }: { period: Period; today: string }) {
+export function PeriodBar({ period, today, compact = false }: { period: Period; today: string; compact?: boolean }) {
   const { go, pending } = useContext(Ctx);
   const t = useT();
   const pick = (r: Saved) => {
     remember(r);
     go(r.params);
   };
+
+  const icon = pending ? (
+    <motion.span animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.9, ease: "linear" }} className="flex">
+      <Icon name="progress_activity" className="text-[18px] text-primary" />
+    </motion.span>
+  ) : (
+    <Icon name="calendar_month" className="text-[18px] text-primary" />
+  );
+  const panel = (close: () => void) => (
+    <RangePanel
+      period={period}
+      today={today}
+      onPick={(r) => {
+        close();
+        pick(r);
+      }}
+    />
+  );
+
+  // Phones: just the calendar icon, sized like the filter pills beside it.
+  if (compact)
+    return (
+      <Popover align="left" width={360} ariaLabel={t("Pilih periode: {x}", { x: period.label })} label={icon}>
+        {panel}
+      </Popover>
+    );
 
   return (
     <div className="inline-flex h-12 max-w-full items-center rounded-full bg-card p-1">
@@ -179,27 +205,12 @@ export function PeriodBar({ period, today }: { period: Period; today: string }) 
         ariaLabel={t("Pilih periode: {x}", { x: period.label })}
         label={
           <span className="flex items-center gap-1.5 text-[15px] font-semibold tabular-nums">
-            {pending ? (
-              <motion.span animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.9, ease: "linear" }} className="flex">
-                <Icon name="progress_activity" className="text-[18px] text-primary" />
-              </motion.span>
-            ) : (
-              <Icon name="calendar_month" className="text-[18px] text-primary" />
-            )}
+            {icon}
             {period.label}
           </span>
         }
       >
-        {(close) => (
-          <RangePanel
-            period={period}
-            today={today}
-            onPick={(r) => {
-              close();
-              pick(r);
-            }}
-          />
-        )}
+        {panel}
       </Popover>
       <IconButton onClick={() => go(periodParams(period, 1))} disabled={!period.canNext} aria-label={t("Periode berikutnya")} tone="primary">
         <Icon name="chevron_right" />
