@@ -1,17 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { AmountInput, withDots } from "@/components/ui/AmountInput";
+import { AnimatePresence } from "motion/react";
+import { useCallback, useRef, useState } from "react";
 import { useT } from "@/components/I18n";
-import { Button } from "@/components/ui/Button";
 import { DateField } from "@/components/ui/DateField";
 import { Field, FormError, Input } from "@/components/ui/Field";
 import { Picker } from "@/components/ui/Picker";
+import { SlideToSave } from "@/components/ui/SlideToSave";
+import { AmountDisplay, Keypad, useAmountPad } from "@/components/transactions/AmountPad";
+import { Chips, DateChips, type Saved } from "@/components/transactions/QuickPicks";
 import { useDefaultWalletId } from "./DefaultWallet";
 import { WALLET_ICON } from "./style";
 import { useFormDone } from "@/components/ui/useFormDone";
 import { saveTransfer } from "@/lib/actions/transactions";
-import { parseRupiah } from "@/lib/money";
+import { TRANSFER_NOTES } from "@/lib/note-suggestions";
 import { todayWib, wibDate } from "@/lib/reports";
 import type { Tx, Wallet } from "@/lib/types";
 
@@ -21,73 +23,88 @@ const TOP_UP = [50_000, 100_000, 1_000_000];
 /** wallets = active wallets; an edited transfer also offers its own (possibly archived) wallets. */
 type Prefill = { walletId?: string | null; toWalletId?: string | null; amount?: number; note?: string; date?: string | null };
 
-/** `prefill` = a scanned receipt (new transfer only). */
-export function TransferForm({ wallets, initial, onDone, prefill }: { wallets: Wallet[]; initial?: Tx; onDone?: () => void; prefill?: Prefill }) {
-  const { state, pending, onSubmit, version } = useFormDone(saveTransfer, onDone);
+/** Same shape as Catat's expense form: amount (keypad) first, then wallets, note and date. `prefill` = a scanned receipt (new transfer only). */
+export function TransferForm({
+  wallets,
+  initial,
+  onDone,
+  prefill,
+}: {
+  wallets: Wallet[];
+  initial?: Tx;
+  onDone?: (saved?: Saved) => void;
+  prefill?: Prefill;
+}) {
+  const last = useRef<Saved>(undefined);
+  const done = useCallback(() => onDone?.(last.current), [onDone]);
+  const { state, pending, onSubmit, version } = useFormDone(saveTransfer, done);
   const t = useT();
   const options = wallets.map((w) => ({ value: w.id, label: w.name, icon: WALLET_ICON[w.type] }));
-  const [amount, setAmount] = useState(initial ? withDots(String(initial.amount)) : prefill?.amount ? withDots(String(prefill.amount)) : "");
+  const { expr, setExpr, total, pad, typing, openPad, closePad, key } = useAmountPad(initial?.amount ?? prefill?.amount, !initial);
   const defaultWallet = useDefaultWalletId(wallets);
+  const [from, setFrom] = useState(initial?.wallet_id ?? prefill?.walletId ?? defaultWallet);
+  const [to, setTo] = useState(initial?.to_wallet_id ?? prefill?.toWalletId ?? "");
+  const [note, setNote] = useState(initial?.note ?? prefill?.note ?? "");
+  const today = todayWib();
+  const [date, setDate] = useState(initial ? wibDate(initial.occurred_at) : (prefill?.date ?? today));
+  const name = (id: string) => wallets.find((w) => w.id === id)?.name ?? "";
 
   return (
-    <form method="post" onSubmit={onSubmit} key={version} className="space-y-4">
+    <form
+      method="post"
+      key={version}
+      onSubmit={(e) => {
+        last.current = { kind: "transfer", amount: total, label: `${name(from)} → ${name(to)}`, icon: "swap_horiz" };
+        onSubmit(e);
+      }}
+    >
       {initial && <input type="hidden" name="id" value={initial.id} />}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("Dari dompet")}>
-          <Picker
-            name="wallet_id"
-            label={t("Dari dompet")}
-            placeholder={t("Pilih dompet")}
-            defaultValue={initial?.wallet_id ?? prefill?.walletId ?? defaultWallet}
-            options={options}
+      <input type="hidden" name="amount" value={total ? String(total) : ""} />
+
+      <AmountDisplay expr={expr} onOpen={openPad} onKey={key} typing={typing} />
+      {!initial && (
+        <div className="mt-4">
+          <Chips
+            items={TOP_UP.map((q) => ({ key: String(q), label: `+${q >= 1_000_000 ? `${q / 1_000_000}${t("jt")}` : `${q / 1000}${t("rb")}`}` }))}
+            onPick={(q) => setExpr(String(total + Number(q)))}
           />
-        </Field>
-        <Field label={t("Ke dompet")}>
-          <Picker
-            name="to_wallet_id"
-            label={t("Ke dompet")}
-            placeholder={t("Pilih dompet")}
-            defaultValue={initial?.to_wallet_id ?? prefill?.toWalletId ?? ""}
-            options={options}
-          />
-        </Field>
+        </div>
+      )}
+
+      <AnimatePresence mode="wait" initial={false}>
+        {pad && <Keypad key="pad" onKey={key} onClose={closePad} />}
+      </AnimatePresence>
+
+      {/* Hidden (not unmounted) under the keypad, so the fields keep what was picked. */}
+      <div className={pad ? "hidden" : "mt-6 space-y-5"}>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t("Dari dompet")}>
+            <Picker name="wallet_id" label={t("Dari dompet")} placeholder={t("Pilih dompet")} value={from} onChange={setFrom} options={options} />
+          </Field>
+          <Field label={t("Ke dompet")}>
+            <Picker name="to_wallet_id" label={t("Ke dompet")} placeholder={t("Pilih dompet")} value={to} onChange={setTo} options={options} />
+          </Field>
+        </div>
+
+        <div className="space-y-3">
+          <Field label={t("Catatan")}>
+            <Input name="note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={t("Opsional")} />
+          </Field>
+          <Chips items={TRANSFER_NOTES.map((s) => ({ key: s, label: t(s), on: note === t(s) }))} onPick={(s) => setNote(t(s))} />
+        </div>
+
+        <div className="space-y-3">
+          <Field label={t("Tanggal")}>
+            <DateField key={date} name="occurred_at" label={t("Tanggal")} today={today} defaultValue={date} onChange={setDate} />
+          </Field>
+          <DateChips date={date} today={today} onPick={setDate} />
+        </div>
+
+        <FormError message={state.error} />
+        <div className="pt-4">
+          <SlideToSave label={pending ? t("Menyimpan…") : t("Geser untuk transfer")} pending={pending} blocked={!total} onBlocked={openPad} />
+        </div>
       </div>
-      <div className="space-y-2">
-        <AmountInput name="amount" value={amount} onChange={setAmount} large />
-        {!initial && (
-          <div className="flex gap-2">
-            {TOP_UP.map((q) => (
-              <Button
-                key={q}
-                type="button"
-                variant="tonal"
-                size="sm"
-                onClick={() => setAmount(withDots(String((parseRupiah(amount) ?? 0) + q)))}
-                className="flex-1 tabular-nums"
-              >
-                +{q >= 1_000_000 ? `${q / 1_000_000}${t("jt")}` : `${q / 1000}${t("rb")}`}
-              </Button>
-            ))}
-          </div>
-        )}
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("Catatan")}>
-          <Input name="note" defaultValue={initial?.note ?? prefill?.note ?? ""} maxLength={200} placeholder={t("Opsional")} />
-        </Field>
-        <Field label={t("Tanggal")}>
-          <DateField
-            name="occurred_at"
-            label={t("Tanggal")}
-            today={todayWib()}
-            defaultValue={initial ? wibDate(initial.occurred_at) : (prefill?.date ?? todayWib())}
-          />
-        </Field>
-      </div>
-      <FormError message={state.error} />
-      <Button type="submit" disabled={pending} className="w-full">
-        {pending ? t("Menyimpan…") : t("Transfer")}
-      </Button>
     </form>
   );
 }

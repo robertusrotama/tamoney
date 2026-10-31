@@ -1,0 +1,76 @@
+"use client";
+
+import { animate, motion, useMotionValue, useTransform, type PanInfo } from "motion/react";
+import { useEffect, useRef } from "react";
+import { Icon } from "./Icon";
+
+const PAD = 6;
+const KNOB = 52;
+
+/**
+ * Slide-to-save: drag the knob to the end to submit the surrounding form. A short drag springs back.
+ * Keyboard: Enter/Space on the knob submits. `blocked` (e.g. no amount yet) runs instead of submitting.
+ */
+export function SlideToSave({ label, pending, blocked, onBlocked }: { label: string; pending: boolean; blocked?: boolean; onBlocked?: () => void }) {
+  const track = useRef<HTMLDivElement>(null);
+  const knob = useRef<HTMLButtonElement>(null);
+  const x = useMotionValue(0);
+  const max = () => (track.current?.offsetWidth ?? 300) - KNOB - PAD * 2;
+  const hint = useTransform(x, (v) => 1 - Math.min(1, v / (max() * 0.6)));
+
+  // A failed save (pending → false while still here) brings the knob home.
+  useEffect(() => {
+    if (!pending) animate(x, 0, { type: "spring", bounce: 0.3, duration: 0.5 });
+  }, [pending, x]);
+
+  const submit = () => {
+    if (blocked) {
+      animate(x, 0, { type: "spring", bounce: 0.4, duration: 0.5 });
+      return onBlocked?.();
+    }
+    knob.current?.closest("form")?.requestSubmit();
+  };
+
+  const onDragEnd = (_: unknown, info: PanInfo) => {
+    const end = max();
+    if (x.get() + info.velocity.x * 0.1 > end * 0.8) {
+      animate(x, end, { type: "spring", bounce: 0, duration: 0.25 });
+      submit();
+    } else animate(x, 0, { type: "spring", bounce: 0.3, duration: 0.5 });
+  };
+
+  return (
+    <div ref={track} className="relative h-16 w-full overflow-hidden rounded-full bg-surface-dim" style={{ padding: PAD }}>
+      <motion.span style={{ opacity: hint }} className="pointer-events-none absolute inset-0 flex items-center justify-center pl-12 text-[17px] font-medium text-on-surface-variant">
+        {label}
+      </motion.span>
+      <motion.button
+        ref={knob}
+        type="button"
+        aria-label={label}
+        disabled={pending}
+        drag="x"
+        dragConstraints={track}
+        dragElastic={0.05}
+        dragMomentum={false}
+        onDragEnd={onDragEnd}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          submit();
+        }}
+        style={{ x, width: KNOB }}
+        whileTap={{ scale: 0.96 }}
+        className="relative flex h-full touch-none items-center justify-center rounded-full bg-primary text-on-primary shadow-[0_6px_16px_-6px_rgb(0_122_255/0.7)] focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none"
+      >
+        {pending ? (
+          <motion.span animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.9, ease: "linear" }} className="flex">
+            <Icon name="progress_activity" className="text-[24px]" />
+          </motion.span>
+        ) : (
+          <Icon name="arrow_forward" className="text-[26px]" />
+        )}
+      </motion.button>
+    </div>
+  );
+}

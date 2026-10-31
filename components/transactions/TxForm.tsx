@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { AmountInput, withDots } from "@/components/ui/AmountInput";
 import { useT } from "@/components/I18n";
-import { Button } from "@/components/ui/Button";
 import { DateField } from "@/components/ui/DateField";
 import { Field, FormError, Input } from "@/components/ui/Field";
 import { Picker } from "@/components/ui/Picker";
@@ -18,7 +17,10 @@ import { useDefaultWalletId } from "@/components/wallets/DefaultWallet";
 import { TransferForm } from "@/components/wallets/TransferForm";
 import { saveTransaction } from "@/lib/actions/transactions";
 import type { ReceiptDraft } from "@/lib/receipt-text";
-import { parseRupiah } from "@/lib/money";
+import { DEFAULT_ICON, noteSuggestions } from "@/lib/note-suggestions";
+import { SlideToSave } from "@/components/ui/SlideToSave";
+import { AmountDisplay, Keypad, useAmountPad } from "./AmountPad";
+import { Chips, DateChips, type Saved } from "./QuickPicks";
 import { todayWib, wibDate } from "@/lib/reports";
 import type { Category, Tx, Wallet } from "@/lib/types";
 
@@ -39,13 +41,17 @@ export function TxForm({
   wallets: Wallet[];
   categories: Category[];
   initial?: Tx;
-  onDone?: () => void;
+  /** Gets what was saved (the result screen shows it). */
+  onDone?: (saved?: Saved) => void;
   /** Running salary period: offers "Masukkan ke budget bulanan" for income. */
   budgetPeriod?: { id: string; label: string };
   /** A detected receipt (Catat → Pakai foto): the form opens filled in, to check and save. */
   prefill?: ReceiptDraft;
 }) {
-  const { state, pending, onSubmit, version } = useFormDone(saveTransaction, onDone);
+  // Captured at submit, handed to onDone once the save succeeds.
+  const last = useRef<Saved>(undefined);
+  const done = useCallback(() => onDone?.(last.current), [onDone]);
+  const { state, pending, onSubmit, version } = useFormDone(saveTransaction, done);
   const t = useT();
   const [kind, setKind] = useState<Kind>(prefill?.kind ?? (initial?.kind === "income" ? "income" : "expense"));
   // An edited income keeps the period it already tops up; a new one can join the running period.
@@ -57,15 +63,15 @@ export function TxForm({
   // Kept here (not in the form) so switching Pengeluaran ↔ Pemasukan keeps the chosen wallet.
   const defaultWallet = useDefaultWalletId(wallets);
   const [walletId, setWalletId] = useState(initial?.wallet_id ?? prefill?.walletId ?? defaultWallet);
-  const [amount, setAmount] = useState(initial ? withDots(String(initial.amount)) : prefill ? withDots(String(prefill.amount)) : "");
-  // Field defaults from the detected receipt, until it's saved.
-  const [scan, setScan] = useState<ReceiptDraft | null>(prefill ?? null);
-  const [seenVersion, setSeenVersion] = useState(version);
-  if (version !== seenVersion) {
-    setSeenVersion(version);
-    setAmount("");
-    setScan(null);
-  }
+  // Raw keypad text ("20000+5000"); the form posts its sum.
+  const { expr, total, pad, typing, openPad, closePad, key } = useAmountPad(initial?.amount ?? prefill?.amount, !initial);
+  const startCategory = (k: Kind) => (prefill?.kind === k ? (prefill.categoryId ?? "") : initial?.kind === k ? (initial.category_id ?? "") : "");
+  const [categoryId, setCategoryId] = useState(startCategory(kind));
+  const [note, setNote] = useState(prefill?.note ?? initial?.note ?? "");
+  const today = todayWib();
+  const [date, setDate] = useState(prefill?.date ?? (initial ? wibDate(initial.occurred_at) : today));
+  // Field defaults from the detected receipt (only the transfer form still reads it).
+  const scan = prefill ?? null;
 
   if (wallets.length === 0) {
     return (
@@ -78,16 +84,20 @@ export function TxForm({
     );
   }
 
+  const switchKind = (k: Kind) => {
+    setKind(k);
+    setCategoryId(startCategory(k));
+  };
   const switcher = (
     <PillTabs
       value={kind}
-      onChange={setKind}
+      onChange={switchKind}
       options={[
         {
           value: "expense",
           label: t("Pengeluaran"),
           icon: "north_east",
-          tone: "bg-[#f97316]",
+          tone: "bg-[#ff375f]",
         },
         {
           value: "income",
@@ -110,9 +120,11 @@ export function TxForm({
   );
 
   const options = categories.filter((c) => c.kind === kind);
+  const category = options.find((c) => c.id === categoryId);
+  const suggestions = kind === "transfer" ? [] : noteSuggestions(category?.icon, kind);
   // One tab bar for all three kinds (so its pill always slides), and the same crossfade for every switch below it.
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {switcher}
       {/* popLayout: the new form is in place (and measured) at once while the old one fades out on top,
           so AutoHeight glides straight from the old height to the new one. */}
@@ -140,101 +152,118 @@ export function TxForm({
                 />
               )
             ) : (
-              <form method="post" onSubmit={onSubmit} key={version} className="space-y-4">
+              <form
+                method="post"
+                key={version}
+                onSubmit={(e) => {
+                  last.current = { kind, amount: total, label: category?.name ?? t("Tanpa kategori"), icon: category?.icon ?? (kind === "income" ? "south_west" : "north_east") };
+                  onSubmit(e);
+                }}
+              >
                 {initial && <input type="hidden" name="id" value={initial.id} />}
                 <input type="hidden" name="kind" value={kind} />
+                <input type="hidden" name="amount" value={total ? String(total) : ""} />
 
-                <div className="space-y-2">
-                  <AmountInput name="amount" value={amount} onChange={setAmount} large />
-                </div>
+                <AmountDisplay expr={expr} onOpen={openPad} onKey={key} typing={typing} tone={kind === "income" ? "text-positive" : undefined} />
 
-                <div className="grid grid-cols-2 gap-3">
-                  <Field label={t("Dompet")}>
-                    <Picker
-                      name="wallet_id"
-                      label={t("Dompet")}
-                      value={walletId}
-                      onChange={setWalletId}
-                      options={wallets.map((w) => ({
-                        value: w.id,
-                        label: w.name,
-                        icon: WALLET_ICON[w.type],
-                      }))}
-                    />
-                  </Field>
-                  <Field label={t("Kategori")}>
-                    <Picker
-                      key={kind}
-                      name="category_id"
-                      label={t("Kategori")}
-                      defaultValue={scan?.kind === kind ? (scan.categoryId ?? "") : initial?.kind === kind ? (initial.category_id ?? "") : ""}
-                      options={options.map((c) => ({
-                        value: c.id,
-                        label: c.name,
-                        icon: c.icon,
-                      }))}
-                    />
-                  </Field>
-                </div>
+                <AnimatePresence mode="wait" initial={false}>
+                  {pad && <Keypad key="pad" onKey={key} onClose={closePad} />}
+                </AnimatePresence>
 
-                {kind === "expense" && (
-                  <>
-                    {owed && <input type="hidden" name="owed" value="1" />}
-                    <Check
-                      checked={owed}
-                      onChange={(v) => {
-                        setOwed(v);
-                        if (v && !owedAmount) setOwedAmount(amount);
-                      }}
-                      hint={initial?.owed_settled_at ? t("Sudah dibayar kembali") : t("Masuk notifikasi sampai ditandai sudah dibayar")}
-                    >
-                      {t("Tagih ke teman")}
-                    </Check>
-                    {owed && (
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <Field label={t("Yang ditagih")}>
-                          <AmountInput name="owed_amount" value={owedAmount} onChange={setOwedAmount} required={false} />
-                        </Field>
-                        <Field label={t("Ke siapa")}>
-                          <Input name="owed_note" defaultValue={initial?.owed_note ?? ""} maxLength={100} placeholder={t("Contoh: Budi, Sari")} />
-                        </Field>
-                      </div>
+                {/* Hidden (not unmounted) under the keypad, so what's typed below survives opening it. */}
+                <div className={pad ? "hidden" : "mt-6 space-y-5"}>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label={t("Dompet")}>
+                      <Picker
+                        name="wallet_id"
+                        label={t("Dompet")}
+                        value={walletId}
+                        onChange={setWalletId}
+                        options={wallets.map((w) => ({ value: w.id, label: w.name, icon: WALLET_ICON[w.type] }))}
+                      />
+                    </Field>
+                    <Field label={t("Kategori")}>
+                      <Picker
+                        name="category_id"
+                        label={t("Kategori")}
+                        value={categoryId}
+                        onChange={setCategoryId}
+                        options={options.map((c) => ({ value: c.id, label: c.name, icon: c.icon }))}
+                      />
+                    </Field>
+                  </div>
+
+                  <div className="space-y-3">
+                    <Field label={t("Catatan")}>
+                      <Input name="note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={t("Contoh: Makan siang mie ayam")} />
+                    </Field>
+                    {suggestions.length > 0 && (
+                      <Chips
+                        items={suggestions.map((s) => ({ key: s, label: t(s), on: note === t(s) }))}
+                        onPick={(s) => {
+                          setNote(t(s));
+                          // A default chip (e.g. Sarapan with no category yet) also picks its category.
+                          if (!category) setCategoryId(options.find((c) => c.icon === DEFAULT_ICON[kind])?.id ?? "");
+                        }}
+                      />
                     )}
-                  </>
-                )}
+                  </div>
 
-                {kind === "income" && period && (
-                  <>
-                    <input type="hidden" name="budget_period" value={toBudget ? period.id : ""} />
-                    <Check
-                      checked={toBudget}
-                      onChange={setToBudget}
-                      hint={
-                        period.label
-                          ? t("Ditambahkan ke budget {month}, dibagi sesuai persentase pos", { month: period.label })
-                          : t("Dibagi sesuai persentase pos")
-                      }
-                    >
-                      {t("Masukkan ke budget bulanan")}
-                    </Check>
-                  </>
-                )}
-                <Field label={t("Catatan")}>
-                  <Input name="note" defaultValue={scan?.note ?? initial?.note ?? ""} maxLength={200} placeholder={t("Contoh: Makan siang mie ayam")} />
-                </Field>
-                <Field label={t("Tanggal")}>
-                  <DateField
-                    name="occurred_at"
-                    label={t("Tanggal")}
-                    today={todayWib()}
-                    defaultValue={scan?.date ?? (initial ? wibDate(initial.occurred_at) : todayWib())}
-                  />
-                </Field>
+                  <div className="space-y-3">
+                    <Field label={t("Tanggal")}>
+                      <DateField key={date} name="occurred_at" label={t("Tanggal")} today={today} defaultValue={date} onChange={setDate} />
+                    </Field>
+                    <DateChips date={date} today={today} onPick={setDate} />
+                  </div>
 
-                <FormError message={state.error} />
-                <Button type="submit" disabled={pending} className="w-full">
-                  {pending ? t("Menyimpan…") : t("Simpan")}
-                </Button>
+                  {kind === "expense" && (
+                    <>
+                      {owed && <input type="hidden" name="owed" value="1" />}
+                      <Check
+                        checked={owed}
+                        onChange={(v) => {
+                          setOwed(v);
+                          if (v && !owedAmount && total) setOwedAmount(withDots(String(total)));
+                        }}
+                        hint={initial?.owed_settled_at ? t("Sudah dibayar kembali") : t("Masuk notifikasi sampai ditandai sudah dibayar")}
+                      >
+                        {t("Tagih ke teman")}
+                      </Check>
+                      {owed && (
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <Field label={t("Yang ditagih")}>
+                            <AmountInput name="owed_amount" value={owedAmount} onChange={setOwedAmount} required={false} />
+                          </Field>
+                          <Field label={t("Ke siapa")}>
+                            <Input name="owed_note" defaultValue={initial?.owed_note ?? ""} maxLength={100} placeholder={t("Contoh: Budi, Sari")} />
+                          </Field>
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  {kind === "income" && period && (
+                    <>
+                      <input type="hidden" name="budget_period" value={toBudget ? period.id : ""} />
+                      <Check
+                        checked={toBudget}
+                        onChange={setToBudget}
+                        hint={
+                          period.label
+                            ? t("Ditambahkan ke budget {month}, dibagi sesuai persentase pos", { month: period.label })
+                            : t("Dibagi sesuai persentase pos")
+                        }
+                      >
+                        {t("Masukkan ke budget bulanan")}
+                      </Check>
+                    </>
+                  )}
+
+                  <FormError message={state.error} />
+                  <div className="pt-4">
+                    <SlideToSave label={pending ? t("Menyimpan…") : t("Geser untuk simpan")} pending={pending} blocked={!total} onBlocked={openPad} />
+                  </div>
+                </div>
               </form>
             )}
           </motion.div>
@@ -243,3 +272,4 @@ export function TxForm({
     </div>
   );
 }
+

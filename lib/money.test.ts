@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatRupiah, parseRupiah } from "./money";
+import { formatRupiah, parseRupiah, sumExpr } from "./money";
 
 describe("formatRupiah", () => {
   it("uses dot thousand separators", () => {
@@ -21,5 +21,15 @@ describe("parseRupiah", () => {
 
   it("rejects anything that is not a whole rupiah amount", () => {
     for (const bad of ["", "abc", "1,5", "12.5a", "Rp"]) expect(parseRupiah(bad)).toBeNull();
+  });
+});
+
+describe("sumExpr", () => {
+  it("adds and subtracts keypad entries", () => {
+    expect(sumExpr("20000")).toBe(20000);
+    expect(sumExpr("20.000+5.000-1000")).toBe(24000);
+    expect(sumExpr("15000+")).toBe(15000);
+    expect(sumExpr("")).toBe(0);
+    expect(sumExpr("1000-5000")).toBe(0);
   });
 });

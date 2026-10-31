@@ -62,6 +62,7 @@ export function QuickAdd({ wallets, categories, budgetPeriod }: { wallets: Walle
   const [menu, setMenu] = useState(false);
   const [start, setStart] = useState<CatatStart>({ step: "form" });
   const [opens, setOpens] = useState(0);
+  const [result, setResult] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const desk = useRef<HTMLSpanElement>(null);
   const phone = useRef<HTMLDivElement>(null);
@@ -70,6 +71,7 @@ export function QuickAdd({ wallets, categories, budgetPeriod }: { wallets: Walle
     setMenu(false);
     setStart(s);
     setOpens((n) => n + 1);
+    setResult(false);
     d.show();
   };
   const pick = (k: Item["key"]) => {
@@ -174,8 +176,16 @@ export function QuickAdd({ wallets, categories, budgetPeriod }: { wallets: Walle
           if (file) open({ step: "photo", file });
         }}
       />
-      <Dialog open={d.open} origin={d.origin} onClose={d.close} title={t("Catat Transaksi")}>
-        <CatatFlow key={opens} wallets={wallets} categories={categories} onDone={d.close} budgetPeriod={budgetPeriod} start={start} />
+      <Dialog open={d.open} origin={d.origin} onClose={d.close} title={t("Catat Transaksi")} fullMobile bare={result}>
+        <CatatFlow
+          key={opens}
+          wallets={wallets}
+          categories={categories}
+          onDone={d.close}
+          budgetPeriod={budgetPeriod}
+          start={start}
+          onResult={setResult}
+        />
       </Dialog>
     </>
   );

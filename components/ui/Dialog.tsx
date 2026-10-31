@@ -30,6 +30,8 @@ export function Dialog({
   title,
   origin = null,
   glass = true,
+  fullMobile = false,
+  bare = false,
   children,
 }: {
   open: boolean;
@@ -38,12 +40,17 @@ export function Dialog({
   origin?: Origin;
   /** Frosted glass panel (default); false = solid card. */
   glass?: boolean;
+  /** Phones: a full-screen page (back arrow + large title) that slides in from the right, instead of a sheet. */
+  fullMobile?: boolean;
+  /** No title, close or back button (e.g. a result screen with its own buttons). */
+  bare?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [mobile, setMobile] = useState(false);
   const reduce = useReducedMotion();
   const drag = useDragControls();
+  const t = useT();
 
   useEffect(() => {
     const mq = window.matchMedia(MOBILE);
@@ -81,7 +88,28 @@ export function Dialog({
         {open && (
           <div key="layer" className="fixed inset-0 flex items-end justify-center md:items-center md:p-6">
             <motion.div className="absolute inset-0 bg-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
-            {mobile ? (
+            {mobile && fullMobile ? (
+              <motion.div
+                role="document"
+                className="relative flex h-full w-full flex-col bg-card text-left"
+                initial={reduce ? { opacity: 0 } : { x: "100%" }}
+                animate={{ x: 0, opacity: 1 }}
+                exit={reduce ? { opacity: 0 } : { x: "100%", transition: SPRING_MOMENTUM }}
+                transition={SPRING}
+              >
+                {bare ? (
+                  <h2 className="sr-only">{title}</h2>
+                ) : (
+                  <div className="shrink-0 px-3 pt-[calc(0.5rem+env(safe-area-inset-top))]">
+                    <IconButton onClick={onClose} aria-label={t("Kembali")}>
+                      <Icon name="arrow_back" className="text-[26px]" />
+                    </IconButton>
+                    <h2 className="large-title mt-3 px-2">{title}</h2>
+                  </div>
+                )}
+                <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] ${bare ? "pt-[calc(1.25rem+env(safe-area-inset-top))]" : "pt-5"}`}>{children}</div>
+              </motion.div>
+            ) : mobile ? (
               <motion.div
                 data-sheet
                 role="document"
@@ -115,8 +143,8 @@ export function Dialog({
                 animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
                 exit={fromTrigger()}
               >
-                <Header title={title} onClose={onClose} />
-                <div className="px-6 pb-6">{children}</div>
+                {bare ? <h2 className="sr-only">{title}</h2> : <Header title={title} onClose={onClose} />}
+                <div className={`px-6 pb-6 ${bare ? "pt-6" : ""}`}>{children}</div>
               </motion.div>
             )}
           </div>

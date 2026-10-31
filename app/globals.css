@@ -195,6 +195,29 @@ body {
   -webkit-backdrop-filter: blur(40px) saturate(190%);
 }
 
+/*
+ * Android (touch, not iOS WebKit): Chrome's backdrop blur reads much weaker than Safari's, so the same
+ * thin body looks nearly clear. Give it more body there; iPhone keeps the lighter glass.
+ */
+@media (pointer: coarse) {
+  @supports not (-webkit-touch-callout: none) {
+    :root {
+      --c-glass-hi: rgb(255 255 255 / 0.82);
+      --c-glass-lo: rgb(255 255 255 / 0.7);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --c-glass-hi: rgb(52 52 56 / 0.85);
+        --c-glass-lo: rgb(30 30 32 / 0.8);
+      }
+    }
+    :root[data-theme="dark"] {
+      --c-glass-hi: rgb(52 52 56 / 0.85);
+      --c-glass-lo: rgb(30 30 32 / 0.8);
+    }
+  }
+}
+
 /* The moving "lens" that marks the active item inside a glass bar */
 .glass-lens {
   background: var(--c-glass-lens);
