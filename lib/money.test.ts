@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatRupiah, parseRupiah, sumExpr } from "./money";
+import { compactRupiah, formatRupiah, parseRupiah, sumExpr } from "./money";
 
 describe("formatRupiah", () => {
   it("uses dot thousand separators", () => {
@@ -31,5 +31,18 @@ describe("sumExpr", () => {
     expect(sumExpr("15000+")).toBe(15000);
     expect(sumExpr("")).toBe(0);
     expect(sumExpr("1000-5000")).toBe(0);
+  });
+});
+
+describe("compactRupiah", () => {
+  it("shortens with up to two decimals", () => {
+    expect(compactRupiah(1_200_000_000)).toEqual({ text: "1,2 M", exact: true });
+    expect(compactRupiah(1_250_000)).toEqual({ text: "1,25 jt", exact: true });
+    expect(compactRupiah(25_000, "en")).toEqual({ text: "25K", exact: true });
+    expect(compactRupiah(999)).toEqual({ text: "999", exact: true });
+  });
+  it("flags amounts the rounding changed", () => {
+    expect(compactRupiah(1_234_567)).toEqual({ text: "1,23 jt", exact: false });
+    expect(compactRupiah(3_000_000_000_000, "en")).toEqual({ text: "3T", exact: true });
   });
 });
