@@ -1,5 +1,6 @@
 import { addDays } from "./period";
 import type { BudgetGroup, BudgetPeriod, TxKind } from "./types";
+import { goalSign } from "./goals";
 
 // Payday budget (spec §4). Dates are WIB "YYYY-MM-DD".
 
@@ -92,6 +93,7 @@ export type UsageRow = {
   wallet_id: string;
   to_wallet_id: string | null;
   goal_id: string | null;
+  goal_withdraw?: boolean;
   reimburses_id?: string | null;
 };
 export type PosUsage = { group: BudgetGroup; limit: number; used: number; left: number; pct: number; level: "ok" | "warn" | "over" | "saved" };
@@ -119,9 +121,7 @@ export function usage(
       if (g) used[g] = (used[g] ?? 0) + amount;
       else unassigned += amount;
     } else if (r.kind === "transfer" && r.goal_id && savings) {
-      const w = goalWallets[r.goal_id];
-      const sign = r.to_wallet_id === w ? 1 : r.wallet_id === w ? -1 : 0;
-      used[savings.id] = (used[savings.id] ?? 0) + sign * r.amount;
+      used[savings.id] = (used[savings.id] ?? 0) + goalSign(r, goalWallets[r.goal_id]) * r.amount;
     }
   }
   const pos = groups.map((group): PosUsage => {

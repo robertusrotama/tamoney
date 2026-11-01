@@ -7,7 +7,15 @@ import { createClient } from "@/lib/supabase/server";
 import type { ActionState } from "./state";
 
 const str = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
-const origin = async () => (await headers()).get("origin") ?? "";
+// Where links in auth emails point. The request's own origin (so a local sign-up links to localhost and
+// production to production), then the forwarded host, then Vercel's production domain. Never empty:
+// an empty or unlisted redirect makes Supabase fall back to its Site URL.
+const origin = async () => {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const prod = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  return h.get("origin") ?? (host ? `${h.get("x-forwarded-proto") ?? "https"}://${host}` : prod ? `https://${prod}` : "https://tamoney.vercel.app");
+};
 const MIN_PASSWORD = 8;
 
 export async function signIn(_: ActionState, fd: FormData): Promise<ActionState> {

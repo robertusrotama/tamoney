@@ -22,13 +22,19 @@ function GoalMoneyForm({ goal, wallets, mode, onDone }: { goal: GoalWithProgress
   const { state, pending, onSubmit } = useFormDone(saveTransfer, onDone);
   const today = todayWib();
   const goalWallet = wallets.find((w) => w.id === goal.wallet_id);
-  const others = wallets.filter((w) => w.id !== goal.wallet_id).map((w) => ({ value: w.id, label: w.name, icon: WALLET_ICON[w.type] }));
+  // The goal's own wallet is a choice too: then setor/tarik only earmarks, the money doesn't move.
+  const others = wallets.map((w) => ({
+    value: w.id,
+    label: w.id === goal.wallet_id ? `${w.name} (${mode === "setor" ? "sisihkan saja" : "lepas saja"})` : w.name,
+    icon: WALLET_ICON[w.type],
+  }));
   const suggested = mode === "setor" ? Math.max(0, goal.need - goal.depositedThisPeriod) : 0;
   const otherSide = mode === "setor" ? "wallet_id" : "to_wallet_id";
 
   return (
     <form method="post" onSubmit={onSubmit} className="space-y-4">
       <input type="hidden" name="goal_id" value={goal.id} />
+      <input type="hidden" name="goal_withdraw" value={mode === "tarik" ? "1" : "0"} />
       <input type="hidden" name={mode === "setor" ? "to_wallet_id" : "wallet_id"} value={goal.wallet_id} />
       <input type="hidden" name="note" value={`${mode === "setor" ? "Setor" : "Tarik"} ${goal.name}`} />
       <div className="flex items-center gap-3 rounded-[14px] bg-surface-dim/60 px-3 py-2.5">

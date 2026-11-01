@@ -4,7 +4,24 @@ import type { Goal, TxKind } from "./types";
 
 export type GoalStatus = "tercapai" | "tertinggal" | "sesuai";
 export type GoalWithProgress = Goal & { saved: number; need: number; depositedThisPeriod: number; status: GoalStatus };
-export type GoalTx = { goal_id: string | null; kind: TxKind; amount: number; wallet_id: string; to_wallet_id: string | null; occurred_at: string };
+export type GoalTx = {
+  goal_id: string | null;
+  kind: TxKind;
+  amount: number;
+  wallet_id: string;
+  to_wallet_id: string | null;
+  goal_withdraw?: boolean;
+  occurred_at: string;
+};
+
+/**
+ * +1 into the goal, −1 out of it, 0 unrelated. A transfer from the goal's wallet to itself is an earmark
+ * (the goal's money stays where it was funded from): its direction is goal_withdraw.
+ */
+export function goalSign(t: Pick<GoalTx, "wallet_id" | "to_wallet_id" | "goal_withdraw">, goalWallet: string | undefined): number {
+  if (t.wallet_id === goalWallet && t.to_wallet_id === goalWallet) return t.goal_withdraw ? -1 : 1;
+  return t.to_wallet_id === goalWallet ? 1 : t.wallet_id === goalWallet ? -1 : 0;
+}
 
 const days = (a: string, b: string) => Math.round((new Date(`${b}T00:00:00Z`).getTime() - new Date(`${a}T00:00:00Z`).getTime()) / 86_400_000);
 
@@ -12,7 +29,7 @@ const days = (a: string, b: string) => Math.round((new Date(`${b}T00:00:00Z`).ge
 export function deposited(goal: Pick<Goal, "id" | "wallet_id">, txs: GoalTx[]): number {
   return txs
     .filter((t) => t.goal_id === goal.id && t.kind === "transfer")
-    .reduce((s, t) => s + (t.to_wallet_id === goal.wallet_id ? t.amount : t.wallet_id === goal.wallet_id ? -t.amount : 0), 0);
+    .reduce((s, t) => s + goalSign(t, goal.wallet_id) * t.amount, 0);
 }
 
 export const saved = (goal: Goal, txs: GoalTx[]) => goal.initial_amount + deposited(goal, txs);

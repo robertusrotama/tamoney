@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { goalStatus, monthlyNeed, paydaysUntil, periodNeed, saved, type GoalTx } from "./goals";
+import { goalSign, goalStatus, monthlyNeed, paydaysUntil, periodNeed, saved, type GoalTx } from "./goals";
 import type { Goal } from "./types";
 
 const goal = (p: Partial<Goal> = {}): Goal => ({
@@ -41,4 +41,14 @@ describe("periodNeed", () => {
     expect(periodNeed(goal({ target: 3_000_000, due_date: "2026-12-25" }), 0, "2026-10-01", 25)).toBe(1_000_000));
   it("fixed monthly amount never asks for more than is left", () =>
     expect(monthlyNeed(goal({ target: 1_000_000, monthly_amount: 1_000_000 }), 800_000, "2026-10-29", 25)).toBe(200_000));
+});
+
+describe("goalSign", () => {
+  it("reads direction from the wallets, or goal_withdraw for an earmark in the same wallet", () => {
+    expect(goalSign({ wallet_id: "bca", to_wallet_id: "jago" }, "jago")).toBe(1);
+    expect(goalSign({ wallet_id: "jago", to_wallet_id: "bca" }, "jago")).toBe(-1);
+    expect(goalSign({ wallet_id: "jago", to_wallet_id: "jago" }, "jago")).toBe(1);
+    expect(goalSign({ wallet_id: "jago", to_wallet_id: "jago", goal_withdraw: true }, "jago")).toBe(-1);
+    expect(goalSign({ wallet_id: "bca", to_wallet_id: "gopay" }, "jago")).toBe(0);
+  });
 });

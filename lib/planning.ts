@@ -83,7 +83,7 @@ export const getPlanningState = cache(async (sb: Supabase): Promise<PlanningStat
       .from("goals")
       .select("id,name,icon,target,initial_amount,due_date,monthly_amount,wallet_id,source_wallet_id,achieved_at,archived_at,created_at")
       .order("created_at"),
-    sb.from("transactions").select("goal_id,kind,amount,wallet_id,to_wallet_id,occurred_at").not("goal_id", "is", null),
+    sb.from("transactions").select("goal_id,kind,amount,wallet_id,to_wallet_id,goal_withdraw,occurred_at").not("goal_id", "is", null),
     sb.from("transactions").select("budget_period_id,amount").not("budget_period_id", "is", null),
     sb
       .from("transactions")

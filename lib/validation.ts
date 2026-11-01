@@ -44,8 +44,9 @@ export const txSchema = z
 export const settleSchema = z.object({ tx_id: id, wallet_id: id, occurred_at: date });
 
 export const transferSchema = z
-  .object({ amount: rupiah(1), wallet_id: id, to_wallet_id: id, note, occurred_at: date })
-  .refine((t) => t.wallet_id !== t.to_wallet_id, {
+  .object({ amount: rupiah(1), wallet_id: id, to_wallet_id: id, note, occurred_at: date, goal_id: z.string().optional() })
+  // Same wallet both sides only as a goal earmark (setor/tarik without moving the money).
+  .refine((t) => t.wallet_id !== t.to_wallet_id || !!t.goal_id, {
     error: "Dompet asal dan tujuan harus berbeda",
     path: ["to_wallet_id"],
   });
@@ -108,8 +109,7 @@ export const goalSchema = z
     wallet_id: id,
     source_wallet_id: optional(id),
   })
-  .refine((g) => g.due_date || g.monthly_amount, { error: "Isi due date atau setoran bulanan", path: ["monthly_amount"] })
-  .refine((g) => g.wallet_id !== g.source_wallet_id, { error: "Dompet sumber dan tujuan harus berbeda", path: ["source_wallet_id"] });
+  .refine((g) => g.due_date || g.monthly_amount, { error: "Isi due date atau setoran bulanan", path: ["monthly_amount"] });
 
 export const AVATAR_COLORS = ["blue", "indigo", "purple", "pink", "red", "orange", "yellow", "green", "teal", "graphite"] as const;
 

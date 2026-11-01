@@ -26,6 +26,7 @@ describe("transferSchema", () => {
   it("rejects transferring to the same wallet", () => {
     expect(transferSchema.safeParse(okTransfer).success).toBe(true);
     expect(transferSchema.safeParse({ ...okTransfer, to_wallet_id: A }).success).toBe(false);
+    expect(transferSchema.safeParse({ ...okTransfer, to_wallet_id: A, goal_id: "g1" }).success).toBe(true);
   });
 });
 
@@ -90,8 +91,7 @@ describe("goalSchema", () => {
     expect(goalSchema.safeParse({ ...ok, due_date: "" }).error?.issues[0].message).toBe("Isi due date atau setoran bulanan"));
   it("rejects a zero target", () => expect(goalSchema.safeParse({ ...ok, target: "0" }).success).toBe(false));
   it("allows already having more than the target", () => expect(goalSchema.safeParse({ ...ok, initial_amount: "30.000.000" }).success).toBe(true));
-  it("source and destination differ", () =>
-    expect(goalSchema.safeParse({ ...ok, source_wallet_id: A }).error?.issues[0].message).toBe("Dompet sumber dan tujuan harus berbeda"));
+  it("may be funded from its own wallet", () => expect(goalSchema.safeParse({ ...ok, source_wallet_id: A }).success).toBe(true));
 });
 
 describe("profileSchema / passwordSchema", () => {
