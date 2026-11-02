@@ -6,7 +6,7 @@ import { useT } from "@/components/I18n";
 import { DateField } from "@/components/ui/DateField";
 import { Field, FormError, Input } from "@/components/ui/Field";
 import { Picker } from "@/components/ui/Picker";
-import { SlideToSave } from "@/components/ui/SlideToSave";
+import { SlideToSave, saveOrigin } from "@/components/ui/SlideToSave";
 import { AmountDisplay, Keypad, useAmountPad } from "@/components/transactions/AmountPad";
 import { Chips, DateChips, type Saved } from "@/components/transactions/QuickPicks";
 import { useDefaultWalletId } from "./DefaultWallet";
@@ -54,7 +54,7 @@ export function TransferForm({
       method="post"
       key={version}
       onSubmit={(e) => {
-        last.current = { kind: "transfer", amount: total, label: `${name(from)} → ${name(to)}`, icon: "swap_horiz" };
+        last.current = { kind: "transfer", amount: total, label: `${name(from)} → ${name(to)}`, icon: "swap_horiz", origin: saveOrigin(e.currentTarget) };
         onSubmit(e);
       }}
     >
@@ -102,7 +102,7 @@ export function TransferForm({
 
         <FormError message={state.error} />
         <div className="pt-4">
-          <SlideToSave label={pending ? t("Menyimpan…") : t("Geser untuk transfer")} pending={pending} blocked={!total} onBlocked={openPad} />
+          <SlideToSave label={pending ? t("Menyimpan…") : t("Geser untuk transfer")} buttonLabel={pending ? t("Menyimpan…") : t("Transfer")} pending={pending} blocked={!total} onBlocked={openPad} />
         </div>
       </div>
     </form>

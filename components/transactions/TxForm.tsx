@@ -18,7 +18,7 @@ import { TransferForm } from "@/components/wallets/TransferForm";
 import { saveTransaction } from "@/lib/actions/transactions";
 import type { ReceiptDraft } from "@/lib/receipt-text";
 import { DEFAULT_ICON, noteSuggestions } from "@/lib/note-suggestions";
-import { SlideToSave } from "@/components/ui/SlideToSave";
+import { SlideToSave, saveOrigin } from "@/components/ui/SlideToSave";
 import { AmountDisplay, Keypad, useAmountPad } from "./AmountPad";
 import { Chips, DateChips, type Saved } from "./QuickPicks";
 import { todayWib, wibDate } from "@/lib/reports";
@@ -156,7 +156,7 @@ export function TxForm({
                 method="post"
                 key={version}
                 onSubmit={(e) => {
-                  last.current = { kind, amount: total, label: category?.name ?? t("Tanpa kategori"), icon: category?.icon ?? (kind === "income" ? "south_west" : "north_east") };
+                  last.current = { kind, amount: total, label: category?.name ?? t("Tanpa kategori"), icon: category?.icon ?? (kind === "income" ? "south_west" : "north_east"), origin: saveOrigin(e.currentTarget) };
                   onSubmit(e);
                 }}
               >
@@ -261,7 +261,7 @@ export function TxForm({
 
                   <FormError message={state.error} />
                   <div className="pt-4">
-                    <SlideToSave label={pending ? t("Menyimpan…") : t("Geser untuk simpan")} pending={pending} blocked={!total} onBlocked={openPad} />
+                    <SlideToSave label={pending ? t("Menyimpan…") : t("Geser untuk simpan")} buttonLabel={pending ? t("Menyimpan…") : t("Simpan")} pending={pending} blocked={!total} onBlocked={openPad} />
                   </div>
                 </div>
               </form>

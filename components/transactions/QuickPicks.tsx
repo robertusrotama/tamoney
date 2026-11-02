@@ -33,5 +33,5 @@ export function DateChips({ date, today, onPick }: { date: string; today: string
   return <Chips items={days.map((d, i) => ({ key: d, label: labels[i], on: date === d }))} onPick={onPick} />;
 }
 
-/** What a successful Catat saved, for the result screen. `label` = category, or "From → To" for a transfer. */
-export type Saved = { kind: "expense" | "income" | "transfer"; amount: number; label: string; icon: string };
+/** What a successful Catat saved, for the result screen. `label` = category, or "From → To" for a transfer; `origin` = where the save control was (the result's blue grows from there). */
+export type Saved = { kind: "expense" | "income" | "transfer"; amount: number; label: string; icon: string; origin?: { x: number; y: number } };

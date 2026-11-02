@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PlanCards } from "@/components/dashboard/PlanCards";
-import { TxForm } from "@/components/transactions/TxForm";
+import { CatatFlow } from "@/components/transactions/CatatFlow";
 import { TxList, TxRow } from "@/components/transactions/TxRow";
 import { Card, EmptyState, Label } from "@/components/ui/EmptyState";
 import { FadeIn } from "@/components/ui/FadeIn";
@@ -137,7 +137,7 @@ export default async function DashboardPage() {
             <div className="sticky top-20">
               <SectionHeader title={t("Catat Cepat")} />
               <Card className="p-5">
-                <TxForm
+                <CatatFlow
                   wallets={wallets}
                   categories={categories}
                   budgetPeriod={plan.current ? { id: plan.current.period.id, label: monthLabel(plan.current.period.month, localeOf(lang)) } : undefined}
