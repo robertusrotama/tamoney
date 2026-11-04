@@ -12,6 +12,12 @@ export const GROUP_TYPES: Record<WalletGroup, WalletType[]> = {
 export const walletGroup = (type: WalletType): WalletGroup => (type === "credit" || type === "paylater" ? "loan" : type === "investment" || type === "other" ? "other" : "saving");
 export const isLoan = (type: WalletType) => walletGroup(type) === "loan";
 
+/** Moving a wallet between loan and non-loan flips what its number means (owed vs owned): then the balance is left alone. */
+export const balanceCarriesOver = (from: WalletType, to: WalletType) => isLoan(from) === isLoan(to);
+
+/** The type the add form opens on when you tap Tambah from a tab. */
+export const defaultTypeForTab = (tab: WalletGroup): WalletType => ({ saving: "cash", loan: "credit", other: "investment" } as const)[tab];
+
 /** ?tab= on Dompet: anything unknown opens Saving. */
 export const walletTab = (v: string | null | undefined): WalletGroup => (v === "loan" || v === "other" ? v : "saving");
 

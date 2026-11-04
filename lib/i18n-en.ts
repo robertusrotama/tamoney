@@ -1,5 +1,6 @@
 // English for every translated key in the app (checked by lib/i18n.test.ts). Keep {placeholders} identical.
 export const EN: Record<string, string> = {
+  "Jenis berpindah antara Loan dan bukan Loan: saldo dompet tidak diubah. Ubah saldonya lewat Ubah setelah menyimpan.": "Moving between Loan and non-Loan: the wallet balance is left unchanged. Change it with Edit after saving.",
   "tidak ikut saldo total": "not part of the total balance",
   "Tersedia": "Available",
   "Limit": "Limit",

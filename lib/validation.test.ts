@@ -41,6 +41,10 @@ describe("walletSchema", () => {
     expect(walletSchema.safeParse({ name: "Tunai", type: "cash", balance: "" }).data?.balance).toBe(0);
   });
 
+  it("lets the balance be left out (the form omits it when the type moves between loan and non-loan)", () => {
+    expect(walletSchema.safeParse({ name: "Kartu", type: "bank" }).data?.balance).toBe(0);
+  });
+
   it("accepts the Pay Later type and rejects unknown ones", () => {
     expect(walletSchema.safeParse({ name: "Shopee PayLater", type: "paylater", balance: "" }).success).toBe(true);
     expect(walletSchema.safeParse({ name: "X", type: "bukan-tipe", balance: "" }).success).toBe(false);

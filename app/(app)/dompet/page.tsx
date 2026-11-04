@@ -4,7 +4,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { RestoreButton } from "@/components/wallets/WalletCard";
 import { WalletTabs } from "@/components/wallets/WalletTabs";
-import { WalletDialog } from "@/components/wallets/WalletForm";
+import { AddWalletButton } from "@/components/wallets/AddWalletButton";
 import { WALLET_ICON } from "@/components/wallets/style";
 import { getWallets } from "@/lib/queries";
 import { getT } from "@/lib/i18n-server";
@@ -25,9 +25,7 @@ export default async function DompetPage() {
       <div className="space-y-3 px-1">
         <div className="flex items-center justify-between gap-4">
           <h1 className="large-title">{t("Dompet")}</h1>
-          <WalletDialog variant="tonal">
-            <Icon name="add" className="text-[18px]" /> {t("Tambah")}
-          </WalletDialog>
+          <AddWalletButton />
         </div>
       </div>
 

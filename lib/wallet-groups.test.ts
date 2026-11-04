@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GROUP_TYPES, isLoan, loanUsage, shownBalance, storedBalance, totalBalance, walletGroup, walletTab } from "./wallet-groups";
+import { balanceCarriesOver, defaultTypeForTab, GROUP_TYPES, isLoan, loanUsage, shownBalance, storedBalance, totalBalance, walletGroup, walletTab } from "./wallet-groups";
 
 describe("walletGroup", () => {
   it("puts debit, cash and e-wallet in Saving", () => {
@@ -64,6 +64,27 @@ describe("loanUsage", () => {
   });
   it("has no available figure without a limit", () => {
     expect(loanUsage(-300, null)).toEqual({ used: 300, available: null });
+  });
+});
+
+describe("balanceCarriesOver", () => {
+  it("is true while the wallet stays on the same side (loan or not)", () => {
+    expect(balanceCarriesOver("credit", "paylater")).toBe(true);
+    expect(balanceCarriesOver("bank", "cash")).toBe(true);
+    expect(balanceCarriesOver("investment", "ewallet")).toBe(true);
+  });
+  it("is false when a wallet moves between loan and non-loan: the number would flip meaning", () => {
+    expect(balanceCarriesOver("credit", "bank")).toBe(false);
+    expect(balanceCarriesOver("cash", "paylater")).toBe(false);
+  });
+});
+
+describe("defaultTypeForTab", () => {
+  it("opens the add form on a type of the tab you are looking at", () => {
+    expect([defaultTypeForTab("saving"), defaultTypeForTab("loan"), defaultTypeForTab("other")]).toEqual(["cash", "credit", "investment"]);
+  });
+  it("every default belongs to its own tab", () => {
+    for (const g of ["saving", "loan", "other"] as const) expect(walletGroup(defaultTypeForTab(g))).toBe(g);
   });
 });
 

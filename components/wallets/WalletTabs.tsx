@@ -51,10 +51,7 @@ export function WalletTabs({ wallets }: { wallets: Wallet[] }) {
               {loan ? t("Total terpakai") : t("Saldo total")} <BalanceEye className="-my-2" />
             </p>
             <Money value={total} sensitive className="block text-[clamp(2.25rem,1.6rem+3vw,3rem)] leading-none font-bold tracking-[-0.03em] whitespace-nowrap" />
-            <p className="mt-1 text-[15px] text-on-surface-variant">
-              {t("dari {n} dompet aktif", { n: shown.length })}
-              {loan && ` · ${t("tidak ikut saldo total")}`}
-            </p>
+            {loan && <p className="mt-1 text-[15px] text-on-surface-variant">{t("Tidak ikut saldo total")}</p>}
           </div>
           {shown.length === 0 ? (
             <Card>
