@@ -2,7 +2,6 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { useLocale, useT } from "@/components/I18n";
-import { Card } from "@/components/ui/EmptyState";
 import { heatLevel, HEAT_MONTHS, monthBlocks, type DailyTotals } from "@/lib/heatmap";
 import { formatRupiah } from "@/lib/money";
 import type { Period } from "@/lib/period";
@@ -10,7 +9,7 @@ import { usePeriodGo } from "./Period";
 
 // Share of the primary colour per level; level 0 (no activity) is a faint neutral square.
 const SHADE = [0, 26, 46, 70, 100];
-const CELL = "size-7 rounded-[8px]";
+const CELL = "size-6 rounded-[7px]";
 
 /**
  * Calendar heatmap, one block per month (Monday-first weeks, weekday names on the right), newest on the right.
@@ -41,16 +40,13 @@ export function Heatmap({ totals, kind, period, today }: { totals: DailyTotals; 
   ); // 2 Nov 2026 is a Monday
 
   return (
-    <Card className="space-y-2.5">
-      <p className="px-0.5 text-[13px] text-on-surface-variant">
-        {t(kind === "expense" ? "Pengeluaran per hari" : "Pemasukan per hari")} · {t("geser untuk bulan sebelumnya")}
-      </p>
-      <div className="flex items-start gap-3">
+    <div>
+      <div className="flex items-start gap-3 px-1">
         <div
           ref={scroller}
-          className="relative min-w-0 flex-1 overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,transparent,black_20px,black_calc(100%-8px),transparent)]"
+          className="relative min-w-0 flex-1 overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,black_calc(100%-12px),transparent)]"
         >
-          <div className="flex w-max gap-6 px-4">
+          <div className="flex w-max gap-5 pr-2">
             {months.map((m) => {
               const current = period.kind === "bulan" && period.start.startsWith(m.month);
               return (
@@ -59,7 +55,7 @@ export function Heatmap({ totals, kind, period, today }: { totals: DailyTotals; 
                     type="button"
                     onClick={() => go({ p: "bulan", d: `${m.month}-01` })}
                     aria-label={t("Lihat bulan {x}", { x: monthName(m.month) })}
-                    className={`mb-1.5 h-6 text-[15px] font-semibold tracking-[0.02em] uppercase ${current ? "text-on-surface" : "text-on-surface-variant/70"}`}
+                    className={`mb-1.5 h-6 text-[14px] font-semibold tracking-[0.02em] uppercase ${current ? "text-on-surface" : "text-on-surface-variant/70"}`}
                   >
                     {monthName(m.month)}
                   </button>
@@ -103,13 +99,13 @@ export function Heatmap({ totals, kind, period, today }: { totals: DailyTotals; 
         </div>
         <div className="flex shrink-0 flex-col gap-1 pt-[30px]" aria-hidden>
           {weekdays.map((w) => (
-            <span key={w} className="flex h-7 items-center text-[15px] text-on-surface-variant">
+            <span key={w} className="flex h-6 items-center text-[14px] text-on-surface-variant">
               {w}
             </span>
           ))}
         </div>
       </div>
-    </Card>
+    </div>
   );
 }
 
