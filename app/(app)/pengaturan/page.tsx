@@ -26,14 +26,16 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 
 export default async function PengaturanPage() {
   const { supabase, user } = await requireUser();
-  const [s, profile, cookieStore, t, wallets, defaultWallet] = await Promise.all([
+  const [s, profile, cookieStore, t, wallets, defaultWallet, inbox] = await Promise.all([
     getPlanningState(supabase),
     getProfile(supabase, user.email),
     cookies(),
     getT(),
     getWallets(supabase),
     getDefaultWalletId(supabase),
+    supabase.from("bank_inbox").select("id", { count: "exact", head: true }).eq("status", "pending"),
   ]);
+  const pendingInbox = inbox.count ?? 0;
   const theme = (cookieStore.get(THEME_COOKIE)?.value ?? "system") as Theme;
   const lang = asLang(cookieStore.get(LANG_COOKIE)?.value);
 
@@ -113,6 +115,17 @@ export default async function PengaturanPage() {
               <span className="block text-[17px]">{t("Pintasan iPhone")}</span>
               <span className="text-[13px] text-on-surface-variant">{t("Catat transaksi dari Shortcut dan Siri")}</span>
             </span>
+            <Icon name="chevron_right" className="text-[20px] text-on-surface-variant" />
+          </Link>
+          <Link href="/pintasan/inbox" className="flex items-center gap-3 rounded-[14px] bg-card px-4 py-3 hover:bg-surface-dim">
+            <span className="flex size-9 items-center justify-center rounded-[10px] bg-primary-container text-primary">
+              <Icon name="inbox" className="text-[20px]" filled />
+            </span>
+            <span className="flex-1">
+              <span className="block text-[17px]">{t("Perlu ditinjau")}</span>
+              <span className="text-[13px] text-on-surface-variant">{t("Transaksi dari email bank")}</span>
+            </span>
+            {pendingInbox ? <span className="rounded-full bg-primary px-2 py-0.5 text-[13px] font-semibold text-white tabular-nums">{pendingInbox}</span> : null}
             <Icon name="chevron_right" className="text-[20px] text-on-surface-variant" />
           </Link>
           <SignOutButton />

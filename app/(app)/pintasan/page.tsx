@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import Link from "next/link";
 import { CopyButton, CreateToken, RevokeButton } from "@/components/pintasan/TokenControls";
 import { Card, EmptyState, Label } from "@/components/ui/EmptyState";
 import { getLang, getT } from "@/lib/i18n-server";
 import { localeOf } from "@/lib/i18n";
+import { PARSERS } from "@/lib/bank-email";
 import { requireUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Pintasan iPhone · TaMoney" };
@@ -21,6 +23,8 @@ export default async function PintasanPage() {
       : t("belum pernah");
   const h = await headers();
   const endpoint = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}/api/pintasan`;
+  const emailEndpoint = `${endpoint}/email`;
+  const domains = PARSERS.flatMap((p) => p.domains);
   const scanUrl = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}/#struk=`;
   const h2 = "mb-2 px-1 text-[20px] font-bold tracking-[-0.01em]";
 
@@ -84,6 +88,42 @@ export default async function PintasanPage() {
               "Kategori bahasa Inggris dari AI (Food, Transportation, Bills, …) otomatis dipetakan; yang tidak dikenal masuk kategori Lainnya. Sumber harus cocok dengan nama dompet aktif (Credit Card → Kartu Kredit, Cash → Tunai).",
             )}
           </p>
+        </Card>
+      </section>
+
+      <section>
+        <h2 className={h2}>{t("Catat otomatis dari email bank")}</h2>
+        <Card className="space-y-4 text-[15px]">
+          <p className="text-on-surface-variant">
+            {t("iPhone tidak mengizinkan membaca notifikasi app lain, jadi TaMoney membaca email transaksi dari bank lewat Shortcuts Automation.")}
+          </p>
+          <div className="space-y-1.5">
+            <Label>Endpoint</Label>
+            <div className="flex items-center gap-2">
+              <code className="min-w-0 flex-1 truncate rounded-[8px] bg-surface-dim px-2.5 py-2 text-[13px]">{emailEndpoint}</code>
+              <CopyButton text={emailEndpoint} label={t("Salin")} />
+            </div>
+          </div>
+          <ol className="list-decimal space-y-1.5 pl-5">
+            <li>
+              {t("Shortcuts → Automation → Buat baru →")} <b>Email</b>, {t("isi kolom Sender dengan alamat email bank, pilih")} <b>Run Immediately</b>.
+            </li>
+            <li>
+              {t("Tambah aksi")} <b>Get Contents of URL</b>: {t("URL endpoint di atas, Method")} <b>POST</b>, Headers <code>Authorization</code> = <code>Bearer &lt;token&gt;</code>.
+            </li>
+            <li>
+              {t("Request Body")} <b>JSON</b>: <code>pengirim</code> ({t("Sender")}), <code>subjek</code> ({t("Subject")}), <code>isi</code> ({t("isi email")}).
+            </li>
+            <li>
+              {t("Tampilkan")} <b>Contents of URL</b> {t("di notifikasi untuk melihat hasilnya.")}
+            </li>
+          </ol>
+          <p className="text-[13px] text-on-surface-variant">
+            {domains.length ? t("Pengirim yang didukung: {list}.", { list: domains.join(", ") }) : t("Belum ada bank yang didukung.")}
+          </p>
+          <Link href="/pintasan/inbox" className="inline-block text-[15px] font-semibold text-primary">
+            {t("Buka Perlu ditinjau")}
+          </Link>
         </Card>
       </section>
 
