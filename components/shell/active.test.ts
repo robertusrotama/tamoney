@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { addTarget, isActive, NAV_ITEMS } from "./active";
+
+describe("NAV_ITEMS", () => {
+  it("is Analitik, Rencana, Dompet in that order", () => {
+    expect(NAV_ITEMS.map((i) => i.href)).toEqual(["/", "/rencana", "/dompet"]);
+  });
+});
+
+describe("isActive", () => {
+  it("lights Analitik on / and on its sub-pages", () => {
+    expect(isActive("/", "/")).toBe(true);
+    expect(isActive("/analitik/kategori/abc", "/")).toBe(true);
+    expect(isActive("/rencana", "/")).toBe(false);
+    expect(isActive("/dompet", "/")).toBe(false);
+    expect(isActive("/pengaturan", "/")).toBe(false);
+  });
+
+  it("lights Rencana on /rencana and the budget pages", () => {
+    expect(isActive("/rencana", "/rencana")).toBe(true);
+    expect(isActive("/budget/pos-1", "/rencana")).toBe(true);
+    expect(isActive("/", "/rencana")).toBe(false);
+  });
+
+  it("lights Dompet only on /dompet", () => {
+    expect(isActive("/dompet", "/dompet")).toBe(true);
+    expect(isActive("/rencana", "/dompet")).toBe(false);
+  });
+});
+
+describe("addTarget", () => {
+  it("presses Catat gaji on the Budget tab, which is also the default", () => {
+    expect(addTarget("/rencana", "budget")).toBe("salary");
+    expect(addTarget("/rencana", null)).toBe("salary");
+    expect(addTarget("/budget/x", null)).toBe("salary");
+  });
+
+  it("presses the goal/bill button on the other Rencana tabs", () => {
+    expect(addTarget("/rencana", "goals")).toBe("plan");
+    expect(addTarget("/rencana", "tagihan")).toBe("plan");
+  });
+
+  it("opens Catat everywhere else", () => {
+    expect(addTarget("/", null)).toBe("catat");
+    expect(addTarget("/dompet", "goals")).toBe("catat");
+  });
+});

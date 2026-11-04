@@ -1,0 +1,23 @@
+import { planTab } from "../../lib/plan-tab";
+
+// Plain module (no "use client", no "@/" alias) so the shell and the tests share it.
+export const NAV_ITEMS = [
+  { href: "/", label: "Analitik", icon: "bar_chart" },
+  { href: "/rencana", label: "Rencana", icon: "flag" },
+  { href: "/dompet", label: "Dompet", icon: "account_balance_wallet" },
+] as const;
+
+const underPlan = (path: string) => path.startsWith("/rencana") || path.startsWith("/budget");
+
+/** Analitik owns / and /analitik/*; Rencana owns /rencana and the budget pages. */
+export function isActive(path: string, href: string): boolean {
+  if (href === "/") return path === "/" || path.startsWith("/analitik");
+  if (href === "/rencana") return underPlan(path);
+  return path.startsWith(href);
+}
+
+/** What the + button does: open Catat, or press the page's own add button (Catat gaji on Budget, goal/bill otherwise). */
+export function addTarget(path: string, tab: string | null): "catat" | "salary" | "plan" {
+  if (!underPlan(path)) return "catat";
+  return planTab(tab) === "budget" ? "salary" : "plan";
+}
