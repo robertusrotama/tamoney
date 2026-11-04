@@ -37,6 +37,7 @@ Satu catatan per keputusan atau fakta proyek. Keputusan baru → catatan baru di
 - [[mobile-fab-bottom-nav]]
 - [[ponytail-coding-style]]
 - [[pintasan-iphone]]
+- [[bank-email-autocatat]]
 - [[performance-region]]
 - [[budget-payday-pos]]
 - [[goals-via-transfers]]

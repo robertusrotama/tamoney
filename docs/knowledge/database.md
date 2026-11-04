@@ -44,6 +44,13 @@ Semua `security invoker` (RLS tetap berlaku), `execute` hanya `authenticated`:
 
 Lihat [[budget-payday-pos]], [[goals-via-transfers]].
 
+## Email bank (auto-catat)
+
+- `bank_inbox` — item email yang belum pasti (`status` pending/saved/dismissed, `email_hash` unik per pengguna, `raw_text` dikosongkan 90 hari setelah `reviewed_at`). RLS per pemilik.
+- `merchant_rules (user_id, merchant)` — merchant → kategori + dompet; FK komposit owner-scoped. Diisi saat item inbox disimpan.
+- `pintasan_email_ingest(...)` — SECURITY DEFINER, **hanya anon**, dicek lewat token (advisor 0028 diterima). Duplikat diabaikan; merchant dikenal + dompet jelas → langsung `transactions`; selain itu `bank_inbox`.
+- `bank_inbox_save(p_id, p_kind, p_wallet, p_to_wallet, p_category)` — security invoker; `p_to_wallet` terisi → transfer. Lihat [[bank-email-autocatat]].
+
 ## View `wallet_balances`
 
 `security_invoker = true`. Saldo = `initial_balance + Σincome − Σexpense − Σtransfer keluar + Σtransfer masuk`. Lihat [[balance-from-view]].
