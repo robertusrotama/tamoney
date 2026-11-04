@@ -141,16 +141,6 @@ export function QuickAdd({ wallets, categories, budgetPeriod }: { wallets: Walle
   return (
     <>
       <span ref={desk} className="relative hidden md:block">
-        {onBudget ? (
-          <motion.button
-            type="button"
-            onClick={press}
-            whileTap={{ scale: 0.95 }}
-            className="flex h-9 items-center gap-1.5 rounded-full bg-primary px-3.5 text-[15px] font-semibold text-white"
-          >
-            <Icon name="payments" className="text-[18px]" /> {t("Catat gaji")}
-          </motion.button>
-        ) : (
         <motion.button
           {...toggle}
           whileTap={{ scale: 0.95 }}
@@ -160,7 +150,6 @@ export function QuickAdd({ wallets, categories, budgetPeriod }: { wallets: Walle
           <span className="relative text-[18px]">{plus}</span>
           <span className="relative">{t("Catat")}</span>
         </motion.button>
-        )}
         <AnimatePresence>{menu && <Menu items={items} onPick={pick} />}</AnimatePresence>
       </span>
 

@@ -21,13 +21,13 @@ export async function BudgetView({ s, wallets, sp }: { s: PlanningState; wallets
   const locale = localeOf(lang);
   const salaryProps = { groups: s.groups, periods: s.periods, wallets, today: s.today, payday: s.payday, salaryWallet: s.salaryWallet };
 
-  // Pressed by the + button ("Catat gaji", see QuickAdd); the tab has no title of its own.
+  // Same place as "Buat goal" / "Tambah tagihan"; on phones the + in the tab bar presses it (data-add).
   const header = (
-    <span className="sr-only">
+    <div className="flex justify-end px-1">
       <SalaryButton {...salaryProps} variant="tonal" add>
-        {t("Catat gaji")}
+        <Icon name="add" className="text-[18px]" /> {t("Catat gaji")}
       </SalaryButton>
-    </span>
+    </div>
   );
 
   if (s.periods.length === 0 || !s.current) {
