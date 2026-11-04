@@ -32,6 +32,15 @@ describe("sumExpr", () => {
     expect(sumExpr("")).toBe(0);
     expect(sumExpr("1000-5000")).toBe(0);
   });
+
+  it("multiplies and divides before adding, rounding to whole rupiah", () => {
+    expect(sumExpr("3×25000")).toBe(75000);
+    expect(sumExpr("100000÷3")).toBe(33333);
+    expect(sumExpr("10000+2×5000")).toBe(20000);
+    expect(sumExpr("50000-2×5000")).toBe(40000);
+    expect(sumExpr("5000×")).toBe(5000);
+    expect(sumExpr("5000÷0")).toBe(5000);
+  });
 });
 
 describe("compactRupiah", () => {

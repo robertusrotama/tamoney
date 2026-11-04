@@ -9,28 +9,14 @@ import {
   useState,
   type RefObject,
 } from "react";
+import { press, type PadKey } from "@/lib/keypad";
 import { compactRupiah, sumExpr } from "@/lib/money";
 import { useLang, useT } from "@/components/I18n";
 import { withDots } from "@/components/ui/AmountInput";
 import { Icon } from "@/components/ui/Icon";
 import { useMedia } from "@/components/ui/useMedia";
 
-export type PadKey = string; // "0"–"9", "+", "-", "⌫"
-
-/** Applies one key to the raw keypad text ("20000+5000"): no leading zeros, one operator at a time, 12 digits per number. */
-export function press(expr: string, key: PadKey): string {
-  if (key === "⌫") return expr.slice(0, -1);
-  const last = expr.at(-1) ?? "";
-  if (key === "+" || key === "-")
-    return !expr
-      ? expr
-      : /[+-]/.test(last)
-        ? expr.slice(0, -1) + key
-        : expr + key;
-  const current = expr.split(/[+-]/).at(-1) ?? "";
-  if (current === "0") return expr.slice(0, -1) + key;
-  return current.length >= 12 ? expr : expr + key;
-}
+export type { PadKey };
 
 /** Keypad state shared by Catat's forms: the raw text, its sum, and whether the pad is up (a new, empty form starts on it). */
 export function useAmountPad(start: number | undefined, isNew: boolean) {
@@ -41,7 +27,7 @@ export function useAmountPad(start: number | undefined, isNew: boolean) {
   const desktop = useMedia("(min-width: 768px)");
   const closePad = useCallback(() => {
     setPad(false);
-    setExpr((e) => (/[+-]/.test(e) ? String(sumExpr(e) || "") : e)); // show the result once done
+    setExpr((e) => (/[+\-×÷]/.test(e) ? String(sumExpr(e) || "") : e)); // show the result once done
   }, []);
   return {
     expr,
@@ -132,7 +118,7 @@ export function AmountDisplay({
                 animate={{ opacity: 1, scale: 1 }}
                 className="inline-block origin-left"
               >
-                {short.replace(/[+-]/g, (op) => ` ${op === "-" ? "−" : "+"} `)}
+                {short.replace(/[+\-×÷]/g, (op) => ` ${op === "-" ? "−" : op} `)}
               </motion.span>
             ) : (
               <>
@@ -218,10 +204,23 @@ export function AmountDisplay({
   );
 }
 
-const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "-", "0", "+"];
+// Calculator layout, row by row; "✓" is the tall key in the last column (rows 4–5), "0" is double width.
+const KEYS: { k: PadKey; label?: string; kind: "fn" | "num" }[] = [
+  { k: "C", kind: "fn" },
+  { k: "÷", kind: "fn" },
+  { k: "×", kind: "fn" },
+  { k: "⌫", kind: "fn" },
+  ...["7", "8", "9"].map((k) => ({ k, kind: "num" as const })),
+  { k: "-", label: "−", kind: "fn" },
+  ...["4", "5", "6"].map((k) => ({ k, kind: "num" as const })),
+  { k: "+", kind: "fn" },
+  ...["1", "2", "3"].map((k) => ({ k, kind: "num" as const })),
+];
+// Typed on a hardware keyboard → pad key.
+const TYPED: Record<string, PadKey> = { "*": "×", x: "×", "/": "÷", Backspace: "⌫", c: "C", C: "C" };
 
 /**
- * Digits, + −, ⌫ typed outside a text field go to the amount; `onClose` (if any) takes Enter/Esc.
+ * Digits, + − × ÷, C, ⌫ typed outside a text field go to the amount; `onClose` (if any) takes Enter/Esc.
  * With `root`, only while focus is in root's dialog or form (or nowhere) and no other dialog is on top, so the
  * home page's inline form and the Catat dialog never both take the same keys.
  */
@@ -249,7 +248,7 @@ function useTypedKeys(
         if (focus && focus !== document.body && !scope.contains(focus)) return;
       }
       if (/^[0-9+-]$/.test(e.key)) onKey(e.key);
-      else if (e.key === "Backspace") onKey("⌫");
+      else if (TYPED[e.key]) onKey(TYPED[e.key]);
       else if (onClose && (e.key === "Enter" || e.key === "Escape")) onClose();
       else return;
       e.preventDefault();
@@ -260,7 +259,9 @@ function useTypedKeys(
   }, [on, onKey, onClose, root]);
 }
 
-/** Round iOS-calculator keys (phones). A hardware keyboard works too while it's open (digits, + −, ⌫, Enter/Esc closes). */
+const LABEL: Record<string, string> = { "-": "Kurang", "+": "Tambah", "×": "Kali", "÷": "Bagi", C: "Hapus semua", "⌫": "Hapus angka" };
+
+/** Round calculator keys (phones). A hardware keyboard works too while it's open (digits, + − × ÷, C, ⌫, Enter/Esc closes). */
 export function Keypad({
   onKey,
   onClose,
@@ -270,36 +271,44 @@ export function Keypad({
 }) {
   const t = useT();
   useTypedKeys(true, onKey, onClose);
+  const key = "flex h-16 items-center justify-center rounded-full text-[28px] text-on-surface tabular-nums";
+  const fn = `${key} bg-on-surface/10 active:bg-on-surface/20`;
+  const num = `${key} bg-surface-dim font-light active:bg-on-surface/15`;
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 16 }}
-      className="space-y-6 pt-10"
+      className="pt-6"
     >
-      <div className="mx-auto grid max-w-[320px] grid-cols-3 gap-x-6 gap-y-3">
-        {KEYS.map((k) => (
+      <div className="mx-auto grid max-w-[380px] grid-cols-4 gap-3">
+        {KEYS.map(({ k, label, kind }) => (
           <motion.button
             key={k}
             type="button"
-            whileTap={{ scale: 0.9 }}
+            whileTap={{ scale: 0.92 }}
             onClick={() => onKey(k)}
-            aria-label={k === "-" ? t("Kurang") : k === "+" ? t("Tambah") : k}
-            className="flex aspect-square items-center justify-center rounded-full bg-surface-dim text-[34px] font-light text-on-surface tabular-nums active:bg-on-surface/15"
+            aria-label={LABEL[k] ? t(LABEL[k]) : k}
+            className={kind === "fn" ? fn : num}
           >
-            {k === "-" ? "−" : k}
+            {k === "⌫" ? <Icon name="backspace" className="text-[26px]" /> : (label ?? k)}
           </motion.button>
         ))}
-      </div>
-      <div className="flex justify-center">
         <motion.button
           type="button"
           whileTap={{ scale: 0.95 }}
           onClick={onClose}
-          className="flex h-14 items-center gap-2 rounded-full bg-primary px-8 text-[17px] font-semibold text-on-primary"
+          aria-label={t("Selesai")}
+          className="row-span-2 flex items-center justify-center rounded-full bg-primary text-on-primary"
         >
-          <Icon name="close" className="text-[22px]" /> {t("Tutup")}
+          <Icon name="check" className="text-[32px]" />
+        </motion.button>
+        <motion.button type="button" whileTap={{ scale: 0.92 }} onClick={() => onKey("000")} className={`${num} text-[24px]`}>
+          000
+        </motion.button>
+        <motion.button type="button" whileTap={{ scale: 0.92 }} onClick={() => onKey("0")} className={`${num} col-span-2`}>
+          0
         </motion.button>
       </div>
     </motion.div>

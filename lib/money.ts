@@ -9,10 +9,19 @@ export function parseRupiah(input: string): number | null {
   return /^\d+$/.test(s) ? Number(s) : null;
 }
 
-/** Keypad sum: "20000+5.000-1000" → 24000. Dots are ignored, a trailing operator is dropped, never below 0. */
+/**
+ * Keypad result: "20000+5.000-1000" → 24000, "10000+2×5000" → 20000 (× ÷ bind tighter than + −).
+ * Dots are ignored, a trailing operator and a ÷0 are dropped, the total is rounded and never below 0.
+ */
 export function sumExpr(expr: string): number {
-  const total = (expr.replace(/\./g, "").match(/[+-]?\d+/g) ?? []).reduce((s, n) => s + Number(n), 0);
-  return Math.max(0, total);
+  let total = 0;
+  for (const [, sign, term] of expr.replace(/\./g, "").matchAll(/([+-]?)(\d[\d×÷]*)/g)) {
+    const nums = term.match(/\d+/g)!.map(Number);
+    const ops = term.match(/[×÷]/g) ?? [];
+    const value = nums.slice(1).reduce((v, n, i) => (ops[i] === "×" ? v * n : n === 0 ? v : v / n), nums[0]);
+    total += sign === "-" ? -value : value;
+  }
+  return Math.max(0, Math.round(total));
 }
 
 const UNITS = { id: ["rb", "jt", "M", "T"], en: ["K", "M", "B", "T"] } as const;
