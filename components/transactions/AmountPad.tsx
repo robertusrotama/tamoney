@@ -175,16 +175,6 @@ export function AmountDisplay({
             )}
           </span>
         </button>
-        <motion.button
-          type="button"
-          whileTap={{ scale: 0.88 }}
-          onClick={() => onKey("⌫")}
-          disabled={!expr}
-          aria-label={t("Hapus angka")}
-          className="flex size-12 shrink-0 items-center justify-center rounded-full text-on-surface disabled:opacity-30"
-        >
-          <Icon name="backspace" className="text-[28px]" />
-        </motion.button>
       </div>
       <AnimatePresence initial={false}>
         {tight && (
