@@ -2,12 +2,14 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
 import { CatatFlow, type CatatStart } from "@/components/transactions/CatatFlow";
 import { Dialog, useDialog } from "@/components/ui/Dialog";
 import { useT } from "@/components/I18n";
 import { Icon } from "@/components/ui/Icon";
 import type { Category, Wallet } from "@/lib/types";
+import { addTarget } from "./active";
 
 const noop = () => () => {};
 const POP = { type: "spring", bounce: 0.25, duration: 0.4 } as const;
@@ -54,6 +56,12 @@ function Menu({ items, onPick, up }: { items: Item[]; onPick: (k: Item["key"]) =
 export function QuickAdd({ wallets, categories, budgetPeriod }: { wallets: Wallet[]; categories: Category[]; budgetPeriod?: { id: string; label: string } }) {
   const d = useDialog();
   const t = useT();
+  const path = usePathname();
+  // In Rencana (and the budget pages) + presses the page's own add button instead of opening Catat.
+  const target = addTarget(path, useSearchParams().get("tab"));
+  const onBudget = target === "salary";
+  const direct = target !== "catat";
+  const press = () => document.querySelector<HTMLElement>("[data-add]")?.click();
   const mounted = useSyncExternalStore(
     noop,
     () => true,
@@ -133,6 +141,16 @@ export function QuickAdd({ wallets, categories, budgetPeriod }: { wallets: Walle
   return (
     <>
       <span ref={desk} className="relative hidden md:block">
+        {onBudget ? (
+          <motion.button
+            type="button"
+            onClick={press}
+            whileTap={{ scale: 0.95 }}
+            className="flex h-9 items-center gap-1.5 rounded-full bg-primary px-3.5 text-[15px] font-semibold text-white"
+          >
+            <Icon name="payments" className="text-[18px]" /> {t("Catat gaji")}
+          </motion.button>
+        ) : (
         <motion.button
           {...toggle}
           whileTap={{ scale: 0.95 }}
@@ -142,6 +160,7 @@ export function QuickAdd({ wallets, categories, budgetPeriod }: { wallets: Walle
           <span className="relative text-[18px]">{plus}</span>
           <span className="relative">{t("Catat")}</span>
         </motion.button>
+        )}
         <AnimatePresence>{menu && <Menu items={items} onPick={pick} />}</AnimatePresence>
       </span>
 
@@ -149,17 +168,32 @@ export function QuickAdd({ wallets, categories, budgetPeriod }: { wallets: Walle
           relative to the header, which Safari pins to the top of the page. */}
       {mounted &&
         createPortal(
-          <div ref={phone} className="fixed right-5 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 md:hidden">
+          direct ? (
+            <div className="fixed right-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 md:hidden">
+              <motion.button
+                type="button"
+                // The page renders exactly one add button (Buat goal / Tambah tagihan / Catat gaji); press it.
+                onClick={press}
+                aria-label={onBudget ? t("Catat gaji") : t("Buat goal atau tagihan")}
+                whileTap={{ scale: 0.9 }}
+                className="flex size-[60px] items-center justify-center rounded-full bg-primary text-[30px] text-white shadow-[0_8px_24px_-6px_rgb(0_0_0/0.35)]"
+              >
+                <Icon name="add" className="text-[1em]" />
+              </motion.button>
+            </div>
+          ) : (
+          <div ref={phone} className="fixed right-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 md:hidden">
             <AnimatePresence>{menu && <Menu items={items} onPick={pick} up />}</AnimatePresence>
             <motion.button
               {...toggle}
               whileTap={{ scale: 0.9 }}
-              className="relative flex size-14 items-center justify-center overflow-hidden rounded-full bg-primary text-[30px] text-white shadow-[0_8px_24px_-6px_rgb(0_0_0/0.35)]"
+              className="relative flex size-[60px] items-center justify-center overflow-hidden rounded-full bg-primary text-[30px] text-white shadow-[0_8px_24px_-6px_rgb(0_0_0/0.35)]"
             >
               {grey}
               <span className="relative">{plus}</span>
             </motion.button>
-          </div>,
+          </div>
+          ),
           document.body,
         )}
 

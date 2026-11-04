@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 /** Every menu page the signed-in shell links to. */
-export const MENU_ROUTES = ["/", "/budget", "/rencana", "/analitik", "/dompet", "/pengaturan"];
+export const MENU_ROUTES = ["/", "/rencana", "/dompet", "/pengaturan"];
 
 /**
  * Full prefetch of each menu (data included) while the first-load screen plays, so switching menus

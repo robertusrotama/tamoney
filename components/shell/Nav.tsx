@@ -6,23 +6,17 @@ import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import { useT } from "@/components/I18n";
 import { Icon } from "@/components/ui/Icon";
+import { isActive, NAV_ITEMS } from "./active";
 import { SIDEBAR_COOKIE } from "./prefs";
 
-const ITEMS = [
-  { href: "/", label: "Ringkasan", icon: "space_dashboard" },
-  { href: "/budget", label: "Budget", icon: "pie_chart" },
-  { href: "/rencana", label: "Rencana", icon: "flag" },
-  { href: "/analitik", label: "Analitik", icon: "bar_chart" },
-  { href: "/dompet", label: "Dompet", icon: "account_balance_wallet" },
-];
+type Item = { href: string; label: string; icon: string };
+const ITEMS: readonly Item[] = NAV_ITEMS;
 
-const SETTINGS = { href: "/pengaturan", label: "Pengaturan", icon: "settings" };
+const SETTINGS: Item = { href: "/pengaturan", label: "Pengaturan", icon: "settings" };
 
 const WIDE = 232;
 const NARROW = 64;
 const GAP = 12; // sidebar floats this far from the window edge
-
-const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
 /**
  * Desktop: floating glass sidebar (collapsible) + content offset by its width.
@@ -127,7 +121,7 @@ function NavItem({
   hovered,
   onHover,
 }: {
-  item: (typeof ITEMS)[number];
+  item: Item;
   active: boolean;
   collapsed: boolean;
   hovered: boolean;
@@ -231,7 +225,7 @@ function TabBar() {
     <nav
       ref={bar}
       aria-label={t("Navigasi utama")}
-      className="glass fixed inset-x-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex touch-none rounded-full p-1 select-none md:hidden"
+      className="glass fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-4 right-[calc(1rem+60px+0.75rem)] z-40 flex h-[60px] touch-none rounded-full p-1 select-none md:hidden"
       onPointerDown={(e) => {
         start.current = e.clientX;
         dragged.current = false;
@@ -278,7 +272,7 @@ function TabBar() {
             aria-current={idx === current ? "page" : undefined}
             onClick={(e) => dragged.current && e.preventDefault()}
             draggable={false}
-            className={`relative flex flex-1 flex-col items-center gap-0.5 rounded-full py-1.5 text-[10px] font-semibold ${active ? "text-primary" : "text-on-surface"}`}
+            className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[10px] font-semibold ${active ? "text-primary" : "text-on-surface"}`}
           >
             <motion.span
               animate={{ scale: drag !== null && active ? 1.08 : 1 }}
