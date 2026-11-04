@@ -141,7 +141,7 @@ export function GoalDialog({
           {children}
         </IconButton>
       ) : (
-        <Button variant={variant} onClick={d.show}>
+        <Button variant={variant} onClick={d.show} data-add={goal ? undefined : "goal"}>
           {children}
         </Button>
       )}

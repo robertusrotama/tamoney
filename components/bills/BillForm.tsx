@@ -101,7 +101,7 @@ export function BillDialog({
           {children}
         </IconButton>
       ) : (
-        <Button variant={variant} onClick={d.show}>
+        <Button variant={variant} onClick={d.show} data-add={bill ? undefined : "bill"}>
           {children}
         </Button>
       )}
