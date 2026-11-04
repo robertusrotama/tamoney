@@ -5,9 +5,10 @@ import { useSearchParams } from "next/navigation";
 import { useT } from "@/components/I18n";
 import { Card, EmptyState } from "@/components/ui/EmptyState";
 import { Money } from "@/components/ui/Money";
+import { BalanceEye } from "@/components/ui/Privacy";
 import { Segmented } from "@/components/ui/Segmented";
 import type { Wallet } from "@/lib/types";
-import { loanUsage, walletGroup, walletTab } from "@/lib/wallet-groups";
+import { loanUsage, totalBalance, walletGroup, walletTab } from "@/lib/wallet-groups";
 import { WalletStacks } from "./WalletCard";
 
 /**
@@ -24,7 +25,10 @@ export function WalletTabs({ wallets }: { wallets: Wallet[] }) {
     window.history.replaceState(null, "", `${window.location.pathname}?${sp}`);
   };
   const shown = wallets.filter((w) => walletGroup(w.type) === tab);
-  const used = shown.reduce((s, w) => s + loanUsage(w.balance, w.credit_limit).used, 0);
+  // The figure under the tabs mirrors the chosen tab. Loans (credit card, Pay Later) are limits, not money you have:
+  // their number is what is used, and it never counts toward a balance.
+  const loan = tab === "loan";
+  const total = loan ? shown.reduce((s, w) => s + loanUsage(w.balance, w.credit_limit).used, 0) : totalBalance(shown);
 
   return (
     <div className="space-y-6">
@@ -42,13 +46,16 @@ export function WalletTabs({ wallets }: { wallets: Wallet[] }) {
       </div>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.15 }} className="space-y-6">
-          {tab === "loan" && shown.length > 0 && (
-            <div className="px-1">
-              <p className="text-[13px] font-semibold tracking-[0.04em] text-on-surface-variant uppercase">{t("Total terpakai")}</p>
-              <Money value={used} sensitive className="block text-[28px] leading-tight font-bold tracking-[-0.02em]" />
-              <p className="text-[13px] text-on-surface-variant">{t("Tidak ikut saldo total")}</p>
-            </div>
-          )}
+          <div className="px-1">
+            <p className="flex items-center gap-1 text-[13px] font-semibold tracking-[0.04em] text-on-surface-variant uppercase">
+              {loan ? t("Total terpakai") : t("Saldo total")} <BalanceEye className="-my-2" />
+            </p>
+            <Money value={total} sensitive className="block text-[clamp(2.25rem,1.6rem+3vw,3rem)] leading-none font-bold tracking-[-0.03em] whitespace-nowrap" />
+            <p className="mt-1 text-[15px] text-on-surface-variant">
+              {t("dari {n} dompet aktif", { n: shown.length })}
+              {loan && ` · ${t("tidak ikut saldo total")}`}
+            </p>
+          </div>
           {shown.length === 0 ? (
             <Card>
               <EmptyState icon="account_balance_wallet" title={t("Belum ada dompet di sini")}>

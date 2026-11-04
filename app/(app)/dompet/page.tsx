@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import { Card, EmptyState, Label } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
-import { BalanceEye } from "@/components/ui/Privacy";
 import { RestoreButton } from "@/components/wallets/WalletCard";
 import { WalletTabs } from "@/components/wallets/WalletTabs";
 import { WalletDialog } from "@/components/wallets/WalletForm";
 import { WALLET_ICON } from "@/components/wallets/style";
 import { getWallets } from "@/lib/queries";
 import { getT } from "@/lib/i18n-server";
-import { isLoan, shownBalance, totalBalance } from "@/lib/wallet-groups";
+import { isLoan, shownBalance } from "@/lib/wallet-groups";
 import { requireUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Dompet · TaMoney" };
@@ -19,9 +18,6 @@ export default async function DompetPage() {
   const [all, t] = await Promise.all([getWallets(supabase, true), getT()]);
   const active = all.filter((w) => !w.archived_at);
   const archived = all.filter((w) => w.archived_at);
-  // Loans (credit card, Pay Later) are limits, not money you have: they stay out of the total.
-  const total = totalBalance(active);
-  const counted = active.filter((w) => !isLoan(w.type)).length;
   const h2 = "text-[20px] font-bold tracking-[-0.01em]";
 
   return (
@@ -32,13 +28,6 @@ export default async function DompetPage() {
           <WalletDialog variant="tonal">
             <Icon name="add" className="text-[18px]" /> {t("Tambah")}
           </WalletDialog>
-        </div>
-        <div>
-          <p className="flex items-center gap-1 text-[13px] font-semibold tracking-[0.04em] text-on-surface-variant uppercase">
-            {t("Saldo total")} <BalanceEye className="-my-2" />
-          </p>
-          <Money value={total} sensitive className="block text-[clamp(2.25rem,1.6rem+3vw,3rem)] leading-none font-bold tracking-[-0.03em] whitespace-nowrap" />
-          <p className="mt-1 text-[15px] text-on-surface-variant">{t("dari {n} dompet aktif", { n: counted })}</p>
         </div>
       </div>
 
