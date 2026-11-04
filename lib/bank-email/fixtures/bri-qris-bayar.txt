@@ -1,0 +1,39 @@
+Halo NAMA PENGGUNA,
+
+Berikut detail transaksi kamu di BRImo:
+
+Total Transaksi
+13.000
+Tujuan
+Product.png
+FTL GYM MAMPANG
+
+QRIS Bayar
+
+9360000210070525320
+
+Nomor Referensi	244727365719
+Tanggal Transaksi	03 Nov 2026, 17:17:36 WIB
+Rekening Sumber Dana	0000 **** **** 000
+Nama Sumber Dana	NAMA PENGGUNA
+Jenis Transaksi	QRIS Bayar
+Nama Merchant	FTL GYM MAMPANG
+Lokasi Merchant	JAKARTA SELAT
+Nama Penerbit	BRI
+Nama Pengakuisisi	BRI
+Kode PAN Pelanggan	9360000210070525320
+Merchant PAN	936000020041911665
+ID Terminal	A01
+Catatan	-
+Nominal	Rp13.000
+Biaya Admin	Rp0
+INFORMASI:
+
+Biaya Termasuk PPN (Apabila Dikenakan/Apabila Ada)
+PT. Bank Rakyat Indonesia (Persero) Tbk.
+Kantor Pusat BRI - Jakarta Pusat
+Semoga info ini bermanfaat buat kamu, ya.
+Terima kasih sudah menggunakan BRImo.
+
+Hormat kami,
+Bank Rakyat Indonesia
