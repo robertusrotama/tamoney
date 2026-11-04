@@ -34,6 +34,9 @@ describe("buildNotifications", () => {
     expect(n[1].title).toBe("Gaji Oktober belum dicatat");
     expect(n[2].title).toBe("Makanan lebih dari budget");
   });
+  it("links to where things live now: Budget is a tab of Rencana", () => {
+    expect([n[1].href, n[2].href]).toEqual(["/rencana?tab=budget", "/rencana?tab=budget"]);
+  });
   it("is empty when nothing needs attention", () => expect(buildNotifications(empty, "2026-10-10")).toEqual([]));
   it("asks for a deposit when on track but not yet deposited", () => {
     const d = buildNotifications({ ...empty, goals: [goal({ status: "sesuai", depositedThisPeriod: 400_000 })] }, "2026-10-10");
@@ -46,6 +49,7 @@ describe("owed by friends", () => {
   it("lists what friends still owe, oldest first, right after budget overruns", () => {
     const n = buildNotifications({ ...empty, owed: [{ ...owedItem, id: "b", occurred_at: "2026-10-25T05:00:00Z" }, owedItem] }, "2026-10-26");
     expect(n.map((x) => [x.kind, x.owedId])).toEqual([["salary", undefined], ["owed", "lunch"], ["owed", "b"]]);
+    expect(n[1].href).toBe("/"); // Analitik is the home page
     expect(n[1]).toMatchObject({ title: "Tagih Budi, Sari · Rp 150.000", body: "Makan siang · 24 Okt" });
   });
 });

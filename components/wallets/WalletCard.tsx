@@ -37,7 +37,7 @@ function SelectedActions({ wallet }: { wallet: Wallet }) {
   return (
     <div className="-mr-1 -mb-1 flex">
       <Link
-        href={`/analitik?dompet=${wallet.id}`}
+        href={`/?dompet=${wallet.id}`}
         aria-label={t("Lihat transaksi {name}", { name: wallet.name })}
         title={t("Lihat transaksi di Analitik")}
         className="inline-flex size-9 items-center justify-center rounded-full hover:bg-white/15"
@@ -264,7 +264,7 @@ function CardModal({ wallet, onClose }: { wallet: Wallet | null; onClose: () => 
             <section>
               <div className="mb-1.5 flex items-baseline justify-between">
                 <h3 className="text-[15px] font-semibold">{t("Transaksi terakhir")}</h3>
-                <Link href={`/analitik?dompet=${wallet.id}`} className="text-[13px] text-primary">
+                <Link href={`/?dompet=${wallet.id}`} className="text-[13px] text-primary">
                   {t("Semua")}
                 </Link>
               </div>

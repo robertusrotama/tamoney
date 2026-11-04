@@ -35,7 +35,7 @@ export function buildNotifications(s: PlanningState, today: string, walletNames:
 
   const ym = today.slice(0, 7);
   if (Number(today.slice(8)) >= s.payday && !s.periods.some((p) => p.month.startsWith(ym)))
-    push({ id: `salary-${ym}`, kind: "salary", title: t("Gaji {month} belum dicatat", { month: monthName(ym, locale) }), body: t("Catat gaji untuk memulai periode budget baru"), href: "/budget" });
+    push({ id: `salary-${ym}`, kind: "salary", title: t("Gaji {month} belum dicatat", { month: monthName(ym, locale) }), body: t("Catat gaji untuk memulai periode budget baru"), href: "/rencana?tab=budget" });
 
   for (const p of s.current?.usage.pos ?? []) {
     if (p.group.is_savings || (p.level !== "over" && p.level !== "warn")) continue;
@@ -45,7 +45,7 @@ export function buildNotifications(s: PlanningState, today: string, walletNames:
       kind: over ? "budget-over" : "budget-warn",
       title: over ? t("{name} lebih dari budget", { name: p.group.name }) : t("{name} {pct}% terpakai", { name: p.group.name, pct: p.pct }),
       body: over ? t("Lebih {x}", { x: formatRupiah(-p.left) }) : t("Sisa {x}", { x: formatRupiah(p.left) }),
-      href: "/budget",
+      href: "/rencana?tab=budget",
     });
   }
 
@@ -58,7 +58,7 @@ export function buildNotifications(s: PlanningState, today: string, walletNames:
         kind: "owed",
         title: t("Tagih {who} · {x}", { who: o.owed_note || t("teman"), x: formatRupiah(o.owed_amount) }),
         body: `${o.note || o.category_name || t("Pengeluaran")} · ${when}`,
-        href: "/analitik",
+        href: "/",
         owedId: o.id,
       },
       o.occurred_at,

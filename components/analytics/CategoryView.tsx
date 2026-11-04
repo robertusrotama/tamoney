@@ -102,7 +102,7 @@ export function CategoryView({
     <div className="space-y-6">
       <div className="space-y-3 px-1">
         <Link
-          href={`/analitik?${new URLSearchParams(periodParams(period, 0))}`}
+          href={`/?${new URLSearchParams(periodParams(period, 0))}`}
           className="inline-flex items-center gap-0.5 rounded-full pr-2 text-[17px] text-primary hover:opacity-70"
         >
           <Icon name="chevron_left" className="text-[22px]" /> {t("Analitik")}
