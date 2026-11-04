@@ -23,8 +23,9 @@ Menggantikan Ringkasan lama dan `/analitik` (dialihkan ke `/` dengan query terba
 
 ## Dompet → `/dompet`
 - Khusus **kelola dompet** (tambah, ubah, tampilan, arsip, pulihkan). Mencari transaksi dilakukan di Analitik: kartu depan punya tombol **Lihat transaksi** → `/analitik?dompet=<id>`.
-- Atas: **Saldo total** (semua dompet aktif) + tombol Tambah.
-- **Satu stack per jenis**, berjajar ke kanan: Bank · E-Wallet · Kartu Kredit · Tunai · Lainnya (hanya jenis yang ada), tiap kolom dengan jumlah & subtotal; bergulir horizontal (snap) bila tidak muat. Di dalam stack: kartu depan utuh (ubah, arsip, lihat transaksi), sisanya tertumpuk; klik → maju ke depan (layout spring, state lokal per stack).
+- Atas: **Saldo total** (dompet aktif di Saving dan Other; **Loan tidak ikut**) + tombol Tambah.
+- Tiga sub-menu **Saving** (debit, e-wallet, tunai) · **Loan** (kartu kredit, Pay Later) · **Other** (investasi, lainnya), tab di `?tab=`. Kartu Loan menampilkan **Limit** + "Terpakai · Tersedia"; tab Loan punya **Total terpakai**. Lihat [[dompet-saving-loan-other]].
+- **Satu stack per jenis**, berjajar ke kanan (hanya jenis yang ada di tab), tiap kolom dengan jumlah & subtotal; bergulir horizontal (snap) bila tidak muat. Di dalam stack: kartu depan utuh (ubah, arsip, lihat transaksi), sisanya tertumpuk; klik → maju ke depan (layout spring, state lokal per stack).
 - **Tampilan kartu** per dompet di dialog Ubah/Tambah: 10 warna + 5 motif dengan preview langsung (`components/wallets/style.ts`).
 - **Diarsipkan** di bawah dengan Pulihkan. Lihat [[wallet-archive-not-delete]].
 

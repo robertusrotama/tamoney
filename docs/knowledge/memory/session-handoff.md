@@ -51,6 +51,9 @@ Auth, Ringkasan, Budget (gajian, pos %), Rencana (Goals, Tagihan), Dompet (glass
 - Tiga menu + `+` terpisah, Budget jadi tab Rencana, Ringkasan+Analitik digabung di `/` — lihat [[nav-tiga-menu]]. Tampilan akhir (bar bawah, posisi `+`, heatmap kecil) belum diperiksa di layar.
 - Liquid glass quick-liquid **Tahap 1 terpasang** (pil/kluster header, tab bar HP, segmen, kartu auth; Chromium saja, Safari tetap `.glass`) — lihat [[liquid-glass-quick-liquid]]. Tahap 2 (dialog, popover, kantong dompet, sidebar) menunggu user memeriksa Tahap 1 di Chrome. Jika dev server user di :3000 menyajikan CSS/JS basi, restart (cache `.next/dev` ikut terhapus saat sesi ini).
 
+## Dompet Saving/Loan/Other (4 Nov 2026, belum di-push/deploy)
+- Tiga tab, Pay Later, Limit di kartu kredit, Loan di luar saldo total — lihat [[dompet-saving-loan-other]]. Migrasi `wallet_type_paylater` dan `wallet_credit_limit` sudah diterapkan ke DB bersama. Tampilan belum diperiksa di layar.
+
 ## Belum selesai / catatan
 - Cek di production: slide "Dibanding bulan lalu" Rekap belum pernah terlihat (akun uji tanpa data bulan lalu); tampilan loading deteksi struk.
 - Kalung merah kucing 3D masih tertutup dagu dari sudut kamera.

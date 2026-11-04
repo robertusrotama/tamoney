@@ -39,6 +39,7 @@ Satu catatan per keputusan atau fakta proyek. Keputusan baru → catatan baru di
 - [[pintasan-iphone]]
 - [[bank-email-autocatat]]
 - [[nav-tiga-menu]]
+- [[dompet-saving-loan-other]]
 - [[liquid-glass-quick-liquid]]
 - [[performance-region]]
 - [[budget-payday-pos]]
