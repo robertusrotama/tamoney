@@ -65,8 +65,9 @@ create function public.pintasan_email_ingest(
 language plpgsql security definer set search_path = '' as $$
 declare
   v_user uuid;
-  v_wallet record;
-  v_rule record;
+  v_wallet_id uuid;
+  v_wallet_name text;
+  v_rule_category uuid;
   v_category_name text;
 begin
   update public.api_tokens
@@ -90,33 +91,33 @@ begin
   end if;
 
   if p_kind is not null then
-    select w.id, w.name into v_wallet
+    select w.id, w.name into v_wallet_id, v_wallet_name
       from public.wallets w
      where w.user_id = v_user and w.archived_at is null and lower(w.name) = any (p_wallets)
      order by array_position(p_wallets, lower(w.name))
      limit 1;
 
-    if v_wallet.id is not null and not p_maybe_transfer and p_merchant is not null then
-      select r.category_id into v_rule
+    if v_wallet_id is not null and not p_maybe_transfer and p_merchant is not null then
+      select r.category_id into v_rule_category
         from public.merchant_rules r
         join public.categories c on c.id = r.category_id and c.user_id = r.user_id
        where r.user_id = v_user and r.merchant = p_merchant and c.kind::text = p_kind::text;
-      if v_rule.category_id is not null then
+      if v_rule_category is not null then
         insert into public.transactions (user_id, kind, amount, wallet_id, category_id, note, occurred_at)
-        values (v_user, p_kind, p_amount, v_wallet.id, v_rule.category_id, left(p_merchant, 200), coalesce(p_occurred_at, now()));
-        select name into v_category_name from public.categories where id = v_rule.category_id;
+        values (v_user, p_kind, p_amount, v_wallet_id, v_rule_category, left(p_merchant, 200), coalesce(p_occurred_at, now()));
+        select name into v_category_name from public.categories where id = v_rule_category;
         -- keep a trace so the same email is never recorded twice
         insert into public.bank_inbox (user_id, email_hash, sender, parsed, kind, amount, merchant, occurred_at, wallet_id, status, reviewed_at)
-        values (v_user, p_hash, left(p_sender, 200), true, p_kind, p_amount, p_merchant, p_occurred_at, v_wallet.id, 'saved', now());
+        values (v_user, p_hash, left(p_sender, 200), true, p_kind, p_amount, p_merchant, p_occurred_at, v_wallet_id, 'saved', now());
         return jsonb_build_object('status', 'saved', 'kind', p_kind, 'amount', p_amount,
-                                  'category', v_category_name, 'wallet', v_wallet.name);
+                                  'category', v_category_name, 'wallet', v_wallet_name);
       end if;
     end if;
   end if;
 
   insert into public.bank_inbox (user_id, email_hash, sender, raw_text, parsed, kind, amount, merchant, occurred_at, wallet_id, maybe_transfer)
   values (v_user, p_hash, left(p_sender, 200), left(p_raw, 20000), p_kind is not null, p_kind, p_amount,
-          left(p_merchant, 100), p_occurred_at, v_wallet.id, coalesce(p_maybe_transfer, false));
+          left(p_merchant, 100), p_occurred_at, v_wallet_id, coalesce(p_maybe_transfer, false));
   return jsonb_build_object('status', 'inbox');
 end;
 $$;
