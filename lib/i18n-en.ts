@@ -1,5 +1,9 @@
 // English for every translated key in the app (checked by lib/i18n.test.ts). Keep {placeholders} identical.
 export const EN: Record<string, string> = {
+  "Berlaku s/d": "Valid thru",
+  "Balik kartu {name} ke depan": "Flip {name} back to the front",
+  "Balik kartu {name} untuk lihat sisi belakang": "Flip {name} to see the back",
+  "Ketuk kartu untuk melihat sisi belakang": "Tap the card to see its back",
   "Kali": "Multiply",
   "Bagi": "Divide",
   "Perlu ditinjau": "Needs review",

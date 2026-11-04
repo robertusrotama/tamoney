@@ -15,7 +15,8 @@ import { Bone } from "@/components/ui/Skeleton";
 import { Money } from "@/components/ui/Money";
 import { WALLET_TYPE_LABEL, type Wallet, type WalletType } from "@/lib/types";
 import { WALLET_ICON } from "./style";
-import { CARD_H, WalletFace } from "./WalletFace";
+import { FlipCard } from "./FlipCard";
+import { CARD_H, WalletBack, WalletFace } from "./WalletFace";
 import { WalletDialog } from "./WalletForm";
 import { useLocale, useT } from "@/components/I18n";
 
@@ -164,6 +165,7 @@ function CardModal({ wallet, onClose }: { wallet: Wallet | null; onClose: () => 
   const [card, setCard] = useState<CardData | null>(null);
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
+  const [flipped, setFlipped] = useState(false);
   const [shownFor, setShownFor] = useState<string | null>(null);
   const id = wallet?.id;
   // Refetch after an edit too (balance or card changed), not only when another wallet opens.
@@ -174,6 +176,7 @@ function CardModal({ wallet, onClose }: { wallet: Wallet | null; onClose: () => 
     setShownFor(id);
     setDetail(null);
     setCard(null);
+    setFlipped(false);
     setError(undefined);
   }
   useEffect(() => {
@@ -185,13 +188,18 @@ function CardModal({ wallet, onClose }: { wallet: Wallet | null; onClose: () => 
     };
   }, [id, version]);
 
-  const reveal = () =>
+  // Turning the card over decrypts its data on the server; turning it back clears it once the card is face up again.
+  const flip = () => {
+    if (flipped) return setFlipped(false);
+    setFlipped(true);
+    if (card) return;
     start(async () => {
-      if (card) return setCard(null);
       const res = await revealCard(wallet!.id);
       setError(res.error);
       setCard(res.card ?? null);
+      if (res.error) setFlipped(false);
     });
+  };
 
   const face =
     wallet?.card_last4 &&
@@ -205,11 +213,31 @@ function CardModal({ wallet, onClose }: { wallet: Wallet | null; onClose: () => 
         // history and transactions load after the modal opens: grow into them smoothly
         <AutoHeight>
           <div className="space-y-5">
-            <WalletFace wallet={wallet} card={face || undefined} actions={<SelectedActions wallet={wallet} />} />
-            {wallet.card_last4 && (
-              <Button variant="tonal" size="sm" onClick={reveal} disabled={pending}>
-                <Icon name={card ? "visibility_off" : "visibility"} className="text-[16px]" /> {card ? t("Sembunyikan data kartu") : t("Lihat data kartu")}
-              </Button>
+            {face ? (
+              <>
+                <FlipCard
+                  name={wallet.name}
+                  flipped={flipped}
+                  onToggle={flip}
+                  onFront={() => setCard(null)}
+                  front={
+                    <WalletFace
+                      wallet={wallet}
+                      card={{ number: `•••• •••• •••• ${wallet.card_last4}`, expiry: "••/••" }}
+                      // the card's own buttons must not turn it over (React events also bubble out of their dialogs)
+                      actions={
+                        <span onClick={(e) => e.stopPropagation()}>
+                          <SelectedActions wallet={wallet} />
+                        </span>
+                      }
+                    />
+                  }
+                  back={<WalletBack wallet={wallet} card={face} />}
+                />
+                <p className="text-center text-[13px] text-on-surface-variant">{t("Ketuk kartu untuk melihat sisi belakang")}</p>
+              </>
+            ) : (
+              <WalletFace wallet={wallet} actions={<SelectedActions wallet={wallet} />} />
             )}
             <FormError message={error} />
 

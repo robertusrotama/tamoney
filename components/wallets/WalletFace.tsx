@@ -9,6 +9,33 @@ export const CARD_H = 212; // px; the stack's overlap math depends on a fixed ca
 
 type Face = { name: string; type: WalletType; balance: number; color?: string | null; pattern?: string | null };
 
+/**
+ * The card's back: magnetic stripe, a signature panel with the holder, and the number + expiry.
+ * Same colour, pattern and size as the front so the two read as one flipped card.
+ */
+export function WalletBack({ wallet, card, className = "" }: { wallet: Face; card: { number: string; expiry?: string; holder?: string }; className?: string }) {
+  const ink = cardInk(wallet);
+  const muted = ink === "text-black" ? "text-black/60" : "text-white/75";
+  return (
+    <div
+      style={{ ...cardStyle(wallet), height: CARD_H }}
+      className={`relative flex flex-col justify-end overflow-hidden rounded-[16px] p-4 shadow-[0_-1px_0_rgb(255_255_255/0.25)_inset,0_10px_30px_-12px_rgb(0_0_0/0.5)] ${ink} ${className}`}
+    >
+      <div
+        aria-hidden
+        className="absolute inset-x-0 top-6 h-11 bg-[linear-gradient(180deg,#303034_0%,#0a0a0b_48%,#1c1c1f_100%)] shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_3px_rgb(0_0_0/0.45)]"
+      />
+      <div className="absolute inset-x-4 top-[84px] flex h-9 items-center rounded-[6px] bg-[repeating-linear-gradient(135deg,#fff_0_6px,#ececec_6px_12px)] px-3 shadow-[inset_0_1px_2px_rgb(0_0_0/0.18)]">
+        <p className="truncate text-[15px] text-black/70 italic">{card.holder}</p>
+      </div>
+      <p className="text-[17px] tracking-[0.14em] tabular-nums">{card.number}</p>
+      <p className={`mt-0.5 text-[12px] font-medium tracking-[0.04em] uppercase ${muted}`}>
+        <T k="Berlaku s/d" /> {card.expiry}
+      </p>
+    </div>
+  );
+}
+
 /** Apple Wallet–style card face: header strip (icon, name, balance) stays readable when stacked. */
 /** `card` = number/expiry/holder line for bank & credit cards (masked unless revealed by the caller). */
 export function WalletFace({ wallet, actions, card, className = "" }: { wallet: Face; actions?: ReactNode; card?: { number: string; expiry?: string; holder?: string }; className?: string }) {
