@@ -9,6 +9,15 @@ describe("amountFromText", () => {
     expect(amountFromText("IDR 25.000")).toBe(25000);
     expect(amountFromText("Rp25.000")).toBe(25000);
   });
+  it("reads whole amounts without thousands dots and ignores a trailing sentence dot", () => {
+    expect(amountFromText("Rp 25000")).toBe(25000);
+    expect(amountFromText("Rp12345")).toBe(12345);
+    expect(amountFromText("sebesar Rp25.000.")).toBe(25000);
+  });
+  it("returns null instead of a truncated amount for comma-thousands", () => {
+    expect(amountFromText("Rp 25,000")).toBeNull();
+    expect(amountFromText("Rp 1,000.00")).toBeNull();
+  });
   it("rejects missing, zero and non-zero cents", () => {
     expect(amountFromText("tanpa angka")).toBeNull();
     expect(amountFromText("Rp 0")).toBeNull();
