@@ -21,19 +21,19 @@ export async function BudgetView({ s, wallets, sp }: { s: PlanningState; wallets
   const locale = localeOf(lang);
   const salaryProps = { groups: s.groups, periods: s.periods, wallets, today: s.today, payday: s.payday, salaryWallet: s.salaryWallet };
 
-  // Same place as "Buat goal" / "Tambah tagihan"; on phones the + in the tab bar presses it (data-add).
-  const header = (
-    <div className="flex justify-end px-1">
-      <SalaryButton {...salaryProps} variant="tonal" add>
-        <Icon name="add" className="text-[18px]" /> {t("Catat gaji")}
+  // The one add button (data-add): visible on the web, hidden on phones where the + in the tab bar presses it.
+  const addSalary = (
+    <span className="sr-only md:not-sr-only">
+      <SalaryButton {...salaryProps} variant="tonal" size="sm" add>
+        <Icon name="add" className="text-[16px]" /> {t("Catat gaji")}
       </SalaryButton>
-    </div>
+    </span>
   );
 
   if (s.periods.length === 0 || !s.current) {
     return (
       <div className="space-y-6">
-        {header}
+        <div className="flex justify-end px-1">{addSalary}</div>
         <Card>
           <EmptyState icon="pie_chart" title={t("Catat gaji untuk mulai periode budget")}>
             <p className="max-w-sm text-[15px]">
@@ -58,8 +58,6 @@ export async function BudgetView({ s, wallets, sp }: { s: PlanningState; wallets
 
   return (
     <div className="space-y-6">
-      {header}
-
       <Card className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -76,6 +74,7 @@ export async function BudgetView({ s, wallets, sp }: { s: PlanningState; wallets
               value={period.month.slice(0, 7)}
               options={[...s.periods].reverse().map((p) => ({ value: p.month.slice(0, 7), label: monthLabel(p.month, locale) }))}
             />
+            {addSalary}
             <SalaryButton {...salaryProps} month={period.month.slice(0, 7)} variant="icon" label={t("Ubah gaji")}>
               <Icon name="edit" className="text-[20px]" />
             </SalaryButton>
