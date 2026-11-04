@@ -47,6 +47,10 @@ Auth, Ringkasan, Budget (gajian, pos %), Rencana (Goals, Tagihan), Dompet (glass
 - Belum dicoba end-to-end dengan token asli di browser/iPhone. Minor ditunda: POST email sama bersamaan → 500; tanggal tak valid → 500; `bank_inbox_save` tak cek kind kategori; dompet terarsip bisa terpilih di inbox UI.
 - `lib/i18n.test.ts` gagal ('Buat goal atau tagihan') karena edit user yang belum di-commit, bukan dari fitur ini.
 
+## Redesain nav (4 Nov 2026, belum di-push/deploy)
+- Tiga menu + `+` terpisah, Budget jadi tab Rencana, Ringkasan+Analitik digabung di `/` — lihat [[nav-tiga-menu]]. Tampilan akhir (bar bawah, posisi `+`, heatmap kecil) belum diperiksa di layar.
+- Direncanakan: pakai paket `quick-liquid` (sudah terpasang user) untuk efek liquid glass di semua permukaan `.glass`; refraksi penuh hanya di Chromium, Safari/iPhone tetap frost.
+
 ## Belum selesai / catatan
 - Cek di production: slide "Dibanding bulan lalu" Rekap belum pernah terlihat (akun uji tanpa data bulan lalu); tampilan loading deteksi struk.
 - Kalung merah kucing 3D masih tertutup dagu dari sudut kamera.

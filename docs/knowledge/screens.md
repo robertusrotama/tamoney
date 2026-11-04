@@ -6,23 +6,16 @@ updated: 2026-10-29
 
 # Screens
 
-Semua layar memakai [[design-system]]. Shell: sidebar Liquid Glass mengambang & bisa diciutkan (≥ 768px) atau tab bar kapsul mengambang + tombol `+` (< 768px). Lihat [[mobile-fab-bottom-nav]].
+Semua layar memakai [[design-system]]. Shell: sidebar Liquid Glass mengambang & bisa diciutkan (≥ 768px) atau tab bar kapsul mengambang berisi Analitik · Rencana · Dompet + tombol `+` bulat terpisah di kanan (< 768px). Lihat [[mobile-fab-bottom-nav]].
 
-## Ringkasan → `/`
-- Kartu rencana (`PlanCards`): budget periode ini, tagihan berikutnya (Bayar), goals.
-- Large title: tanggal + sapaan WIB.
-- Kartu hero: **Saldo total** (angka besar), masuk/keluar bulan ini, bar pengeluaran vs pemasukan.
-- **Dompet**: kartu mini bergradien, geser horizontal.
-- **Hari Ini**: list inset grouped.
-- ≥ 1024px: kolom kanan sticky **Catat Cepat** (`TxForm`).
-- **+ Catat** (header/FAB) punya 3 tab: Pengeluaran · Pemasukan · Transfer (transfer hanya saat membuat baru).
-- Komponen: `app/(app)/page.tsx`, `TxRow`/`TxList`, `TxForm`.
-
-## Analitik → `/analitik`
-- Tab periode **Mingguan · Bulanan · Tahunan · Rentang** + ‹ label › (Rentang: kalender rentang kustom dengan preset 7/30/90 hari). Minggu = Senin–Minggu WIB. Perbandingan selalu vs periode sebelumnya yang sama panjang. Logika di `lib/period.ts` (dites).
-- Search bar; filter **Kategori** & **Dompet** (checklist, bisa lebih dari 1) dan **Jenis** (pilih satu) — komponen sendiri (`components/ui/Popover.tsx`, `components/analytics/Filters.tsx`), bukan kontrol bawaan perangkat.
-- Ringkasan Pemasukan · Pengeluaran · Selisih; **Riwayat** (kiri, dikelompokkan per hari saat urut Tanggal, urut Tanggal/Nominal/Nama) dan **Kategori** donut + peringkat (kanan, sticky) → deep dive.
-- **Kinerja:** server hanya mengambil data periode (+ periode sebelumnya). Search, filter, urut, total, donut dihitung di klien (instan, tanpa request); state disinkron ke URL lewat `history.replaceState`. Ganti periode = navigasi dalam transition → tab langsung pindah + skeleton.
+## Analitik (beranda) → `/`
+Menggantikan Ringkasan lama dan `/analitik` (dialihkan ke `/` dengan query terbawa). Lihat [[nav-tiga-menu]].
+- Judul **Analitik** + tombol ikon donut → dialog **Kategori** (donut + peringkat, ketuk → deep dive).
+- **Heatmap** 12 bulan (satu blok per bulan, minggu mulai Senin, geser ke samping): hari tanpa catatan abu-abu; ketuk tanggal = periode satu hari, ketuk nama bulan = bulan itu. Logika di `lib/heatmap.ts` (dites).
+- Search bar; filter **Kategori** & **Dompet** & **Jenis**; bar periode **Mingguan · Bulanan · Tahunan · Rentang** + ‹ label › (`lib/period.ts`, dites). Perbandingan selalu vs periode sebelumnya yang sama panjang.
+- Kartu **Pengeluaran | Pemasukan** (Δ vs periode sebelumnya), lalu **Riwayat** (dikelompokkan per hari saat urut Tanggal; urut Tanggal/Nominal/Nama), lalu **Rekap** bulan lalu di paling bawah.
+- Pengguna tanpa dompet: kartu "Buat dompet pertama".
+- **Kinerja:** server hanya mengambil data periode (+ sebelumnya) dan total harian setahun; search, filter, urut, total dihitung di klien dan disinkron ke URL lewat `history.replaceState`. Ganti periode = navigasi dalam transition.
 
 ## Deep dive kategori → `/analitik/kategori/[id]`
 - Mengikuti periode Analitik (tab yang sama). Ringkasan total, porsi, Δ vs periode sebelumnya, jumlah + rata-rata, transaksi terbesar.
@@ -38,13 +31,14 @@ Semua layar memakai [[design-system]]. Shell: sidebar Liquid Glass mengambang & 
 ## Auth → `/masuk`, `/daftar`, `/lupa-password`, `/reset-password`
 - Ikon app + nama, kartu form tunggal.
 
-## Budget → `/budget`, `/budget/[pos]`
+## Budget → tab di Rencana (`/rencana?tab=budget`), `/budget/[pos]`
 - Kartu periode: sisa untuk belanja, gaji, terpakai, aman per hari, hari tersisa; pemilih periode (`?periode=YYYY-MM`); Ubah gaji / Hapus gaji.
 - Daftar pos (`PosRow`): bar hijau/oranye ≥80%/merah >100%; pos Tabungan dibaca sebagai progres. Baris "Belum masuk pos" → Pengaturan.
 - Ketuk pos → `/budget/[pos]`: "Dipakai untuk" per kategori + semua transaksinya.
 - Catat gaji (`SalaryForm`): bulan, dompet, jumlah, tanggal, alokasi per pos (bisa disunting, total harus = gaji).
 
-## Rencana → `/rencana?tab=goals|tagihan`
+## Rencana → `/rencana?tab=budget|goals|tagihan`
+- Tiga tab: **Budget** (bawaan, `BudgetView`) · Goals · Tagihan. `/budget` dialihkan ke `?tab=budget`.
 - **Goals**: kartu dengan cincin progres, status Sesuai rencana/Tertinggal/Tercapai, Setor/Tarik (transfer ber-`goal_id`).
 - **Tagihan**: Terlambat · 7 hari ke depan · Nanti; Bayar (dialog), Lewati, Arsipkan.
 
