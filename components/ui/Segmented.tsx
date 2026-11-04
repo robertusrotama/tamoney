@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import { useId } from "react";
+import { GlassLens } from "./GlassLens";
 
 /** iOS segmented control; the thumb springs between options (shared layoutId per instance). `glass` = pill-shaped Liquid Glass bar, like the nav. */
 export function Segmented<T extends string>({
@@ -18,7 +19,8 @@ export function Segmented<T extends string>({
   const id = useId();
   const r = glass ? "rounded-full" : "rounded-[7px]";
   return (
-    <div role="radiogroup" className={glass ? "glass flex rounded-full p-1" : "flex rounded-[9px] bg-surface-dim p-0.5"}>
+    <div role="radiogroup" className={glass ? "glass relative z-0 flex rounded-full p-1" : "flex rounded-[9px] bg-surface-dim p-0.5"}>
+      {glass && <GlassLens surface="segment" radius={999} />}
       {options.map((o) => {
         const active = o.value === value;
         return (

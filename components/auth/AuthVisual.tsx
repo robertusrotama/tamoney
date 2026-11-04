@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 import { useLocale, useT } from "@/components/I18n";
+import { GlassLens } from "@/components/ui/GlassLens";
 import { Icon } from "@/components/ui/Icon";
 import { cardStyle } from "@/components/wallets/style";
 
@@ -86,7 +87,8 @@ export function AuthVisual({ today }: { today: string }) {
       </Float>
 
       <Float className="top-[16%] right-[7%] w-[300px]" delay={0.25}>
-        <div className={`${glass} px-3 py-3`}>
+        <div className={`${glass} relative z-0 px-3 py-3`}>
+          <GlassLens surface="card" radius={20} />
           <div className="grid grid-cols-7 text-center">
             {week.map((w, i) => (
               <div key={w.d} className={`rounded-[12px] py-1.5 ${i === todayIndex ? "bg-white text-[#0a2a6b]" : ""}`}>
@@ -123,7 +125,8 @@ export function AuthVisual({ today }: { today: string }) {
       </Float>
 
       <Float className="right-[8%] bottom-[10%] w-[260px]" delay={0.45}>
-        <div className={`${glass} p-4`}>
+        <div className={`${glass} relative z-0 p-4`}>
+          <GlassLens surface="card" radius={20} />
           <p className="text-[13px] font-medium text-white/80">{tr("Pengeluaran 7 hari")}</p>
           <div className="mt-3 flex h-24 items-end gap-2">
             {BARS.map((h, i) => (

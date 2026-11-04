@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import { useT } from "@/components/I18n";
+import { GlassLens } from "@/components/ui/GlassLens";
 import { Icon } from "@/components/ui/Icon";
 import { isActive, NAV_ITEMS } from "./active";
 import { SIDEBAR_COOKIE } from "./prefs";
@@ -254,6 +255,7 @@ function TabBar() {
         setDrag(null);
       }}
     >
+      <GlassLens surface="bar" radius={999} />
       <motion.span
         aria-hidden
         className="glass-lens pointer-events-none absolute top-1 bottom-1 left-1 rounded-full"

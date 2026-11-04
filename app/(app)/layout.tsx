@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { AppShell } from "@/components/shell/Nav";
+import { GlassLens } from "@/components/ui/GlassLens";
 import { HIDE_BALANCE_COOKIE, SIDEBAR_COOKIE } from "@/components/shell/prefs";
 import { PrivacyProvider } from "@/components/ui/Privacy";
 import { Notifications } from "@/components/shell/Notifications";
@@ -41,11 +42,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           initialCollapsed={cookieStore.get(SIDEBAR_COOKIE)?.value === "1"}
           header={
             <header className="sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center justify-between gap-3 px-4 pt-[env(safe-area-inset-top)] md:justify-end md:pr-6 md:pl-0">
-              <p className="glass flex items-center gap-2 rounded-full py-1 pr-4 pl-1.5 text-[17px] font-semibold md:hidden">
+              <p className="glass relative z-0 flex items-center gap-2 rounded-full py-1 pr-4 pl-1.5 text-[17px] font-semibold md:hidden">
+                <GlassLens surface="pill" radius={999} />
                 <img src="/icons/logo.png" alt="" width={26} height={26} className="shrink-0" />
                 TaMoney
               </p>
-              <div className="glass flex items-center gap-1.5 rounded-full p-1">
+              <div className="glass relative z-0 flex items-center gap-1.5 rounded-full p-1">
+                <GlassLens surface="pill" radius={999} />
                 <QuickAdd wallets={wallets} categories={categories} budgetPeriod={budgetPeriod} />
                 <Notifications notices={notices} bills={plan.bills} goals={plan.goals} wallets={wallets} owed={plan.owed} />
                 <UserMenu profile={profile} email={user.email} />
