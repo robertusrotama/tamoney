@@ -196,6 +196,18 @@ body {
 }
 
 /*
+ * A GlassLens (quick-liquid) is live inside this host: the lens does the blur and refraction, so the host's own
+ * backdrop-filter and body go (a backdrop-filter inside another one sees nothing in Chromium).
+ */
+.glass-live {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.glass.glass-live {
+  background: transparent;
+}
+
+/*
  * Android (touch, not iOS WebKit): Chrome's backdrop blur reads much weaker than Safari's, so the same
  * thin body looks nearly clear. Give it more body there; iPhone keeps the lighter glass.
  */

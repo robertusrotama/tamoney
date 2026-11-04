@@ -1,0 +1,54 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { glassConfig, type GlassSurface } from "@/lib/glass-config";
+import { useGlassAppearance, useGlassSupport } from "./useGlass";
+
+type Engine = { setConfig: (c: Record<string, unknown>) => void; destroy: () => void };
+
+/**
+ * Real backdrop refraction (quick-liquid) for the `.glass` host this sits in, first child. The engine runs on its
+ * own div inside an absolute layer behind the content, so the host's position, transforms and motion animations
+ * stay untouched (the engine forces position/overflow on whatever it is given). Renders nothing where refraction
+ * isn't supported: the host's own frosted `.glass` is then all there is. While live, the host gets `glass-live`,
+ * which turns its own backdrop-filter off (nested backdrop filters see nothing in Chromium).
+ * The host needs `relative` or `fixed` plus its own stacking context (`z-0` is enough).
+ */
+export function GlassLens({ surface, radius }: { surface: GlassSurface; radius: number }) {
+  const supported = useGlassSupport();
+  const appearance = useGlassAppearance();
+  const layer = useRef<HTMLSpanElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const engine = useRef<Engine | null>(null);
+  const config = useRef({ ...glassConfig(surface, appearance), borderRadius: radius });
+
+  useEffect(() => {
+    config.current = { ...glassConfig(surface, appearance), borderRadius: radius };
+    engine.current?.setConfig(config.current);
+  }, [surface, radius, appearance]);
+
+  useEffect(() => {
+    if (!supported) return;
+    const host = layer.current?.parentElement;
+    let gone = false;
+    // Loaded on demand: browsers without refraction never download the engine.
+    import("quick-liquid").then(({ LiquidGlassEngine }) => {
+      if (gone || !box.current) return;
+      engine.current = new LiquidGlassEngine(box.current, config.current);
+      host?.classList.add("glass-live"); // only once the lens exists, so the host never goes without glass
+    });
+    return () => {
+      gone = true;
+      engine.current?.destroy();
+      engine.current = null;
+      host?.classList.remove("glass-live");
+    };
+  }, [supported]);
+
+  if (!supported) return null;
+  return (
+    <span ref={layer} aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+      <div ref={box} className="size-full" />
+    </span>
+  );
+}
