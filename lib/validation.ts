@@ -53,9 +53,11 @@ export const transferSchema = z
 
 export const walletSchema = z.object({
   name: z.string().trim().min(1, { error: "Nama dompet wajib diisi" }).max(50, { error: "Nama maksimal 50 karakter" }),
-  type: z.enum(["cash", "bank", "ewallet", "credit", "investment", "other"]),
+  type: z.enum(["cash", "bank", "ewallet", "credit", "paylater", "investment", "other"]),
   /** Current balance; new wallets start here, edits log an adjustment (set_wallet_balance). */
   balance: z.union([z.literal("").transform(() => 0), rupiah(0)]),
+  /** Credit limit (credit card / Pay Later); empty or absent = none. */
+  credit_limit: z.union([z.literal("").transform(() => null), rupiah(0)]).nullish().transform((v) => v ?? null),
   // Keys mirror components/wallets/style.ts; "" = default for the wallet type
   color: z
     .enum(["", "blue", "indigo", "purple", "pink", "red", "orange", "yellow", "green", "teal", "graphite"])

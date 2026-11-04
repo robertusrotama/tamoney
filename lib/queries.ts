@@ -14,12 +14,11 @@ function must<T>({ data, error }: { data: T | null; error: { message: string } |
 
 // cache(): layout and page ask for the same data in one request; arguments must be primitives/same refs.
 export const getWallets = cache(async (sb: Supabase, includeArchived = false): Promise<Wallet[]> => {
-  let q = sb.from("wallets").select("id,name,type,initial_balance,archived_at,color,pattern,card_last4").order("created_at");
+  let q = sb.from("wallets").select("id,name,type,initial_balance,archived_at,color,pattern,card_last4,credit_limit").order("created_at");
   if (!includeArchived) q = q.is("archived_at", null);
   const [wallets, balances] = await Promise.all([q, sb.from("wallet_balances").select("wallet_id,balance")]);
   const byId = new Map(must(balances).map((b) => [b.wallet_id as string, Number(b.balance)]));
-  // credit_limit is read from the database in a later step (the column arrives with its migration)
-  return must(wallets).map((w) => ({ ...w, initial_balance: Number(w.initial_balance), balance: byId.get(w.id) ?? 0, credit_limit: null }));
+  return must(wallets).map((w) => ({ ...w, initial_balance: Number(w.initial_balance), balance: byId.get(w.id) ?? 0, credit_limit: w.credit_limit === null ? null : Number(w.credit_limit) }));
 });
 
 export async function getActiveWalletIds(sb: Supabase): Promise<string[]> {

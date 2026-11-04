@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { decryptCard, encryptCard, type CardData } from "@/lib/card-crypto";
 import { requireUser } from "@/lib/supabase/server";
+import { isLoan, storedBalance } from "@/lib/wallet-groups";
 import { cardSchema, firstError, walletSchema } from "@/lib/validation";
 import type { ActionState } from "./state";
 
@@ -25,17 +26,20 @@ function cardColumns(fd: FormData, type: string): { card_enc: string | null; car
 export async function saveWallet(_: ActionState, fd: FormData): Promise<ActionState> {
   const parsed = walletSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) return { error: firstError(parsed.error) };
-  const { balance, ...fields } = parsed.data;
+  // Loan wallets are asked for "terpakai": the balance is stored as minus that, and only they carry a limit.
+  const { balance: input, credit_limit, ...fields } = parsed.data;
+  const balance = storedBalance(fields.type, input);
+  const limit = isLoan(fields.type) ? credit_limit : null;
   const card = cardColumns(fd, fields.type);
   if (card && "error" in card) return card;
   const { supabase } = await requireUser();
   const id = fd.get("id");
 
   if (!id) {
-    const { error } = await supabase.from("wallets").insert({ ...fields, ...card, initial_balance: balance });
+    const { error } = await supabase.from("wallets").insert({ ...fields, ...card, credit_limit: limit, initial_balance: balance });
     if (error) return SAVE_FAILED;
   } else {
-    const { error } = await supabase.from("wallets").update({ ...fields, ...card }).eq("id", String(id));
+    const { error } = await supabase.from("wallets").update({ ...fields, ...card, credit_limit: limit }).eq("id", String(id));
     if (error) return SAVE_FAILED;
     // The edited balance is the wallet's current one; the RPC logs old → new and moves initial_balance by the gap.
     if (fd.get("balance") !== null) {

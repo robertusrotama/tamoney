@@ -40,6 +40,19 @@ describe("walletSchema", () => {
   it("allows an empty balance as 0", () => {
     expect(walletSchema.safeParse({ name: "Tunai", type: "cash", balance: "" }).data?.balance).toBe(0);
   });
+
+  it("accepts the Pay Later type and rejects unknown ones", () => {
+    expect(walletSchema.safeParse({ name: "Shopee PayLater", type: "paylater", balance: "" }).success).toBe(true);
+    expect(walletSchema.safeParse({ name: "X", type: "bukan-tipe", balance: "" }).success).toBe(false);
+  });
+
+  it("reads the credit limit: empty = none, formatted rupiah, never negative", () => {
+    const base = { name: "Kartu", type: "credit", balance: "" };
+    expect(walletSchema.safeParse(base).data?.credit_limit).toBeNull();
+    expect(walletSchema.safeParse({ ...base, credit_limit: "" }).data?.credit_limit).toBeNull();
+    expect(walletSchema.safeParse({ ...base, credit_limit: "5.000.000" }).data?.credit_limit).toBe(5_000_000);
+    expect(walletSchema.safeParse({ ...base, credit_limit: "-1" }).success).toBe(false);
+  });
 });
 
 describe("salarySchema", () => {
