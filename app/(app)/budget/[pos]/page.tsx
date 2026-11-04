@@ -67,7 +67,7 @@ export default async function PosPage({ params, searchParams }: PageProps<"/budg
   return (
     <div className="max-w-3xl space-y-6">
       <div className="px-1">
-        <Link href={`/budget?periode=${view.period.month.slice(0, 7)}`} className="mb-1 inline-flex items-center gap-0.5 text-[15px] text-primary">
+        <Link href={`/rencana?tab=budget&periode=${view.period.month.slice(0, 7)}`} className="mb-1 inline-flex items-center gap-0.5 text-[15px] text-primary">
           <Icon name="chevron_left" className="text-[20px]" /> Budget
         </Link>
         <h1 className="large-title">{group.name}</h1>

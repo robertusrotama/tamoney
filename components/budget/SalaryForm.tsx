@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 import { useLocale, useT } from "@/components/I18n";
 import { AmountInput, withDots } from "@/components/ui/AmountInput";
-import { Button, type ButtonVariant } from "@/components/ui/Button";
+import { Button, IconButton, type ButtonVariant } from "@/components/ui/Button";
 import { useConfirm } from "@/components/ui/Confirm";
 import { DateField } from "@/components/ui/DateField";
 import { Dialog, useDialog } from "@/components/ui/Dialog";
@@ -154,16 +154,24 @@ export function SalaryButton({
   variant = "primary",
   size,
   children,
+  label,
+  add,
   ...props
-}: Props & { month?: string; variant?: ButtonVariant; size?: "sm" | "md"; children: ReactNode }) {
+}: Props & { month?: string; variant?: ButtonVariant | "icon"; size?: "sm" | "md"; children: ReactNode; label?: string; add?: boolean }) {
   const t = useT();
   const d = useDialog();
   const m = month ?? nextSalaryMonth(props.today, props.payday, props.periods);
   return (
     <>
-      <Button variant={variant} size={size} onClick={d.show}>
-        {children}
-      </Button>
+      {variant === "icon" ? (
+        <IconButton onClick={d.show} aria-label={label}>
+          {children}
+        </IconButton>
+      ) : (
+        <Button variant={variant} size={size} onClick={d.show} data-add={add ? "salary" : undefined}>
+          {children}
+        </Button>
+      )}
       <Dialog open={d.open} origin={d.origin} onClose={d.close} title={props.periods.some((p) => p.month.startsWith(m)) ? t("Ubah alokasi") : t("Catat gaji")}>
         <SalaryForm {...props} month={m} onDone={d.close} />
       </Dialog>
@@ -191,14 +199,14 @@ export function DeleteSalaryButton({ periodId, label }: { periodId: string; labe
     start(async () => {
       const res = await deleteSalary(periodId);
       setError(res.error);
-      if (res.ok) router.push("/budget");
+      if (res.ok) router.push("/rencana?tab=budget");
     });
   };
   return (
     <>
-      <Button variant="danger" size="sm" onClick={run} disabled={pending}>
-        <Icon name="delete" className="text-[16px]" /> {t("Hapus gaji")}
-      </Button>
+      <IconButton onClick={run} disabled={pending} aria-label={t("Hapus gaji")}>
+        <Icon name="delete" className="text-[20px]" />
+      </IconButton>
       {error && <span className="text-[13px] text-negative">{error}</span>}
       {dialog}
     </>
