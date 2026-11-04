@@ -1,5 +1,17 @@
 // English for every translated key in the app (checked by lib/i18n.test.ts). Keep {placeholders} identical.
 export const EN: Record<string, string> = {
+  "Tersedia": "Available",
+  "Limit": "Limit",
+  "Belum diisi": "Not set",
+  "Terpakai saat ini": "Used now",
+  "Terakhir terpakai": "Last used",
+  "Total terpakai": "Total used",
+  "Tidak ikut saldo total": "Not part of the total balance",
+  "Saving": "Saving",
+  "Loan": "Loan",
+  "Other": "Other",
+  "Belum ada dompet di sini": "No wallets here yet",
+  "Ketuk Tambah untuk membuat dompet dengan jenis di kelompok ini.": "Tap Add to create a wallet of a type in this group.",
   "Debit": "Debit",
   "Pay Later": "Pay Later",
   "Buat goal atau tagihan": "Create a goal or bill",

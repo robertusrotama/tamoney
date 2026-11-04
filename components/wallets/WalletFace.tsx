@@ -3,11 +3,12 @@ import { T } from "@/components/I18n";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { WALLET_TYPE_LABEL, type WalletType } from "@/lib/types";
+import { isLoan, loanUsage } from "@/lib/wallet-groups";
 import { WALLET_ICON, cardInk, cardStyle } from "./style";
 
 export const CARD_H = 212; // px; the stack's overlap math depends on a fixed card height
 
-type Face = { name: string; type: WalletType; balance: number; color?: string | null; pattern?: string | null };
+type Face = { name: string; type: WalletType; balance: number; color?: string | null; pattern?: string | null; credit_limit?: number | null };
 
 /**
  * The card's back: magnetic stripe, a signature panel with the holder, and the number + expiry.
@@ -41,6 +42,10 @@ export function WalletBack({ wallet, card, className = "" }: { wallet: Face; car
 export function WalletFace({ wallet, actions, card, className = "" }: { wallet: Face; actions?: ReactNode; card?: { number: string; expiry?: string; holder?: string }; className?: string }) {
   const ink = cardInk(wallet);
   const muted = ink === "text-black" ? "text-black/60" : "text-white/75";
+  // Credit card / Pay Later: the card shows its limit, with what is used and what is left under the name.
+  const loan = isLoan(wallet.type);
+  const limit = wallet.credit_limit ?? null;
+  const usage = loanUsage(wallet.balance, limit);
   return (
     <div
       style={{ ...cardStyle(wallet), height: CARD_H }}
@@ -51,11 +56,30 @@ export function WalletFace({ wallet, actions, card, className = "" }: { wallet: 
           <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/90 text-black/75">
             <Icon name={WALLET_ICON[wallet.type]} className="text-[18px]" filled />
           </span>
-          <p className="truncate text-[19px] font-semibold tracking-[-0.01em]">{wallet.name}</p>
+          <div className="min-w-0">
+            <p className="truncate text-[19px] font-semibold tracking-[-0.01em]">{wallet.name}</p>
+            {loan && (
+              <p className={`truncate text-[12px] font-medium tabular-nums ${muted}`}>
+                <T k="Terpakai" /> <Money value={usage.used} sensitive />
+                {usage.available !== null && (
+                  <>
+                    {" · "}
+                    <T k="Tersedia" /> <Money value={usage.available} sensitive />
+                  </>
+                )}
+              </p>
+            )}
+          </div>
         </div>
         <div className="shrink-0 text-right">
-          <p className={`text-[10px] font-semibold tracking-[0.06em] uppercase ${muted}`}><T k="Saldo" /></p>
-          <Money value={wallet.balance} sensitive className="text-[17px] font-semibold" />
+          <p className={`text-[10px] font-semibold tracking-[0.06em] uppercase ${muted}`}>
+            <T k={loan ? "Limit" : "Saldo"} />
+          </p>
+          {loan && limit === null ? (
+            <p className={`text-[13px] font-medium ${muted}`}><T k="Belum diisi" /></p>
+          ) : (
+            <Money value={loan ? (limit ?? 0) : wallet.balance} sensitive className="text-[17px] font-semibold" />
+          )}
         </div>
       </div>
       <div className="flex items-end justify-between">

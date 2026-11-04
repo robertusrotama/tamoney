@@ -12,6 +12,7 @@ import { useFormDone } from "@/components/ui/useFormDone";
 import { saveWallet } from "@/lib/actions/wallets";
 import { Icon } from "@/components/ui/Icon";
 import { WALLET_TYPE_LABEL, type Wallet, type WalletType } from "@/lib/types";
+import { isLoan, shownBalance } from "@/lib/wallet-groups";
 import { CARD_COLORS, CARD_PATTERNS, WALLET_ICON, cardStyle, type CardColor, type CardPattern } from "./style";
 import { WalletFace } from "./WalletFace";
 
@@ -25,6 +26,7 @@ function WalletForm({ wallet, defaultType, onDone }: { wallet?: Wallet; defaultT
   const [pattern, setPattern] = useState(wallet?.pattern ?? "");
   const look = { type, color: color || null, pattern: pattern || null };
   const cardType = type === "bank" || type === "credit";
+  const loan = isLoan(type); // credit card / Pay Later: a limit and what is used, instead of a balance
   // Stored card: keep it unless the user replaces or removes it.
   const [cardMode, setCardMode] = useState<"keep" | "edit" | "clear">(wallet?.card_last4 ? "keep" : "edit");
 
@@ -34,7 +36,7 @@ function WalletForm({ wallet, defaultType, onDone }: { wallet?: Wallet; defaultT
       <input type="hidden" name="color" value={color} />
       <input type="hidden" name="pattern" value={pattern} />
 
-      <WalletFace wallet={{ ...look, name: name || t("Dompet baru"), balance: wallet?.balance ?? 0 }} />
+      <WalletFace wallet={{ ...look, name: name || t("Dompet baru"), balance: wallet?.balance ?? 0, credit_limit: wallet?.credit_limit ?? null }} />
 
       <Field label={t("Nama dompet")}>
         <Input name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={50} required placeholder={t("Contoh: BCA, GoPay, Tunai")} />
@@ -49,10 +51,21 @@ function WalletForm({ wallet, defaultType, onDone }: { wallet?: Wallet; defaultT
             options={(Object.keys(WALLET_TYPE_LABEL) as WalletType[]).map((v) => ({ value: v, label: WALLET_TYPE_LABEL[v], icon: WALLET_ICON[v] }))}
           />
         </Field>
-        <Field label={t("Saldo saat ini")} info={wallet ? t("Setiap perubahan saldo tercatat di riwayat dompet") : undefined}>
-          <AmountInput name="balance" defaultValue={wallet?.balance} required={false} />
-        </Field>
+        {loan ? (
+          <Field label={t("Limit")}>
+            <AmountInput key="limit" name="credit_limit" defaultValue={wallet?.credit_limit ?? undefined} required={false} />
+          </Field>
+        ) : (
+          <Field label={t("Saldo saat ini")} info={wallet ? t("Setiap perubahan saldo tercatat di riwayat dompet") : undefined}>
+            <AmountInput key="balance" name="balance" defaultValue={wallet?.balance} required={false} />
+          </Field>
+        )}
       </div>
+      {loan && (
+        <Field label={t("Terpakai saat ini")} info={wallet ? t("Setiap perubahan saldo tercatat di riwayat dompet") : undefined}>
+          <AmountInput key="used" name="balance" defaultValue={wallet ? shownBalance(type, wallet.balance) : undefined} required={false} />
+        </Field>
+      )}
 
       {cardType && (
         <div role="group" aria-label={t("Data kartu (terenkripsi)")} className="space-y-3 rounded-[16px] bg-surface-dim/50 p-3">

@@ -14,6 +14,7 @@ import { FormError } from "@/components/ui/Field";
 import { Bone } from "@/components/ui/Skeleton";
 import { Money } from "@/components/ui/Money";
 import { WALLET_TYPE_LABEL, type Wallet, type WalletType } from "@/lib/types";
+import { GROUP_TYPES, isLoan, loanUsage } from "@/lib/wallet-groups";
 import { WALLET_ICON } from "./style";
 import { FlipCard } from "./FlipCard";
 import { CARD_H, WalletBack, WalletFace } from "./WalletFace";
@@ -67,7 +68,7 @@ function SelectedActions({ wallet }: { wallet: Wallet }) {
   );
 }
 
-const TYPE_ORDER: WalletType[] = ["bank", "ewallet", "credit", "investment", "cash", "other"];
+const TYPE_ORDER: WalletType[] = Object.values(GROUP_TYPES).flat();
 
 /** One glass pocket per wallet type (bank, e-wallet, …), in a responsive grid. */
 export function WalletStacks({ wallets }: { wallets: Wallet[] }) {
@@ -142,7 +143,14 @@ function Pocket({ type, wallets, onOpen }: { type: WalletType; wallets: Wallet[]
             {t(WALLET_TYPE_LABEL[type])}
           </h2>
           <p className="text-[13px] text-on-surface-variant tabular-nums">
-            {t("{n} dompet", { n })} · <Money value={wallets.reduce((s, w) => s + w.balance, 0)} sensitive />
+            {t("{n} dompet", { n })} ·{" "}
+            {isLoan(type) ? (
+              <>
+                {t("Terpakai")} <Money value={wallets.reduce((s, w) => s + loanUsage(w.balance, w.credit_limit).used, 0)} sensitive />
+              </>
+            ) : (
+              <Money value={wallets.reduce((s, w) => s + w.balance, 0)} sensitive />
+            )}
           </p>
         </div>
         <WalletDialog variant="squircle" defaultType={type} label={t("Tambah dompet {type}", { type: t(WALLET_TYPE_LABEL[type]) })}>
