@@ -70,6 +70,22 @@ export async function getTransactionsBetween(sb: Supabase, startIso: string, end
   return flatten(rows as unknown as TxRow[]);
 }
 
+/** Just when/kind/amount of every transaction in [startIso, endIso): what the Analitik heatmap needs over a long range. */
+export async function getActivityRows(sb: Supabase, startIso: string, endIso: string): Promise<{ occurred_at: string; kind: string; amount: number }[]> {
+  return fetchAllPages(async (from, to) =>
+    must(
+      await sb
+        .from("transactions")
+        .select("occurred_at,kind,amount")
+        .gte("occurred_at", startIso)
+        .lt("occurred_at", endIso)
+        .order("occurred_at", { ascending: false })
+        .order("id")
+        .range(from, to),
+    ),
+  );
+}
+
 export async function getRecentTransfers(sb: Supabase, limit = 10): Promise<TxWithCategory[]> {
   const rows = must(await sb.from("transactions").select(TX_COLUMNS).eq("kind", "transfer").order("occurred_at", { ascending: false }).limit(limit));
   return flatten(rows as unknown as TxRow[]);

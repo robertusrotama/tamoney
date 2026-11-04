@@ -34,7 +34,9 @@ const shiftMonth = (d: string, n: number) => {
 const intl = (locale: string, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { ...opts, timeZone: "UTC" });
 const dayMon = (d: string, locale: string) => intl(locale, { day: "numeric", month: "short" }).format(toDate(d));
 const rangeLabel = (a: string, b: string, locale: string) =>
-  a.slice(0, 4) === b.slice(0, 4)
+  a === b
+    ? `${dayMon(a, locale)} ${a.slice(0, 4)}`
+    : a.slice(0, 4) === b.slice(0, 4)
     ? `${dayMon(a, locale)} – ${dayMon(b, locale)} ${b.slice(0, 4)}`
     : `${dayMon(a, locale)} ${a.slice(0, 4)} – ${dayMon(b, locale)} ${b.slice(0, 4)}`;
 

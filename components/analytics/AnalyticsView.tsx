@@ -14,11 +14,13 @@ import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { Bone, ListBones } from "@/components/ui/Skeleton";
 import { groupTxs, sortTxs, type Dir, type SortBy } from "@/lib/drilldown";
+import type { DailyTotals } from "@/lib/heatmap";
 import { filterRows, periodParams, type Period } from "@/lib/period";
 import type { TxWithCategory } from "@/lib/queries";
 import { categoryBreakdown, monthTotals, pctChange } from "@/lib/reports";
 import type { Category, Wallet } from "@/lib/types";
 import { CATEGORY_COLORS, CategoryDonut } from "./Charts";
+import { Heatmap } from "./Heatmap";
 import { SortControl } from "./Drilldown";
 import { MultiSelect, SearchField, SingleSelect } from "./Filters";
 import { PeriodBar, usePeriodPending } from "./Period";
@@ -128,6 +130,7 @@ export function AnalyticsView({
   categories,
   period,
   today,
+  heat,
   initial,
 }: {
   rows: TxWithCategory[];
@@ -136,6 +139,8 @@ export function AnalyticsView({
   categories: Category[];
   period: Period;
   today: string;
+  /** Per-day totals over the last year, for the heatmap. */
+  heat: DailyTotals;
   initial: FilterInit;
 }) {
   const pending = usePeriodPending();
@@ -178,6 +183,7 @@ export function AnalyticsView({
 
   return (
     <div className="space-y-6">
+      <Heatmap totals={heat} kind={f.jenis === "income" ? "income" : "expense"} period={period} today={today} />
       <FilterBar f={f} set={set} categories={categories} wallets={wallets} date={<PeriodBar period={period} today={today} />}
         dateCompact={<PeriodBar compact period={period} today={today} />}
       />

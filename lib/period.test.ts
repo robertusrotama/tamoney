@@ -4,6 +4,11 @@ import { commonRanges, filterRows, lastN, periodFromParams, periodParams, series
 const today = "2026-10-29"; // a Thursday
 
 describe("periodFromParams", () => {
+  it("labels a one-day range as a single date", () => {
+    const p = periodFromParams({ p: "rentang", dari: "2026-10-03", sampai: "2026-10-03" }, today);
+    expect([p.start, p.end, p.label]).toEqual(["2026-10-03", "2026-10-03", "3 Okt 2026"]);
+  });
+
   it("defaults to this month", () => {
     const p = periodFromParams({}, today);
     expect([p.kind, p.start, p.end, p.label]).toEqual(["bulan", "2026-10-01", "2026-10-31", "Oktober 2026"]);

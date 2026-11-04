@@ -21,6 +21,8 @@ const PERIOD_KEYS = ["p", "d", "dari", "sampai", "bulan"];
  */
 const Ctx = createContext<{ pending: boolean; go: (params: Record<string, string>) => void }>({ pending: false, go: () => {} });
 export const usePeriodPending = () => useContext(Ctx).pending;
+/** Jump to any period (same params as the URL): used by the heatmap to pick a day or a month. */
+export const usePeriodGo = () => useContext(Ctx).go;
 
 export function PeriodProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
