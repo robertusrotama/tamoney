@@ -1,14 +1,14 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { useLocale, useT } from "@/components/I18n";
 import { Pagination } from "@/components/ui/Pagination";
 import { useMedia } from "@/components/ui/useMedia";
 import { TxActions } from "@/components/transactions/TxActions";
 import { TxList, TxRow } from "@/components/transactions/TxRow";
-import { Button } from "@/components/ui/Button";
+import { Button, IconButton } from "@/components/ui/Button";
+import { Dialog, useDialog } from "@/components/ui/Dialog";
 import { Card, EmptyState, Label } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
@@ -19,12 +19,15 @@ import { filterRows, periodParams, type Period } from "@/lib/period";
 import type { TxWithCategory } from "@/lib/queries";
 import { categoryBreakdown, monthTotals, pctChange } from "@/lib/reports";
 import type { Category, Wallet } from "@/lib/types";
-import { CATEGORY_COLORS, CategoryDonut } from "./Charts";
+import { CategoryPanel } from "./CategoryPanel";
+import { Delta } from "./Delta";
 import { Heatmap } from "./Heatmap";
 import { SortControl } from "./Drilldown";
 import { MultiSelect, SearchField, SingleSelect } from "./Filters";
 import { PeriodBar, usePeriodPending } from "./Period";
 import { csv, useUrlState } from "./useUrlState";
+
+export { Delta };
 
 export type FilterInit = { q: string; kategori: string; dompet: string; jenis: string; urut: string; arah: string };
 
@@ -36,16 +39,6 @@ const KIND_OPTIONS = [
 ];
 const PAGE = 60; // mobile: rows per "show more"
 const PER_PAGE = 20; // desktop: rows per page
-
-export function Delta({ value, invert }: { value: number | null; invert?: boolean }) {
-  if (value === null) return <span className="text-on-surface-variant">—</span>;
-  const good = invert ? value <= 0 : value >= 0;
-  return (
-    <span className={`text-[13px] font-medium tabular-nums ${good ? "text-positive" : "text-negative"}`}>
-      {value >= 0 ? "↑" : "↓"} {Math.abs(Math.round(value * 100))}%
-    </span>
-  );
-}
 
 export const dayHeader = (d: string, locale: string) =>
   new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
@@ -144,6 +137,7 @@ export function AnalyticsView({
   initial: FilterInit;
 }) {
   const pending = usePeriodPending();
+  const cat = useDialog();
   const t = useT();
   const locale = useLocale();
   const [f, set] = useUrlState(initial);
@@ -183,6 +177,15 @@ export function AnalyticsView({
 
   return (
     <div className="space-y-6">
+      <div className="flex items-center justify-between gap-3 px-1">
+        <h1 className="large-title">{t("Analitik")}</h1>
+        <IconButton onClick={cat.show} aria-label={t("Kategori")} tone="primary">
+          <Icon name="donut_large" className="text-[22px]" />
+        </IconButton>
+      </div>
+      <Dialog open={cat.open} origin={cat.origin} onClose={cat.close} title={t("Kategori")} glass>
+        <CategoryPanel breakdown={breakdown} periodQs={periodQs} pending={pending} />
+      </Dialog>
       <Heatmap totals={heat} kind={f.jenis === "income" ? "income" : "expense"} period={period} today={today} />
       <FilterBar f={f} set={set} categories={categories} wallets={wallets} date={<PeriodBar period={period} today={today} />}
         dateCompact={<PeriodBar compact period={period} today={today} />}
@@ -191,67 +194,23 @@ export function AnalyticsView({
       {pending ? (
         <Bone className="h-[104px] rounded-[14px]" />
       ) : (
-        <section className="grid overflow-hidden rounded-[14px] bg-card sm:grid-cols-3">
+        <section className="grid grid-cols-2 overflow-hidden rounded-[14px] bg-card">
           {[
-            { label: t("Pemasukan"), value: now.income, delta: <Delta value={pctChange(now.income, before.income)} /> },
             { label: t("Pengeluaran"), value: now.expense, delta: <Delta value={pctChange(now.expense, before.expense)} invert /> },
-            { label: now.net >= 0 ? t("Surplus") : t("Defisit"), value: now.net, delta: null, signed: true },
+            { label: t("Pemasukan"), value: now.income, delta: <Delta value={pctChange(now.income, before.income)} /> },
           ].map((c) => (
-            <div key={c.label} className="border-b border-outline p-4 last:border-0 sm:border-r sm:border-b-0 sm:last:border-r-0">
+            <div key={c.label} className="border-r border-outline p-4 last:border-0">
               <Label>{c.label}</Label>
-              <Money value={c.value} sign={c.signed ? "auto" : "none"} className="block text-[24px] font-bold tracking-[-0.02em]" />
-              {c.delta && (
-                <p className="text-[13px] text-on-surface-variant">
-                  {c.delta} {t("vs periode sebelumnya")}
-                </p>
-              )}
+              <Money value={c.value} sign="none" className="block text-[22px] font-bold tracking-[-0.02em] sm:text-[24px]" />
+              <p className="text-[13px] text-on-surface-variant">
+                {c.delta} {t("vs periode sebelumnya")}
+              </p>
             </div>
           ))}
         </section>
       )}
 
-      <div className="grid items-start gap-8 lg:grid-cols-[1fr_340px]">
-        {/* Kategori first in the DOM on mobile reads top→bottom; on desktop it sits right */}
-        <section className="min-w-0 lg:order-2 lg:sticky lg:top-20">
-          <h2 className={`mb-2 px-1 ${h2}`}>{t("Kategori")}</h2>
-          <Card>
-            {pending ? (
-              <div className="space-y-3">
-                <Bone className="mx-auto size-40 rounded-full" />
-                <Bone className="h-4" />
-                <Bone className="h-4 w-4/5" />
-              </div>
-            ) : breakdown.length === 0 ? (
-              <EmptyState icon="donut_large" title={t("Belum ada pengeluaran")} />
-            ) : (
-              <>
-                <CategoryDonut data={breakdown} links={breakdown.map((c) => `/analitik/kategori/${c.categoryId}?${periodQs}`)} />
-                <ol>
-                  {breakdown.map((c, i) => (
-                    <li key={c.categoryId} className="border-b border-outline last:border-0">
-                      <Link
-                        href={`/analitik/kategori/${c.categoryId}?${periodQs}`}
-                        className="-mx-2 flex items-center gap-3 rounded-[10px] px-2 py-2 hover:bg-surface-dim"
-                      >
-                        <span className="size-2.5 shrink-0 rounded-full" style={{ background: CATEGORY_COLORS[i % CATEGORY_COLORS.length] }} />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-[15px]">{c.name}</p>
-                          <p className="text-[13px] text-on-surface-variant tabular-nums">
-                            {Math.round(c.share * 100)}% · <Money value={c.amount} />
-                          </p>
-                        </div>
-                        <Delta value={c.deltaVsPrev} invert />
-                        <Icon name="chevron_right" className="text-[20px] text-on-surface-variant/60" />
-                      </Link>
-                    </li>
-                  ))}
-                </ol>
-              </>
-            )}
-          </Card>
-        </section>
-
-        <section ref={listTop} className="min-w-0 scroll-mt-20 lg:order-1">
+        <section ref={listTop} className="min-w-0 scroll-mt-20">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 px-1 sm:mb-2">
             <h2 className={h2}>
               {t("Riwayat")} <span className="text-[15px] font-medium text-on-surface-variant tabular-nums">{cur.length}</span>
@@ -298,7 +257,6 @@ export function AnalyticsView({
             </div>
           )}
         </section>
-      </div>
     </div>
   );
 }

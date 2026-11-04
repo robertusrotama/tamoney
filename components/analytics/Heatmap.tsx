@@ -9,7 +9,7 @@ import { usePeriodGo } from "./Period";
 
 // Share of the primary colour per level; level 0 (no activity) is a faint neutral square.
 const SHADE = [0, 26, 46, 70, 100];
-const CELL = "size-6 rounded-[7px]";
+const CELL = "size-[18px] rounded-[5px]";
 
 /**
  * Calendar heatmap, one block per month (Monday-first weeks, weekday names on the right), newest on the right.
@@ -46,7 +46,7 @@ export function Heatmap({ totals, kind, period, today }: { totals: DailyTotals; 
           ref={scroller}
           className="relative min-w-0 flex-1 overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,black_calc(100%-12px),transparent)]"
         >
-          <div className="flex w-max gap-5 pr-2">
+          <div className="flex w-max gap-4 pr-2">
             {months.map((m) => {
               const current = period.kind === "bulan" && period.start.startsWith(m.month);
               return (
@@ -55,13 +55,13 @@ export function Heatmap({ totals, kind, period, today }: { totals: DailyTotals; 
                     type="button"
                     onClick={() => go({ p: "bulan", d: `${m.month}-01` })}
                     aria-label={t("Lihat bulan {x}", { x: monthName(m.month) })}
-                    className={`mb-1.5 h-6 text-[14px] font-semibold tracking-[0.02em] uppercase ${current ? "text-on-surface" : "text-on-surface-variant/70"}`}
+                    className={`mb-1.5 h-5 text-[12px] font-semibold tracking-[0.02em] uppercase ${current ? "text-on-surface" : "text-on-surface-variant/70"}`}
                   >
                     {monthName(m.month)}
                   </button>
-                  <div className="flex gap-1">
+                  <div className="flex gap-[3px]">
                     {m.weeks.map((week, wi) => (
-                      <div key={wi} className="flex flex-col gap-1">
+                      <div key={wi} className="flex flex-col gap-[3px]">
                         {week.map((d, di) => {
                           if (!d) return <span key={di} className={CELL} aria-hidden />;
                           if (d > today) return <span key={d} className={`${CELL} ring-1 ring-on-surface/12 ring-inset`} aria-hidden />;
@@ -97,9 +97,9 @@ export function Heatmap({ totals, kind, period, today }: { totals: DailyTotals; 
             })}
           </div>
         </div>
-        <div className="flex shrink-0 flex-col gap-1 pt-[30px]" aria-hidden>
+        <div className="flex shrink-0 flex-col gap-[3px] pt-[26px]" aria-hidden>
           {weekdays.map((w) => (
-            <span key={w} className="flex h-6 items-center text-[14px] text-on-surface-variant">
+            <span key={w} className="flex h-[18px] items-center text-[12px] text-on-surface-variant">
               {w}
             </span>
           ))}
