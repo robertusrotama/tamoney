@@ -82,7 +82,7 @@ export function Heatmap({ totals, kind, period, today }: { totals: DailyTotals; 
                               style={{
                                 backgroundColor: level
                                   ? `color-mix(in srgb, var(--c-primary) ${SHADE[level]}%, transparent)`
-                                  : "color-mix(in srgb, var(--c-label) 7%, transparent)",
+                                  : "color-mix(in srgb, var(--c-label) 16%, transparent)",
                               }}
                             >
                               {d === today && <span className="size-1.5 rounded-full bg-on-surface" />}
