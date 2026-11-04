@@ -275,10 +275,13 @@ body {
   background-size: 18px 18px;
 }
 
-/* Always reserve the scrollbar's width: a short skeleton and the long page then share the same right edge,
-   so the top bar doesn't jump while a page loads. (No effect with overlay scrollbars, e.g. iOS/macOS default.) */
-html {
-  scrollbar-gutter: stable;
+/* Scrollbars are hidden everywhere (scrolling still works): they took width from the layout and made it
+   shift between short and long pages. With no bar there is no width to reserve either. */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
 }
 
 /* iPadOS-style pointer (components/shell/PointerCursor.tsx) replaces the native one on mouse devices. */
