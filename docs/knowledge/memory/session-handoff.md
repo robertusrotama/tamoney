@@ -41,6 +41,12 @@ Auth, Ringkasan, Budget (gajian, pos %), Rencana (Goals, Tagihan), Dompet (glass
 - Commit terakhir `640fb50` (Rekap motion + 3D) — **sudah di-deploy**. Branch `feat/fase-1-2`; commit sejak `98c9352` **belum di-push** ke GitHub.
 - Hydration fixes: `app/(app)/template.tsx` tidak menganimasi saat hydration (pakai `useSyncExternalStore`), koordinat spinner dibulatkan.
 
+## Auto-catat email bank (4 Nov 2026, belum di-push/deploy)
+- Dibangun di branch `feat/fase-1-2` (spec + rencana di `docs/superpowers/`, catatan [[bank-email-autocatat]]). Migrasi `bank_inbox` dan `bank_inbox_fixes` **sudah diterapkan** ke DB bersama; kode belum di-deploy.
+- Baru parser **BRImo QRIS Bayar** (`lib/bank-email/bri.ts`). Belum ada: BCA, Mandiri/BNI, e-wallet, format BRI lain — butuh contoh email asli (fixture disensor di `lib/bank-email/fixtures/`).
+- Belum dicoba end-to-end dengan token asli di browser/iPhone. Minor ditunda: POST email sama bersamaan → 500; tanggal tak valid → 500; `bank_inbox_save` tak cek kind kategori; dompet terarsip bisa terpilih di inbox UI.
+- `lib/i18n.test.ts` gagal ('Buat goal atau tagihan') karena edit user yang belum di-commit, bukan dari fitur ini.
+
 ## Belum selesai / catatan
 - Cek di production: slide "Dibanding bulan lalu" Rekap belum pernah terlihat (akun uji tanpa data bulan lalu); tampilan loading deteksi struk.
 - Kalung merah kucing 3D masih tertutup dagu dari sudut kamera.
