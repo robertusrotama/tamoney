@@ -49,7 +49,7 @@ Auth, Ringkasan, Budget (gajian, pos %), Rencana (Goals, Tagihan), Dompet (glass
 
 ## Redesain nav (4 Nov 2026, belum di-push/deploy)
 - Tiga menu + `+` terpisah, Budget jadi tab Rencana, Ringkasan+Analitik digabung di `/` — lihat [[nav-tiga-menu]]. Tampilan akhir (bar bawah, posisi `+`, heatmap kecil) belum diperiksa di layar.
-- Direncanakan: pakai paket `quick-liquid` (sudah terpasang user) untuk efek liquid glass di semua permukaan `.glass`; refraksi penuh hanya di Chromium, Safari/iPhone tetap frost.
+- Liquid glass quick-liquid **Tahap 1 terpasang** (pil/kluster header, tab bar HP, segmen, kartu auth; Chromium saja, Safari tetap `.glass`) — lihat [[liquid-glass-quick-liquid]]. Tahap 2 (dialog, popover, kantong dompet, sidebar) menunggu user memeriksa Tahap 1 di Chrome. Jika dev server user di :3000 menyajikan CSS/JS basi, restart (cache `.next/dev` ikut terhapus saat sesi ini).
 
 ## Belum selesai / catatan
 - Cek di production: slide "Dibanding bulan lalu" Rekap belum pernah terlihat (akun uji tanpa data bulan lalu); tampilan loading deteksi struk.
