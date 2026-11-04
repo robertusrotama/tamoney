@@ -1,13 +1,20 @@
 "use client";
 
 import { AnimatePresence, motion, useDragControls, useReducedMotion, type PanInfo } from "motion/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { SPRING, SPRING_MOMENTUM } from "./MotionProvider";
 import { IconButton } from "./Button";
 import { useT } from "@/components/I18n";
 import { Icon } from "./Icon";
 
 const MOBILE = "(max-width: 767px)";
+
+/**
+ * The strip at the very bottom of a full-screen phone dialog, outside the scrolling area. Something that should stay
+ * pinned there (Catat's keypad) renders into it with a portal. undefined = no such strip (render in place);
+ * null = the strip exists but is not mounted yet.
+ */
+export const DialogFooter = createContext<HTMLElement | null | undefined>(undefined);
 
 // Apple's momentum projection (Designing Fluid Interfaces): where a flick would come to rest.
 const project = (velocity: number, rate = 0.998) => ((velocity / 1000) * rate) / (1 - rate);
@@ -45,6 +52,7 @@ export function Dialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [mobile, setMobile] = useState(false);
+  const [footer, setFooter] = useState<HTMLDivElement | null>(null);
   const reduce = useReducedMotion();
   const drag = useDragControls();
   const t = useT();
@@ -100,7 +108,10 @@ export function Dialog({
                   </IconButton>
                   <h2 className="large-title mt-3 px-2">{title}</h2>
                 </div>
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">{children}</div>
+                <DialogFooter.Provider value={footer}>
+                  <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">{children}</div>
+                  <div ref={setFooter} className="shrink-0" />
+                </DialogFooter.Provider>
               </motion.div>
             ) : mobile ? (
               <motion.div

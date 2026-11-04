@@ -1,8 +1,10 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import { createPortal } from "react-dom";
 import {
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -13,6 +15,7 @@ import { press, type PadKey } from "@/lib/keypad";
 import { compactRupiah, sumExpr } from "@/lib/money";
 import { useLang, useT } from "@/components/I18n";
 import { withDots } from "@/components/ui/AmountInput";
+import { DialogFooter } from "@/components/ui/Dialog";
 import { Icon } from "@/components/ui/Icon";
 import { useMedia } from "@/components/ui/useMedia";
 
@@ -261,16 +264,18 @@ export function Keypad({
 }) {
   const t = useT();
   useTypedKeys(true, onKey, onClose);
+  // In a full-screen phone dialog the keypad is pinned to the bottom of the screen, under the amount.
+  const footer = useContext(DialogFooter);
   const key = "flex h-16 items-center justify-center rounded-full text-[28px] text-on-surface tabular-nums";
   const fn = `${key} bg-on-surface/10 active:bg-on-surface/20`;
   const num = `${key} bg-surface-dim font-light active:bg-on-surface/15`;
 
-  return (
+  const pad = (
     <motion.div
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 16 }}
-      className="pt-6"
+      className={footer ? "border-t border-outline bg-card px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]" : "pt-6"}
     >
       <div className="mx-auto grid max-w-[380px] grid-cols-4 gap-3">
         {KEYS.map(({ k, label, kind }) => (
@@ -303,4 +308,6 @@ export function Keypad({
       </div>
     </motion.div>
   );
+  if (footer === null) return null; // the dialog's bottom strip mounts a moment after the form
+  return footer ? createPortal(pad, footer) : pad;
 }
