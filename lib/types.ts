@@ -1,5 +1,5 @@
 export type TxKind = "income" | "expense" | "transfer";
-export type WalletType = "cash" | "bank" | "ewallet" | "credit" | "investment" | "other";
+export type WalletType = "cash" | "bank" | "ewallet" | "credit" | "paylater" | "investment" | "other";
 
 export type Wallet = {
   id: string;
@@ -12,6 +12,8 @@ export type Wallet = {
   pattern: string | null;
   /** Last 4 digits when card details are stored (bank/credit); the rest is encrypted server-side. */
   card_last4: string | null;
+  /** Credit limit of a credit card / Pay Later wallet; null = not filled in (and for every other type). */
+  credit_limit: number | null;
 };
 
 export type Category = {
@@ -75,9 +77,10 @@ export type Goal = {
 
 export const WALLET_TYPE_LABEL: Record<WalletType, string> = {
   cash: "Tunai",
-  bank: "Bank",
+  bank: "Debit",
   ewallet: "E-Wallet",
   credit: "Kartu Kredit",
+  paylater: "Pay Later",
   investment: "Investasi",
   other: "Lainnya",
 };

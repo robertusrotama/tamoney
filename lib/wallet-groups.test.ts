@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { GROUP_TYPES, isLoan, loanUsage, shownBalance, storedBalance, totalBalance, walletGroup, walletTab } from "./wallet-groups";
+
+describe("walletGroup", () => {
+  it("puts debit, cash and e-wallet in Saving", () => {
+    expect(["bank", "cash", "ewallet"].map((t) => walletGroup(t as never))).toEqual(["saving", "saving", "saving"]);
+  });
+  it("puts credit cards and Pay Later in Loan", () => {
+    expect(walletGroup("credit")).toBe("loan");
+    expect(walletGroup("paylater")).toBe("loan");
+  });
+  it("puts investments and the rest in Other", () => {
+    expect(walletGroup("investment")).toBe("other");
+    expect(walletGroup("other")).toBe("other");
+  });
+  it("knows which types are loans", () => {
+    expect([isLoan("credit"), isLoan("paylater"), isLoan("bank")]).toEqual([true, true, false]);
+  });
+});
+
+describe("GROUP_TYPES", () => {
+  it("orders the types inside each group", () => {
+    expect(GROUP_TYPES.saving).toEqual(["bank", "ewallet", "cash"]);
+    expect(GROUP_TYPES.loan).toEqual(["credit", "paylater"]);
+    expect(GROUP_TYPES.other).toEqual(["investment", "other"]);
+  });
+  it("lists every wallet type exactly once", () => {
+    expect(Object.values(GROUP_TYPES).flat().sort()).toEqual(["bank", "cash", "credit", "ewallet", "investment", "other", "paylater"]);
+  });
+});
+
+describe("walletTab", () => {
+  it("accepts the three tabs", () => {
+    expect([walletTab("saving"), walletTab("loan"), walletTab("other")]).toEqual(["saving", "loan", "other"]);
+  });
+  it("falls back to Saving", () => {
+    expect([walletTab(undefined), walletTab(null), walletTab(""), walletTab("x")]).toEqual(["saving", "saving", "saving", "saving"]);
+  });
+});
+
+describe("totalBalance", () => {
+  it("leaves loan wallets out but keeps investments", () => {
+    const wallets = [
+      { type: "bank" as const, balance: 1000 },
+      { type: "investment" as const, balance: 500 },
+      { type: "credit" as const, balance: -300 },
+      { type: "paylater" as const, balance: -200 },
+    ];
+    expect(totalBalance(wallets)).toBe(1500);
+  });
+  it("is 0 for no wallets", () => expect(totalBalance([])).toBe(0));
+});
+
+describe("loanUsage", () => {
+  it("reads used and available from the balance and the limit", () => {
+    expect(loanUsage(-300, 1000)).toEqual({ used: 300, available: 700 });
+    expect(loanUsage(0, 1000)).toEqual({ used: 0, available: 1000 });
+  });
+  it("never goes negative: over the limit leaves 0 available", () => {
+    expect(loanUsage(-1500, 1000)).toEqual({ used: 1500, available: 0 });
+  });
+  it("treats an overpaid card (positive balance) as nothing used", () => {
+    expect(loanUsage(200, 1000)).toEqual({ used: 0, available: 1000 });
+  });
+  it("has no available figure without a limit", () => {
+    expect(loanUsage(-300, null)).toEqual({ used: 300, available: null });
+  });
+});
+
+describe("storedBalance / shownBalance", () => {
+  it("stores a loan's used amount as a negative balance", () => {
+    expect(storedBalance("credit", 300)).toBe(-300);
+    expect(storedBalance("paylater", 300)).toBe(-300);
+    expect(storedBalance("bank", 300)).toBe(300);
+  });
+  it("never stores -0", () => {
+    expect(Object.is(storedBalance("credit", 0), 0)).toBe(true);
+  });
+  it("shows a loan's balance as the amount used", () => {
+    expect(shownBalance("credit", -300)).toBe(300);
+    expect(shownBalance("paylater", 200)).toBe(0);
+    expect(shownBalance("bank", -50)).toBe(-50);
+  });
+});

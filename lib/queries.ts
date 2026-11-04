@@ -18,7 +18,8 @@ export const getWallets = cache(async (sb: Supabase, includeArchived = false): P
   if (!includeArchived) q = q.is("archived_at", null);
   const [wallets, balances] = await Promise.all([q, sb.from("wallet_balances").select("wallet_id,balance")]);
   const byId = new Map(must(balances).map((b) => [b.wallet_id as string, Number(b.balance)]));
-  return must(wallets).map((w) => ({ ...w, initial_balance: Number(w.initial_balance), balance: byId.get(w.id) ?? 0 }));
+  // credit_limit is read from the database in a later step (the column arrives with its migration)
+  return must(wallets).map((w) => ({ ...w, initial_balance: Number(w.initial_balance), balance: byId.get(w.id) ?? 0, credit_limit: null }));
 });
 
 export async function getActiveWalletIds(sb: Supabase): Promise<string[]> {

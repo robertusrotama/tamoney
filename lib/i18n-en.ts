@@ -1,5 +1,7 @@
 // English for every translated key in the app (checked by lib/i18n.test.ts). Keep {placeholders} identical.
 export const EN: Record<string, string> = {
+  "Debit": "Debit",
+  "Pay Later": "Pay Later",
   "Buat goal atau tagihan": "Create a goal or bill",
   "Pengeluaran per hari": "Spending per day",
   "Pemasukan per hari": "Income per day",

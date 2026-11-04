@@ -100,6 +100,7 @@ const ICONS: Record<string, FeatherIcon> = {
   auto_awesome: Star,
   bar_chart: BarChart2,
   bolt: Zap,
+  schedule: Clock,
   calendar_month: Calendar,
   calendar_today: Calendar,
   date_range: Calendar,
