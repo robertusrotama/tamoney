@@ -32,7 +32,7 @@ describe("addTarget", () => {
   it("presses Catat gaji on the Budget tab, which is also the default", () => {
     expect(addTarget("/rencana", "budget")).toBe("salary");
     expect(addTarget("/rencana", null)).toBe("salary");
-    expect(addTarget("/budget/x", null)).toBe("salary");
+    expect(addTarget("/rencana", "")).toBe("salary");
   });
 
   it("presses the goal/bill button on the other Rencana tabs", () => {
@@ -40,7 +40,8 @@ describe("addTarget", () => {
     expect(addTarget("/rencana", "tagihan")).toBe("plan");
   });
 
-  it("opens Catat everywhere else", () => {
+  it("opens Catat everywhere else, including the budget pos pages (they have no add button)", () => {
+    expect(addTarget("/budget/pos-1", null)).toBe("catat");
     expect(addTarget("/", null)).toBe("catat");
     expect(addTarget("/dompet", "goals")).toBe("catat");
   });

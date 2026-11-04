@@ -37,6 +37,11 @@ describe("buildNotifications", () => {
   it("links to where things live now: Budget is a tab of Rencana", () => {
     expect([n[1].href, n[2].href]).toEqual(["/rencana?tab=budget", "/rencana?tab=budget"]);
   });
+  it("sends goal notices to the Goals tab, not the default Budget tab", () => {
+    const g = buildNotifications({ ...empty, goals: [goal({ status: "tercapai", achieved_at: "2026-10-20" })] }, "2026-10-26");
+    expect(g.find((x) => x.kind === "goal-done")?.href).toBe("/rencana?tab=goals");
+    expect(n.find((x) => x.kind === "goal-behind")?.href).toBe("/rencana?tab=goals");
+  });
   it("is empty when nothing needs attention", () => expect(buildNotifications(empty, "2026-10-10")).toEqual([]));
   it("asks for a deposit when on track but not yet deposited", () => {
     const d = buildNotifications({ ...empty, goals: [goal({ status: "sesuai", depositedThisPeriod: 400_000 })] }, "2026-10-10");

@@ -70,12 +70,12 @@ export function buildNotifications(s: PlanningState, today: string, walletNames:
     const short = Math.max(0, g.need - g.depositedThisPeriod);
     if (g.status === "tercapai") {
       if (g.achieved_at && wibDate(g.achieved_at) >= addDays(today, -7))
-        push({ id: `goal-done-${g.id}`, kind: "goal-done", title: t("{name} tercapai", { name: g.name }), body: t("Terkumpul {x}", { x: formatRupiah(g.saved) }), href: "/rencana", goalId: g.id });
+        push({ id: `goal-done-${g.id}`, kind: "goal-done", title: t("{name} tercapai", { name: g.name }), body: t("Terkumpul {x}", { x: formatRupiah(g.saved) }), href: "/rencana?tab=goals", goalId: g.id });
     } else if (g.status === "tertinggal") {
       const body = g.due_date && g.due_date < today ? t("Due date sudah lewat") : t("Setor {x} lagi bulan ini", { x: formatRupiah(short) });
-      push({ id: `goal-behind-${g.id}`, kind: "goal-behind", title: t("{name} tertinggal", { name: g.name }), body, href: "/rencana", goalId: g.id });
+      push({ id: `goal-behind-${g.id}`, kind: "goal-behind", title: t("{name} tertinggal", { name: g.name }), body, href: "/rencana?tab=goals", goalId: g.id });
     } else if (short > 0) {
-      push({ id: `goal-deposit-${g.id}`, kind: "goal-deposit", title: t("Setor {name}", { name: g.name }), body: t("{x} lagi bulan ini", { x: formatRupiah(short) }), href: "/rencana", goalId: g.id });
+      push({ id: `goal-deposit-${g.id}`, kind: "goal-deposit", title: t("Setor {name}", { name: g.name }), body: t("{x} lagi bulan ini", { x: formatRupiah(short) }), href: "/rencana?tab=goals", goalId: g.id });
     }
   }
 

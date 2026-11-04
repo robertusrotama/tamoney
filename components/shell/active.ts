@@ -18,6 +18,6 @@ export function isActive(path: string, href: string): boolean {
 
 /** What the + button does: open Catat, or press the page's own add button (Catat gaji on Budget, goal/bill otherwise). */
 export function addTarget(path: string, tab: string | null): "catat" | "salary" | "plan" {
-  if (!underPlan(path)) return "catat";
+  if (!path.startsWith("/rencana")) return "catat"; // the budget pos pages have no add button to press
   return planTab(tab) === "budget" ? "salary" : "plan";
 }
