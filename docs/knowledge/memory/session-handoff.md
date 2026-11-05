@@ -21,7 +21,7 @@ Ringkasan sesi panjang pembangunan TaMoney (Fase 1+2 → budget, tagihan, goals,
 ## Preferensi desain
 - Apple / iOS look, Liquid Glass (semua `.glass` frosted, blur 28px; Dialog frosted default), Bahasa Indonesia + English, rupiah utuh, zona WIB.
 - **Animasi pakai `motion/react`**, spring tanpa bounce berlebih; transisi harus mulus (jangan animasi tinggi ganda — Dialog tidak pakai `layout`, isi pakai `AutoHeight`).
-- Semua kontrol custom (Picker, DateField, Popover, Check, PillTabs, Segmented, Dialog, useConfirm, AmountInput, InfoTip). Ikon: **Feather** (`react-feather`) lewat `components/ui/Icon.tsx` (peta nama Material → Feather, termasuk ikon dari DB).
+- Semua kontrol custom (Picker, DateField, Popover, Check, PillTabs, Segmented, Dialog, useConfirm, AmountInput, InfoTip). Ikon: **Lucide** (`lucide-react`) lewat `components/ui/Icon.tsx` (peta nama Material → Lucide, termasuk ikon dari DB).
 - Logo: **kucing emas (lucky cat)** — PNG di `public/icons/` (32, apple-180, 192, 512, maskable-512, logo.png).
 - Tombol Catat: + berubah jadi × abu-abu, pil **Pakai foto** / **Isi manual** pop di bawah (web) / di atas (HP).
 - Loading awal: `LoadingLines` (spinner + baris lucu, tinggi daftar dikunci 3 baris); Warmup menahan loading sampai semua menu ter-prefetch (min 2,5 s, maks 15 s; tidak di `/rekap`), `staleTimes.dynamic` 30 menit.
