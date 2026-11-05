@@ -197,8 +197,8 @@ export function PeriodBar({ period, today, compact = false }: { period: Period; 
     );
 
   return (
-    <div className="inline-flex h-12 max-w-full items-center rounded-full bg-card p-1">
-      <IconButton onClick={() => go(periodParams(period, -1))} aria-label={t("Periode sebelumnya")} tone="primary">
+    <div className="inline-flex h-10 max-w-full items-center rounded-full bg-card p-1">
+      <IconButton onClick={() => go(periodParams(period, -1))} aria-label={t("Periode sebelumnya")} tone="primary" className="size-8!">
         <Icon name="chevron_left" />
       </IconButton>
       <Popover
@@ -214,7 +214,7 @@ export function PeriodBar({ period, today, compact = false }: { period: Period; 
       >
         {panel}
       </Popover>
-      <IconButton onClick={() => go(periodParams(period, 1))} disabled={!period.canNext} aria-label={t("Periode berikutnya")} tone="primary">
+      <IconButton onClick={() => go(periodParams(period, 1))} disabled={!period.canNext} aria-label={t("Periode berikutnya")} tone="primary" className="size-8!">
         <Icon name="chevron_right" />
       </IconButton>
     </div>

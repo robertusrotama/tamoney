@@ -88,7 +88,7 @@ export function Popover({
         className={
           variant === "field"
             ? `${fieldClass} flex items-center justify-between gap-2 text-left`
-            : `flex h-12 items-center gap-1.5 rounded-full px-4 text-[14px] font-medium focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
+            : `flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-medium focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
                 active ? "bg-primary-container text-on-primary-container" : "bg-card text-on-surface hover:bg-surface-dim"
               }`
         }

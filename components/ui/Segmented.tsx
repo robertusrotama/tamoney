@@ -18,7 +18,7 @@ export function Segmented<T extends string>({
   const id = useId();
   const r = pill ? "rounded-full" : "rounded-[7px]";
   return (
-    <div role="radiogroup" className={pill ? "flex h-12 rounded-full bg-on-surface/5 p-1" : "flex rounded-[9px] bg-surface-dim p-0.5"}>
+    <div role="radiogroup" className={pill ? "flex h-10 rounded-full bg-on-surface/5 p-1" : "flex rounded-[9px] bg-surface-dim p-0.5"}>
       {options.map((o) => {
         const active = o.value === value;
         return (

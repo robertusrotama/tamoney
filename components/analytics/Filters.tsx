@@ -127,7 +127,7 @@ export function SearchField({ value, onChange, placeholder }: { value: string; o
   const t = useT();
   const { focused, focusProps } = useFocusWithin();
   return (
-    <div {...focusProps} className={`${fieldClass} flex items-center gap-2 bg-card pr-1.5`}>
+    <div {...focusProps} className={`${fieldClass} h-10! flex items-center gap-2 bg-card pr-1.5`}>
       <Ring on={focused} />
       <Icon name="search" className="text-[20px] text-on-surface-variant" />
       <input
