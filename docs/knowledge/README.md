@@ -45,6 +45,8 @@ Satu catatan per keputusan atau fakta proyek. Keputusan baru → catatan baru di
 - [[budget-payday-pos]]
 - [[goals-via-transfers]]
 - [[notifications-derived]]
+- [[tagih-nominal-opsional]] — nominal "Tagih ke teman" boleh kosong (owed_amount = 0)
+- [[username-login]] — username opsional di Pengaturan, bisa dipakai untuk masuk (RPC `login_email`)
 
 ## Riwayat desain
 - Spec: `docs/superpowers/specs/2026-10-29-tamoney-fase1-2-design.md`

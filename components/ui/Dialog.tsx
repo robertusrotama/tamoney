@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useDragControls, useReducedMotion, type PanInfo } from "motion/react";
 import { createContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { GlassLens } from "./GlassLens";
 import { SPRING, SPRING_MOMENTUM } from "./MotionProvider";
 import { IconButton } from "./Button";
 import { useT } from "@/components/I18n";
@@ -117,7 +118,7 @@ export function Dialog({
               <motion.div
                 data-sheet
                 role="document"
-                className={`relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[14px] text-left shadow-2xl ${glass ? "glass glass-thick" : "bg-card"}`}
+                className={`relative z-0 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[14px] text-left shadow-2xl ${glass ? "glass glass-thick" : "bg-card"}`}
                 initial={{ y: "100%" }}
                 animate={{ y: 0 }}
                 exit={{ y: "100%", transition: SPRING_MOMENTUM }}
@@ -131,6 +132,7 @@ export function Dialog({
                 dragElastic={{ top: 0.05, bottom: 1 }} // 1:1 down, rubber-band up
                 onDragEnd={onDragEnd}
               >
+                {glass && <GlassLens surface="panel" radius={14} bleed={14} />}
                 <div className="shrink-0 touch-none" onPointerDown={(e) => drag.start(e)}>
                   <div className="flex justify-center pt-2 pb-1">
                     <span className="h-1.5 w-9 rounded-full bg-on-surface-variant/40" />
@@ -142,13 +144,17 @@ export function Dialog({
             ) : (
               <motion.div
                 role="document"
-                className={`relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-[24px] text-left shadow-[0_25px_60px_-12px_rgb(0_0_0/0.35)] ${glass ? "glass glass-thick" : "bg-card"}`}
+                className={`relative z-0 flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-[24px] text-left shadow-[0_25px_60px_-12px_rgb(0_0_0/0.35)] ${glass ? "glass glass-thick" : "bg-card"}`}
                 initial={fromTrigger()}
                 animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
                 exit={fromTrigger()}
               >
-                <Header title={title} onClose={onClose} />
-                <div className="px-6 pb-6">{children}</div>
+                {glass && <GlassLens surface="panel" radius={24} />}
+                {/* the scrolling lives in here, so the lens layer behind it stays put */}
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                  <Header title={title} onClose={onClose} />
+                  <div className="px-6 pb-6">{children}</div>
+                </div>
               </motion.div>
             )}
           </div>

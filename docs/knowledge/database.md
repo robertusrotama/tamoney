@@ -12,7 +12,7 @@ Migrasi: `supabase/migrations/`. Semua tabel punya `user_id` dan **RLS** `user_i
 
 | Tabel | Kolom penting |
 |---|---|
-| `profiles` | `id` (= auth.users.id), `display_name`, `currency` default `IDR`, `payday_day` (1–28, default 25), `avatar` (emoji) + `avatar_color` |
+| `profiles` | `id` (= auth.users.id), `display_name`, `currency` default `IDR`, `payday_day` (1–28, default 25), `avatar` (emoji) + `avatar_color`, `username` (opsional, unik, huruf kecil; login via RPC `login_email`, lihat [[username-login]]) |
 | `wallets` | `name` (≤ 50), `type` `cash\|bank\|ewallet\|credit\|paylater\|investment\|other`, `initial_balance bigint`, `credit_limit bigint` (opsional, ≥ 0; hanya untuk `credit`/`paylater`; terpakai = −saldo, tersedia = limit − terpakai; lihat [[dompet-saving-loan-other]]), `archived_at`, `color`/`pattern` (tampilan kartu, opsional, dibatasi check constraint) |
 | `categories` | `kind` `income\|expense`, `name`, `icon` (Material Symbol); unik `(user_id, kind, name)` |
 | `transactions` | `kind` `income\|expense\|transfer`, `amount bigint` (> 0, ≤ 1e12), `wallet_id`, `to_wallet_id`, `category_id`, `note` (≤ 200), `occurred_at`, `goal_id` (hanya transfer), `bill_id` (hanya expense) |
