@@ -223,7 +223,6 @@ export function TxForm({
                         checked={owed}
                         onChange={(v) => {
                           setOwed(v);
-                          if (v && !owedAmount && total) setOwedAmount(withDots(String(total)));
                         }}
                         hint={initial?.owed_settled_at ? t("Sudah dibayar kembali") : t("Masuk notifikasi sampai ditandai sudah dibayar")}
                       >
@@ -231,7 +230,7 @@ export function TxForm({
                       </Check>
                       {owed && (
                         <div className="grid gap-3 sm:grid-cols-2">
-                          <Field label={t("Yang ditagih")}>
+                          <Field label={t("Yang ditagih (opsional)")}>
                             <AmountInput name="owed_amount" value={owedAmount} onChange={setOwedAmount} required={false} />
                           </Field>
                           <Field label={t("Ke siapa")}>

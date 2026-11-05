@@ -14,7 +14,7 @@ export default async function MasukPage({ searchParams }: PageProps<"/masuk">) {
         action={signIn}
         submitLabel="Masuk"
         fields={[
-          { name: "email", label: "Email", type: "email", autoComplete: "email", placeholder: "nama@email.com" },
+          { name: "identifier", label: "Email atau username", type: "text", autoComplete: "username", placeholder: "nama@email.com atau username" },
           {
             name: "password",
             label: "Password",

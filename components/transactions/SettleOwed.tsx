@@ -1,6 +1,7 @@
 "use client";
 
 import { useT } from "@/components/I18n";
+import { AmountInput } from "@/components/ui/AmountInput";
 import { Button } from "@/components/ui/Button";
 import { DateField } from "@/components/ui/DateField";
 import { Dialog, useDialog } from "@/components/ui/Dialog";
@@ -23,8 +24,14 @@ function SettleForm({ owed, wallets, onDone }: { owed: Owed; wallets: Wallet[]; 
     <form method="post" onSubmit={onSubmit} className="space-y-4">
       <input type="hidden" name="tx_id" value={owed.id} />
       <p className="rounded-[14px] bg-positive-container px-4 py-3 text-[15px] text-positive">
-        {owed.owed_note ? t("{who} membayar", { who: owed.owed_note }) : t("Teman membayar")} <Money value={owed.owed_amount} className="font-semibold" />
+        {owed.owed_note ? t("{who} membayar", { who: owed.owed_note }) : t("Teman membayar")}{" "}
+        {owed.owed_amount > 0 && <Money value={owed.owed_amount} className="font-semibold" />}
       </p>
+      {owed.owed_amount === 0 && (
+        <Field label={t("Yang dibayar")}>
+          <AmountInput name="amount" />
+        </Field>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("Masuk ke dompet")}>
           <Picker

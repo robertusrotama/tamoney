@@ -161,9 +161,9 @@ export function QuickAdd({ wallets, categories, budgetPeriod }: { wallets: Walle
             <div className="fixed right-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 md:hidden">
               <motion.button
                 type="button"
-                // The page renders exactly one add button (Buat goal / Tambah tagihan / Catat gaji); press it.
+                // The page renders exactly one add button (Buat goal / Tambah tagihan / Catat gaji / Tambah dompet); press it.
                 onClick={press}
-                aria-label={onBudget ? t("Catat gaji") : t("Buat goal atau tagihan")}
+                aria-label={onBudget ? t("Catat gaji") : target === "wallet" ? t("Tambah Dompet") : t("Buat goal atau tagihan")}
                 whileTap={{ scale: 0.9 }}
                 className="flex size-[60px] items-center justify-center rounded-full bg-primary text-[30px] text-white shadow-[0_8px_24px_-6px_rgb(0_0_0/0.35)]"
               >

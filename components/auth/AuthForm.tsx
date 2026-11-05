@@ -51,7 +51,7 @@ export function AuthForm({
                 {f.type === "password" ? (
                   <PasswordField name={f.name} autoComplete={f.autoComplete} placeholder={f.placeholder && t(f.placeholder)} required />
                 ) : (
-                  <Input name={f.name} type={f.type} autoComplete={f.autoComplete} placeholder={f.placeholder && t(f.placeholder)} required />
+                  <Input name={f.name} type={f.type} autoComplete={f.autoComplete} autoCapitalize="none" spellCheck={false} placeholder={f.placeholder && t(f.placeholder)} required />
                 )}
               </Field>
               {f.hint && <div className="px-1 text-right text-[13px]">{f.hint}</div>}

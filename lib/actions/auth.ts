@@ -20,7 +20,11 @@ const MIN_PASSWORD = 8;
 
 export async function signIn(_: ActionState, fd: FormData): Promise<ActionState> {
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email: str(fd, "email"), password: str(fd, "password") });
+  // "Email atau username": anything without "@" is a username, resolved to its e-mail (null = unknown, same error as a wrong password).
+  const id = str(fd, "identifier");
+  const email = id.includes("@") ? id : ((await supabase.rpc("login_email", { p_username: id })).data as string | null) ?? "";
+  if (!email) return { error: authErrorMessage("Invalid login credentials") };
+  const { error } = await supabase.auth.signInWithPassword({ email, password: str(fd, "password") });
   if (error) return { error: authErrorMessage(error.message) };
   redirect("/");
 }

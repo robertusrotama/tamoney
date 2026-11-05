@@ -31,6 +31,12 @@ export const getProfile = cache(async (sb: Supabase, email: string): Promise<Pro
   return { display_name: data?.display_name || email.split("@")[0], avatar: data?.avatar ?? null, avatar_color: data?.avatar_color ?? null };
 });
 
+/** Pengaturan → Username (null until chosen). */
+export const getUsername = cache(async (sb: Supabase): Promise<string | null> => {
+  const { data } = await sb.from("profiles").select("username").maybeSingle();
+  return data?.username ?? null;
+});
+
 /** Pengaturan → Dompet default (null until chosen, or if the column isn't there yet). */
 export const getDefaultWalletId = cache(async (sb: Supabase): Promise<string | null> => {
   const { data } = await sb.from("profiles").select("default_wallet_id").maybeSingle();

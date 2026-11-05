@@ -30,18 +30,18 @@ export const txSchema = z
     category_id: id,
     note,
     occurred_at: date,
-    // "Tagih ke teman": only when ticked (owed = "1") and for expenses.
+    // "Tagih ke teman": only when ticked (owed = "1") and for expenses. A blank amount saves 0 = "nominal belum diisi".
     owed: z.literal("1").optional(),
     owed_amount: z.union([z.literal(""), rupiah(1)]).optional(),
     owed_note: z.string().trim().max(100, { error: "Nama maksimal 100 karakter" }).optional(),
   })
   .transform(({ owed, owed_amount, owed_note, ...t }) => {
     const on = owed === "1" && t.kind === "expense";
-    return { ...t, owed_amount: on ? (typeof owed_amount === "number" ? owed_amount : t.amount) : null, owed_note: on ? owed_note || null : null };
+    return { ...t, owed_amount: on ? (typeof owed_amount === "number" ? owed_amount : 0) : null, owed_note: on ? owed_note || null : null };
   })
   .refine((t) => t.owed_amount === null || t.owed_amount <= t.amount, { error: "Yang ditagih melebihi total", path: ["owed_amount"] });
 
-export const settleSchema = z.object({ tx_id: id, wallet_id: id, occurred_at: date });
+export const settleSchema = z.object({ tx_id: id, wallet_id: id, occurred_at: date, amount: z.union([z.literal(""), rupiah(1)]).optional() });
 
 export const transferSchema = z
   .object({ amount: rupiah(1), wallet_id: id, to_wallet_id: id, note, occurred_at: date, goal_id: z.string().optional() })
@@ -119,6 +119,17 @@ export const profileSchema = z.object({
   display_name: name(50, "tampilan"),
   avatar: z.string().max(16).optional().transform((v) => v || null),
   avatar_color: z.union([z.literal(""), z.enum(AVATAR_COLORS)]).optional().transform((v) => v || null),
+});
+
+/** Stored lowercase (unique regardless of case); no "@" so login can tell it apart from an e-mail. */
+export const usernameSchema = z.object({
+  username: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(3, { error: "Username minimal 3 karakter" })
+    .max(20, { error: "Username maksimal 20 karakter" })
+    .regex(/^[a-z0-9_.]+$/, { error: "Username hanya boleh huruf, angka, titik, dan garis bawah" }),
 });
 
 export const passwordSchema = z

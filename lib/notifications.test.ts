@@ -50,6 +50,10 @@ describe("buildNotifications", () => {
 });
 
 describe("owed by friends", () => {
+  it("omits the amount when none was entered", () => {
+    const n = buildNotifications({ ...empty, owed: [{ id: "x", owed_amount: 0, owed_note: "Budi", note: null, category_name: null, occurred_at: "2026-10-24T05:00:00Z" }] }, "2026-10-26");
+    expect(n.find((x) => x.kind === "owed")?.title).toBe("Tagih Budi");
+  });
   const owedItem = { id: "lunch", owed_amount: 150_000, owed_note: "Budi, Sari", note: "Makan siang", category_name: "Makan & Minum", occurred_at: "2026-10-24T05:00:00Z" };
   it("lists what friends still owe, oldest first, right after budget overruns", () => {
     const n = buildNotifications({ ...empty, owed: [{ ...owedItem, id: "b", occurred_at: "2026-10-25T05:00:00Z" }, owedItem] }, "2026-10-26");

@@ -1,18 +1,19 @@
 "use client";
 
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 import { useT } from "@/components/I18n";
 import { Avatar, AVATARS, type Profile } from "@/components/ui/Avatar";
-import { Button } from "@/components/ui/Button";
+import { Button, IconButton } from "@/components/ui/Button";
 import { Field, FormError, Input, PasswordField } from "@/components/ui/Field";
+import { Icon } from "@/components/ui/Icon";
 import { Picker } from "@/components/ui/Picker";
 import { Segmented } from "@/components/ui/Segmented";
 import { useFormDone } from "@/components/ui/useFormDone";
 import { THEME_COOKIE, type Theme } from "@/components/shell/prefs";
 import { CARD_COLORS, WALLET_ICON, type CardColor } from "@/components/wallets/style";
-import { changePassword, saveDefaultWallet, saveProfile } from "@/lib/actions/account";
+import { changePassword, saveDefaultWallet, saveProfile, saveUsername } from "@/lib/actions/account";
 import { signOut } from "@/lib/actions/auth";
 import { LANG_COOKIE, type Lang } from "@/lib/i18n";
 import type { Wallet } from "@/lib/types";
@@ -100,6 +101,88 @@ export function ProfileForm({ profile }: { profile: Profile }) {
           {pending ? t("Menyimpan…") : t("Simpan profil")}
         </Button>
       </div>
+    </form>
+  );
+}
+
+/** Add or change the username used to sign in (besides the e-mail). Read-only until the pencil is tapped; lowercased as typed, as it is stored. */
+export function UsernameForm({ username }: { username: string | null }) {
+  const t = useT();
+  const [editing, setEditing] = useState(false);
+  const done = useCallback(() => setEditing(false), []);
+  const { state, pending, onSubmit } = useFormDone(saveUsername, done);
+  const [value, setValue] = useState(username ?? "");
+  const input = useRef<HTMLInputElement>(null);
+  const cancel = () => {
+    setValue(username ?? "");
+    setEditing(false);
+  };
+  const icon = (name: string) => (
+    <motion.span key={name} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", bounce: 0.3, duration: 0.3 }} className="flex">
+      <Icon name={name} className="text-[20px]" />
+    </motion.span>
+  );
+  return (
+    <form method="post" onSubmit={onSubmit} className={`${card} space-y-3`}>
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1">
+          <Field label="Username">
+            <Input
+              ref={input}
+              name="username"
+              value={value}
+              onChange={(e) => setValue(e.target.value.toLowerCase())}
+              onKeyDown={(e) => e.key === "Escape" && cancel()}
+              readOnly={!editing}
+              placeholder={t("Belum diatur")}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              minLength={3}
+              maxLength={20}
+              pattern="[a-z0-9_.]+"
+              required
+            />
+          </Field>
+        </div>
+        <div className="flex h-12 items-center gap-1">
+          {editing ? (
+            <>
+              <IconButton type="submit" tone="primary" aria-label={t("Simpan username")} disabled={pending || value === (username ?? "")}>
+                {icon("check")}
+              </IconButton>
+              <IconButton aria-label={t("Batal")} onClick={cancel} disabled={pending}>
+                {icon("close")}
+              </IconButton>
+            </>
+          ) : (
+            <IconButton
+              aria-label={t("Ubah username")}
+              onClick={() => {
+                setEditing(true);
+                input.current?.focus();
+              }}
+            >
+              {icon("edit")}
+            </IconButton>
+          )}
+        </div>
+      </div>
+      <AnimatePresence initial={false}>
+        {editing && (
+          <motion.p initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden px-1 text-[13px] text-on-surface-variant">
+            {t("Huruf, angka, titik, atau garis bawah. Bisa dipakai untuk masuk.")}
+          </motion.p>
+        )}
+      </AnimatePresence>
+      {editing && <FormError message={state.error} />}
+      <AnimatePresence>
+        {state.ok && !editing && (
+          <motion.p initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="px-1 text-[13px] text-positive">
+            {t("Tersimpan")}
+          </motion.p>
+        )}
+      </AnimatePresence>
     </form>
   );
 }

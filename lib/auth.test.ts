@@ -3,7 +3,7 @@ import { authErrorMessage, safeNext } from "./auth";
 
 describe("authErrorMessage", () => {
   it("translates common Supabase errors", () => {
-    expect(authErrorMessage("Invalid login credentials")).toBe("Email atau password salah");
+    expect(authErrorMessage("Invalid login credentials")).toBe("Email/username atau password salah");
     expect(authErrorMessage("User already registered")).toBe("Email sudah terdaftar");
     expect(authErrorMessage("Email not confirmed")).toBe("Email belum diverifikasi. Cek kotak masuk Anda");
   });

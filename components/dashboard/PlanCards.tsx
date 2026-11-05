@@ -5,7 +5,6 @@ import { Ring } from "@/components/goals/GoalList";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { dueLabel, dueStatus } from "@/lib/bills";
-import { nominalEnd, safePerDay } from "@/lib/budget";
 import { getT } from "@/lib/i18n-server";
 import type { PlanningState } from "@/lib/planning";
 import type { Wallet } from "@/lib/types";
@@ -35,7 +34,6 @@ export async function PlanCards({ s, wallets }: { s: PlanningState; wallets: Wal
   const cur = s.current;
   const spendable = cur ? cur.usage.pos.filter((p) => !p.group.is_savings).reduce((a, p) => a + p.limit, 0) : 0;
   const left = cur ? spendable - cur.usage.spent : 0;
-  const end = cur ? (cur.range.end ?? nominalEnd(cur.range.start, s.payday)) : "";
   const bills = s.bills.filter((b) => !b.archived_at).slice(0, 3);
   const goals = s.goals.filter((g) => !g.archived_at).slice(0, 2);
 
@@ -45,9 +43,6 @@ export async function PlanCards({ s, wallets }: { s: PlanningState; wallets: Wal
         {cur ? (
           <>
             <Money value={left} className={`text-[24px] leading-tight font-bold tracking-[-0.02em] ${left < 0 ? "text-negative" : ""}`} />
-            <p className="text-[13px] text-on-surface-variant">
-              {t("sisa · aman")} <Money value={safePerDay(cur.usage.pos, s.today, end)} />{t("/hari")}
-            </p>
             <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-dim">
               <div
                 className={`h-full rounded-full ${left < 0 ? "bg-negative" : cur.usage.spent / spendable >= 0.8 ? "bg-warning" : "bg-primary"}`}

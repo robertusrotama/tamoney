@@ -1,5 +1,5 @@
 const MESSAGES: Record<string, string> = {
-  "Invalid login credentials": "Email atau password salah",
+  "Invalid login credentials": "Email/username atau password salah",
   "User already registered": "Email sudah terdaftar",
   "Email not confirmed": "Email belum diverifikasi. Cek kotak masuk Anda",
 };

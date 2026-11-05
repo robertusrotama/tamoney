@@ -190,6 +190,7 @@ export function WalletDialog({
   label,
   variant = "primary",
   defaultType,
+  add,
 }: {
   wallet?: Wallet;
   children: ReactNode;
@@ -197,6 +198,8 @@ export function WalletDialog({
   /** squircle = the black "+" tile on a wallet pocket */
   variant?: "primary" | "tonal" | "icon" | "ghost" | "squircle";
   defaultType?: WalletType;
+  /** the page's one add button: the + in the phone tab bar presses it (data-add) */
+  add?: boolean;
 }) {
   const d = useDialog();
   const t = useT();
@@ -218,7 +221,7 @@ export function WalletDialog({
           {children}
         </motion.button>
       ) : (
-        <Button variant={variant} onClick={d.show}>
+        <Button variant={variant} onClick={d.show} data-add={add ? "wallet" : undefined}>
           {children}
         </Button>
       )}

@@ -6,13 +6,18 @@ import { Icon } from "@/components/ui/Icon";
 import { defaultTypeForTab, walletTab } from "@/lib/wallet-groups";
 import { WalletDialog } from "./WalletForm";
 
-/** "Tambah" in the Dompet header: the form opens on a type of the tab you are on (Loan tab → Kartu Kredit). */
+/**
+ * "Tambah" in the Dompet header (data-add): visible on the web, hidden on phones where the + in the tab bar presses it.
+ * The form opens on a type of the tab you are on (Loan tab → Kartu Kredit).
+ */
 export function AddWalletButton() {
   const t = useT();
   const type = defaultTypeForTab(walletTab(useSearchParams().get("tab")));
   return (
-    <WalletDialog variant="tonal" defaultType={type}>
-      <Icon name="add" className="text-[18px]" /> {t("Tambah")}
-    </WalletDialog>
+    <span className="sr-only md:not-sr-only">
+      <WalletDialog variant="tonal" defaultType={type} add>
+        <Icon name="add" className="text-[18px]" /> {t("Tambah")}
+      </WalletDialog>
+    </span>
   );
 }

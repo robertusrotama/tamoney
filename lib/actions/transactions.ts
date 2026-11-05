@@ -109,8 +109,13 @@ export async function settleOwed(_: ActionState, fd: FormData): Promise<ActionSt
   const { supabase } = await requireUser();
   const err = walletError([s.wallet_id], await getActiveWalletIds(supabase));
   if (err) return { error: err };
-  const { error } = await supabase.rpc("settle_owed", { p_tx: s.tx_id, p_wallet: s.wallet_id, p_occurred_at: toOccurredAt(s.occurred_at) });
-  if (error) return { error: error.message.includes("sudah dibayar") ? "Sudah ditandai dibayar" : "Gagal menyimpan, coba lagi" };
+  const { error } = await supabase.rpc("settle_owed", { p_tx: s.tx_id, p_wallet: s.wallet_id, p_occurred_at: toOccurredAt(s.occurred_at), p_amount: typeof s.amount === "number" ? s.amount : null });
+  if (error) {
+    if (error.message.includes("sudah dibayar")) return { error: "Sudah ditandai dibayar" };
+    if (error.message.includes("nominal belum diisi")) return { error: "Isi nominal yang dibayar" };
+    if (error.message.includes("melebihi total")) return { error: "Yang dibayar melebihi total" };
+    return { error: "Gagal menyimpan, coba lagi" };
+  }
   revalidatePath("/", "layout");
   return { ok: true };
 }

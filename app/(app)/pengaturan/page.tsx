@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { DefaultWalletPicker, LangPicker, PasswordForm, ProfileForm, SignOutButton, ThemePicker } from "@/components/settings/AccountSettings";
+import { DefaultWalletPicker, LangPicker, PasswordForm, ProfileForm, SignOutButton, ThemePicker, UsernameForm } from "@/components/settings/AccountSettings";
 import { THEME_COOKIE, type Theme } from "@/components/shell/prefs";
 import { Icon } from "@/components/ui/Icon";
 import { localeOf, LANG_COOKIE, asLang } from "@/lib/i18n";
 import { getT } from "@/lib/i18n-server";
 import { getPlanningState } from "@/lib/planning";
-import { getDefaultWalletId, getProfile, getWallets } from "@/lib/queries";
+import { getDefaultWalletId, getProfile, getUsername, getWallets } from "@/lib/queries";
 import { requireUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Pengaturan · TaMoney" };
@@ -26,9 +26,10 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 
 export default async function PengaturanPage() {
   const { supabase, user } = await requireUser();
-  const [s, profile, cookieStore, t, wallets, defaultWallet, inbox] = await Promise.all([
+  const [s, profile, username, cookieStore, t, wallets, defaultWallet, inbox] = await Promise.all([
     getPlanningState(supabase),
     getProfile(supabase, user.email),
+    getUsername(supabase),
     cookies(),
     getT(),
     getWallets(supabase),
@@ -48,7 +49,10 @@ export default async function PengaturanPage() {
       </Section>
 
       <Section title={t("Akun")}>
-        <PasswordForm email={user.email} />
+        <div className="space-y-3">
+          <UsernameForm username={username} />
+          <PasswordForm email={user.email} />
+        </div>
       </Section>
 
       <Section title={t("Tampilan")}>

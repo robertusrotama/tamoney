@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { billSchema, budgetSettingsSchema, cardSchema, goalSchema, passwordSchema, profileSchema, payBillSchema, salarySchema, transferSchema, txSchema, walletSchema } from "./validation";
+import { billSchema, budgetSettingsSchema, cardSchema, goalSchema, passwordSchema, profileSchema, payBillSchema, salarySchema, transferSchema, txSchema, usernameSchema, walletSchema } from "./validation";
 
 const A = "6f1c2b9e-3a4d-4c5e-8f70-1a2b3c4d5e6f";
 const B = "7a2d3c0f-4b5e-4d6f-9081-2b3c4d5e6f70";
@@ -124,6 +124,17 @@ describe("profileSchema / passwordSchema", () => {
     expect(passwordSchema.safeParse({ current: pw.password, password: pw.password, confirm: pw.password }).error?.issues[0].message).toBe("Password baru harus berbeda"));
 });
 
+describe("usernameSchema", () => {
+  const parse = (username: string) => usernameSchema.safeParse({ username });
+  it("trims and lowercases", () => expect(parse("  Tama_01 ").data).toEqual({ username: "tama_01" }));
+  it("allows dots and underscores", () => expect(parse("ta.ma_1").success).toBe(true));
+  it("needs 3+ characters", () => expect(parse("ab").error?.issues[0].message).toBe("Username minimal 3 karakter"));
+  it("allows at most 20", () => expect(parse("a".repeat(21)).error?.issues[0].message).toBe("Username maksimal 20 karakter"));
+  it("rejects @, spaces and other symbols", () => {
+    for (const bad of ["a@b.com", "tama money", "tama-01", "tamá"]) expect(parse(bad).error?.issues[0].message).toBe("Username hanya boleh huruf, angka, titik, dan garis bawah");
+  });
+});
+
 describe("cardSchema", () => {
   it("accepts a valid card, spaces removed", () =>
     expect(cardSchema.safeParse({ card_number: "4111 1111 1111 1111", card_expiry: "08/29", card_holder: " Tama " }).data).toEqual({ number: "4111111111111111", expiry: "08/29", holder: "TAMA" }));
@@ -134,6 +145,8 @@ describe("cardSchema", () => {
 describe("txSchema: tagih ke teman", () => {
   it("reads the owed amount and who", () =>
     expect(txSchema.safeParse({ ...okTx, amount: "200.000", owed: "1", owed_amount: "150.000", owed_note: " Budi, Sari " }).data).toMatchObject({ owed_amount: 150_000, owed_note: "Budi, Sari" }));
+  it("a blank amount means owed with no nominal yet", () =>
+    expect(txSchema.safeParse({ ...okTx, amount: "200.000", owed: "1", owed_amount: "" }).data).toMatchObject({ owed_amount: 0 }));
   it("unticked means nothing is owed", () => expect(txSchema.safeParse({ ...okTx, owed_amount: "150.000" }).data).toMatchObject({ owed_amount: null, owed_note: null }));
   it("cannot be more than the expense", () =>
     expect(txSchema.safeParse({ ...okTx, amount: "100.000", owed: "1", owed_amount: "150.000" }).error?.issues[0].message).toBe("Yang ditagih melebihi total"));

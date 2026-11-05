@@ -43,6 +43,11 @@ describe("addTarget", () => {
   it("opens Catat everywhere else, including the budget pos pages (they have no add button)", () => {
     expect(addTarget("/budget/pos-1", null)).toBe("catat");
     expect(addTarget("/", null)).toBe("catat");
-    expect(addTarget("/dompet", "goals")).toBe("catat");
+    expect(addTarget("/analitik", "goals")).toBe("catat");
+  });
+
+  it("presses Tambah on Dompet, whatever the tab", () => {
+    expect(addTarget("/dompet", null)).toBe("wallet");
+    expect(addTarget("/dompet", "loan")).toBe("wallet");
   });
 });

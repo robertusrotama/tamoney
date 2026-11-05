@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { authErrorMessage } from "@/lib/auth";
 import { requireUser } from "@/lib/supabase/server";
-import { firstError, passwordSchema, profileSchema } from "@/lib/validation";
+import { firstError, passwordSchema, profileSchema, usernameSchema } from "@/lib/validation";
 import type { ActionState } from "./state";
 
 export async function saveProfile(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -15,6 +15,17 @@ export async function saveProfile(_: ActionState, fd: FormData): Promise<ActionS
   // Keep the auth metadata in step (emails and the sign-up name read it).
   await supabase.auth.updateUser({ data: { display_name: parsed.data.display_name } });
   revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Pengaturan → Username: add or change. Unique across accounts regardless of case (stored lowercase, unique index). */
+export async function saveUsername(_: ActionState, fd: FormData): Promise<ActionState> {
+  const parsed = usernameSchema.safeParse(Object.fromEntries(fd));
+  if (!parsed.success) return { error: firstError(parsed.error) };
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase.from("profiles").update(parsed.data).eq("id", user.id);
+  if (error) return { error: error.code === "23505" ? "Username sudah dipakai" : "Gagal menyimpan, coba lagi" };
+  revalidatePath("/pengaturan");
   return { ok: true };
 }
 

@@ -16,8 +16,9 @@ export function isActive(path: string, href: string): boolean {
   return path.startsWith(href);
 }
 
-/** What the + button does: open Catat, or press the page's own add button (Catat gaji on Budget, goal/bill otherwise). */
-export function addTarget(path: string, tab: string | null): "catat" | "salary" | "plan" {
+/** What the + button does: open Catat, or press the page's own add button (Catat gaji on Budget, goal/bill otherwise, Tambah on Dompet). */
+export function addTarget(path: string, tab: string | null): "catat" | "salary" | "plan" | "wallet" {
+  if (path.startsWith("/dompet")) return "wallet";
   if (!path.startsWith("/rencana")) return "catat"; // the budget pos pages have no add button to press
   return planTab(tab) === "budget" ? "salary" : "plan";
 }

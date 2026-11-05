@@ -56,7 +56,7 @@ export function buildNotifications(s: PlanningState, today: string, walletNames:
       {
         id: `owed-${o.id}`,
         kind: "owed",
-        title: t("Tagih {who} · {x}", { who: o.owed_note || t("teman"), x: formatRupiah(o.owed_amount) }),
+        title: o.owed_amount > 0 ? t("Tagih {who} · {x}", { who: o.owed_note || t("teman"), x: formatRupiah(o.owed_amount) }) : t("Tagih {who}", { who: o.owed_note || t("teman") }),
         body: `${o.note || o.category_name || t("Pengeluaran")} · ${when}`,
         href: "/",
         owedId: o.id,
