@@ -195,6 +195,14 @@ body {
   -webkit-backdrop-filter: blur(40px) saturate(190%);
 }
 
+/* Flat glass (segmented tabs): the rim and edge stay, the drop shadow under it goes. */
+.glass.glass-flat {
+  box-shadow:
+    inset 0 1px 0 0 var(--c-glass-rim),
+    inset 0 -1px 0 0 rgb(0 0 0 / 0.04),
+    inset 0 0 0 1px var(--c-glass-edge);
+}
+
 /*
  * A GlassLens (quick-liquid) is live inside this host: the lens does the blur and refraction, so the host's own
  * backdrop-filter and body go (a backdrop-filter inside another one sees nothing in Chromium).

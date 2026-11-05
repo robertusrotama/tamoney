@@ -12,5 +12,7 @@ const BODY_OPACITY = 0.8;
 /** quick-liquid options for one kind of surface (the corner radius comes from the host, see GlassLens). */
 export function glassConfig(surface: GlassSurface, appearance: GlassAppearance) {
   const base = { material: MATERIAL[surface], quality: QUALITY[surface], appearance, refractionMode: "svg" as const };
-  return surface === "panel" || surface === "sidebar" ? { ...base, tint: BODY[appearance], tintOpacity: BODY_OPACITY } : base;
+  if (surface === "panel" || surface === "sidebar") return { ...base, tint: BODY[appearance], tintOpacity: BODY_OPACITY };
+  if (surface === "segment") return { ...base, elevation: 0 }; // tab bars sit flat: no drop shadow under them
+  return base;
 }

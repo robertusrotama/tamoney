@@ -26,6 +26,12 @@ describe("glassConfig", () => {
     expect(glassConfig("sidebar", "light")).toMatchObject({ tint: "250, 250, 252", tintOpacity: 0.8 });
   });
 
+  it("draws no drop shadow under segmented tabs (elevation 0), and leaves it to the engine elsewhere", () => {
+    expect(glassConfig("segment", "light")).toMatchObject({ elevation: 0 });
+    expect(glassConfig("segment", "dark")).toMatchObject({ elevation: 0 });
+    expect(glassConfig("pill", "light")).not.toHaveProperty("elevation");
+  });
+
   it("leaves the tint to the material on the other surfaces", () => {
     expect(glassConfig("bar", "light")).not.toHaveProperty("tint");
     expect(glassConfig("card", "dark")).not.toHaveProperty("tintOpacity");
