@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AnalyticsView } from "@/components/analytics/AnalyticsView";
 import { PeriodProvider } from "@/components/analytics/Period";
+import { ApprovalCard } from "@/components/pintasan/ApprovalCard";
 import { Card, EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { WalletDialog } from "@/components/wallets/WalletForm";
@@ -57,6 +58,7 @@ export default async function AnalitikPage({ searchParams }: PageProps<"/">) {
 
   return (
     <div className="space-y-8">
+      <ApprovalCard supabase={supabase} />
       <PeriodProvider>
         <AnalyticsView
           key={`${period.start}_${period.end}`}

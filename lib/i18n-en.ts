@@ -28,6 +28,7 @@ export const EN: Record<string, string> = {
   "Kali": "Multiply",
   "Bagi": "Divide",
   "Perlu ditinjau": "Needs review",
+  "Menunggu persetujuan": "Awaiting approval",
   "Transaksi dari email bank yang belum pasti kategorinya. Simpan sekali, berikutnya otomatis.": "Bank-email transactions that aren't categorised yet. Save once and the next one is automatic.",
   "Tanpa nama": "No name",
   "Email tidak terbaca": "Email not recognised",
