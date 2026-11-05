@@ -20,6 +20,17 @@ describe("glassConfig", () => {
     expect(glassConfig("card", "dark").quality).toBe("medium");
   });
 
+  it("gives panels and the sidebar a body tint like the old glass-thick, so text stays readable over the scrim", () => {
+    expect(glassConfig("panel", "light")).toMatchObject({ tint: "250, 250, 252", tintOpacity: 0.8 });
+    expect(glassConfig("panel", "dark")).toMatchObject({ tint: "36, 36, 38", tintOpacity: 0.8 });
+    expect(glassConfig("sidebar", "light")).toMatchObject({ tint: "250, 250, 252", tintOpacity: 0.8 });
+  });
+
+  it("leaves the tint to the material on the other surfaces", () => {
+    expect(glassConfig("bar", "light")).not.toHaveProperty("tint");
+    expect(glassConfig("card", "dark")).not.toHaveProperty("tintOpacity");
+  });
+
   it("passes the appearance through", () => {
     expect(glassConfig("bar", "light").appearance).toBe("light");
     expect(glassConfig("bar", "dark").appearance).toBe("dark");
