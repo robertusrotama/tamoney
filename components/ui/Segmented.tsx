@@ -18,7 +18,7 @@ export function Segmented<T extends string>({
   const id = useId();
   const r = pill ? "rounded-full" : "rounded-[7px]";
   return (
-    <div role="radiogroup" className={pill ? "flex rounded-full bg-on-surface/5 p-1" : "flex rounded-[9px] bg-surface-dim p-0.5"}>
+    <div role="radiogroup" className={pill ? "flex h-12 rounded-full bg-on-surface/5 p-1" : "flex rounded-[9px] bg-surface-dim p-0.5"}>
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -30,7 +30,7 @@ export function Segmented<T extends string>({
             onClick={() => onChange(o.value)}
             whileTap={{ scale: 0.96 }}
             // inactive options answer the pointer: label darkens on hover, a faint fill under the press
-            className={`group relative flex-1 ${r} ${pill ? "py-2.5 text-[15px]" : "py-1.5 text-[13px]"} font-semibold ${active ? (o.tone ?? "text-on-surface") : "text-on-surface-variant hover:text-on-surface"}`}
+            className={`group relative flex-1 ${r} ${pill ? "flex items-center justify-center text-[15px]" : "py-1.5 text-[13px]"} font-semibold ${active ? (o.tone ?? "text-on-surface") : "text-on-surface-variant hover:text-on-surface"}`}
           >
             {!active && <span className={`absolute inset-0 ${r} bg-on-surface/0 group-active:bg-on-surface/5`} />}
             {active && (

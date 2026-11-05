@@ -30,7 +30,7 @@ export function SortControl({ by, dir, onChange }: { by: SortBy; dir: Dir; onCha
         onClick={() => onChange(by, dir === "asc" ? "desc" : "asc")}
         aria-label={dir === "asc" ? t("Urutan naik — ubah ke turun") : t("Urutan turun — ubah ke naik")}
         tone="primary"
-        className="bg-surface-dim"
+        className="size-12! bg-surface-dim"
       >
         <motion.span animate={{ rotate: dir === "asc" ? 180 : 0 }} className="flex">
           <Icon name="arrow_downward" className="text-[18px]" />
