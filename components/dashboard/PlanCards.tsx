@@ -24,7 +24,7 @@ function PlanCard({ title, href, icon, children }: { title: string; href: string
 
 const Empty = ({ href, cta, children }: { href: string; cta: string; children: ReactNode }) => (
   <Link href={href} className="mt-auto rounded-[10px] bg-surface-dim/60 px-3 py-2.5 text-[13px] text-on-surface-variant hover:bg-surface-dim">
-    {children} <span className="font-semibold text-primary">{cta} →</span>
+    {children} <span className="font-semibold text-primary">{cta}</span>
   </Link>
 );
 

@@ -13,7 +13,6 @@ import { addTarget } from "./active";
 
 const noop = () => () => {};
 const POP = { type: "spring", bounce: 0.25, duration: 0.4 } as const;
-const GREY = "#8e8e93";
 
 type Item = { key: "photo" | "manual"; icon: string; label: string };
 
@@ -43,7 +42,7 @@ function Menu({ items, onPick, up }: { items: Item[]; onPick: (k: Item["key"]) =
           transition={POP}
           style={{ originX: 1, originY: up ? 1 : 0 }}
           whileTap={{ scale: 0.94 }}
-          className="flex h-11 items-center gap-2 rounded-full bg-primary pr-4 pl-3.5 text-[15px] font-semibold whitespace-nowrap text-on-primary shadow-[0_10px_24px_-8px_rgb(0_122_255/0.6)]"
+          className="flex h-11 items-center gap-2 rounded-full bg-primary pr-4 pl-3.5 text-[15px] font-semibold whitespace-nowrap text-on-primary shadow-cta"
         >
           <Icon name={it.icon} className="text-[18px]" /> {it.label}
         </motion.button>
@@ -119,8 +118,7 @@ export function QuickAdd({ wallets, categories, budgetPeriod }: { wallets: Walle
   const grey = (
     <motion.span
       aria-hidden
-      className="absolute inset-0 rounded-full"
-      style={{ background: GREY }}
+      className="absolute inset-0 rounded-full bg-gray"
       initial={false}
       animate={{ opacity: menu ? 1 : 0 }}
       transition={POP}
@@ -165,7 +163,7 @@ export function QuickAdd({ wallets, categories, budgetPeriod }: { wallets: Walle
                 onClick={press}
                 aria-label={onBudget ? t("Catat gaji") : target === "wallet" ? t("Tambah Dompet") : t("Buat goal atau tagihan")}
                 whileTap={{ scale: 0.9 }}
-                className="flex size-[60px] items-center justify-center rounded-full bg-primary text-[30px] text-white shadow-[0_8px_24px_-6px_rgb(0_0_0/0.35)]"
+                className="flex size-[60px] items-center justify-center rounded-full bg-primary text-[30px] text-white shadow-pop"
               >
                 <Icon name="add" className="text-[1em]" />
               </motion.button>
@@ -176,7 +174,7 @@ export function QuickAdd({ wallets, categories, budgetPeriod }: { wallets: Walle
             <motion.button
               {...toggle}
               whileTap={{ scale: 0.9 }}
-              className="relative flex size-[60px] items-center justify-center overflow-hidden rounded-full bg-primary text-[30px] text-white shadow-[0_8px_24px_-6px_rgb(0_0_0/0.35)]"
+              className="relative flex size-[60px] items-center justify-center overflow-hidden rounded-full bg-primary text-[30px] text-white shadow-pop"
             >
               {grey}
               <span className="relative">{plus}</span>

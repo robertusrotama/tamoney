@@ -21,7 +21,12 @@ export function CategoryPanel({ breakdown, periodQs, pending }: { breakdown: Ret
         <Bone className="h-4 w-4/5" />
       </div>
     );
-  if (breakdown.length === 0) return <EmptyState icon="donut_large" title={t("Belum ada pengeluaran")} />;
+  if (breakdown.length === 0)
+    return (
+      <EmptyState icon="donut_large" title={t("Belum ada pengeluaran")}>
+        <p className="max-w-xs text-[15px]">{t("Pengeluaran yang dicatat di periode ini akan muncul di sini.")}</p>
+      </EmptyState>
+    );
   return (
     <>
       <CategoryDonut data={breakdown} links={breakdown.map((c) => `/analitik/kategori/${c.categoryId}?${periodQs}`)} />

@@ -47,7 +47,7 @@ export function WalletTabs({ wallets }: { wallets: Wallet[] }) {
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.15 }} className="space-y-6">
           <div className="px-1">
-            <p className="flex items-center gap-1 text-[13px] font-semibold tracking-[0.04em] text-on-surface-variant uppercase">
+            <p className="flex items-center gap-1 text-[13px] font-semibold text-on-surface-variant">
               {loan ? t("Total terpakai") : t("Saldo total")} <BalanceEye className="-my-2" />
             </p>
             <Money value={total} sensitive className="block text-[clamp(2.25rem,1.6rem+3vw,3rem)] leading-none font-bold tracking-[-0.03em] whitespace-nowrap" />

@@ -118,7 +118,7 @@ export function Dialog({
               <motion.div
                 data-sheet
                 role="document"
-                className={`relative z-0 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[14px] text-left shadow-2xl ${glass ? "glass glass-thick" : "bg-card"}`}
+                className={`relative z-0 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[14px] text-left shadow-dialog ${glass ? "glass glass-thick" : "bg-card"}`}
                 initial={{ y: "100%" }}
                 animate={{ y: 0 }}
                 exit={{ y: "100%", transition: SPRING_MOMENTUM }}
@@ -144,7 +144,7 @@ export function Dialog({
             ) : (
               <motion.div
                 role="document"
-                className={`relative z-0 flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-[24px] text-left shadow-[0_25px_60px_-12px_rgb(0_0_0/0.35)] ${glass ? "glass glass-thick" : "bg-card"}`}
+                className={`relative z-0 flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-[24px] text-left shadow-dialog ${glass ? "glass glass-thick" : "bg-card"}`}
                 initial={fromTrigger()}
                 animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
                 exit={fromTrigger()}

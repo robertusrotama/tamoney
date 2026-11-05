@@ -169,7 +169,9 @@ export function CategoryView({
           {pending ? (
             <Bone className="h-[180px]" />
           ) : mine.length === 0 ? (
-            <EmptyState icon="bar_chart" title={t("Tidak ada transaksi di periode ini")} />
+            <EmptyState icon="bar_chart" title={t("Tidak ada transaksi di periode ini")}>
+              <p className="max-w-xs text-[15px]">{t("Pilih periode lain di atas, atau catat transaksi baru.")}</p>
+            </EmptyState>
           ) : (
             <DrillChart data={bars} color={tone} />
           )}

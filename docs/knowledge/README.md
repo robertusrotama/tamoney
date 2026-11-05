@@ -43,6 +43,7 @@ Satu catatan per keputusan atau fakta proyek. Keputusan baru → catatan baru di
 - [[nav-tiga-menu]]
 - [[dompet-saving-loan-other]]
 - [[liquid-glass-quick-liquid]]
+- [[audit-antislop-ui]] — audit design system vs skill antislop-ui (2026-11-05), daftar kerja P1–P3
 - [[performance-region]]
 - [[budget-payday-pos]]
 - [[goals-via-transfers]]

@@ -166,7 +166,7 @@ export function GoalList({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3 px-1">
         <div>
-          <p className="text-[13px] font-semibold tracking-[0.04em] text-on-surface-variant uppercase">Total terkumpul</p>
+          <p className="text-[13px] font-semibold text-on-surface-variant">Total terkumpul</p>
           <Money value={total} className="block text-[34px] leading-tight font-bold tracking-[-0.02em]" />
           <p className="text-[15px] text-on-surface-variant">
             {need > 0 ? (

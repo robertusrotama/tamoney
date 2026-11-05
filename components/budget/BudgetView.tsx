@@ -61,7 +61,7 @@ export async function BudgetView({ s, wallets, sp }: { s: PlanningState; wallets
       <Card className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-[13px] font-semibold tracking-[0.04em] text-on-surface-variant uppercase">
+            <p className="text-[13px] font-semibold text-on-surface-variant">
               {t("Gaji {month} · {range}", { month: monthLabel(period.month, locale), range: rangeLabel(range.start, end, locale) })}
             </p>
             <Money

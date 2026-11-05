@@ -7,7 +7,7 @@ export default function Loading() {
       <LoadingLabel />
       <Bone className="ml-1 h-8 w-40" />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Bone className="h-8 w-full rounded-[9px] sm:w-[400px]" />
+        <Bone className="h-8 w-full rounded-[10px] sm:w-[400px]" />
         <Bone className="h-11 w-56 rounded-full" />
       </div>
       <Bone className="h-11 rounded-full" />

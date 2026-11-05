@@ -88,7 +88,7 @@ export function SlideToSave({ label, buttonLabel, pending, blocked, onBlocked }:
           }}
           style={{ x, width: KNOB }}
           whileTap={{ scale: 0.96 }}
-          className="relative flex h-full touch-none items-center justify-center rounded-full bg-primary text-on-primary shadow-[0_6px_16px_-6px_rgb(0_122_255/0.7)] focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none"
+          className="relative flex h-full touch-none items-center justify-center rounded-full bg-primary text-on-primary shadow-cta focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none"
         >
           {pending ? (
             <motion.span animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.9, ease: "linear" }} className="flex">

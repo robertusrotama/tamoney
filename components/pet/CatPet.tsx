@@ -10,7 +10,7 @@ import type { CatSignals } from "./LuckyCat3D";
 // three.js only loads in the browser, and only where the cat is shown.
 const LuckyCat3D = dynamic(() => import("./LuckyCat3D"), { ssr: false, loading: () => null });
 
-const LINES = ["Cuan! 💰", "Hemat pangkal kaya!", "Nabung dulu, jajan nanti.", "Semangat cari cuan!", "Meong~ 🐾", "Catat terus ya!"];
+const LINES = ["Cuan!", "Hemat pangkal kaya!", "Nabung dulu, jajan nanti.", "Semangat cari cuan!", "Meong~", "Catat terus ya!"];
 const noop = () => () => {};
 const PATIENCE = 5; // pokes within WINDOW_MS before it gets grumpy
 const WINDOW_MS = 2500;

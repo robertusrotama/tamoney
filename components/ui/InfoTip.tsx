@@ -32,7 +32,7 @@ export function InfoTip({ text }: { text: string }) {
             exit={{ opacity: 0, y: 4, scale: 0.96 }}
             transition={{ type: "spring", bounce: 0, duration: 0.2 }}
             style={{ originY: 1 }}
-            className="absolute bottom-[calc(100%+8px)] left-1/2 z-50 w-56 -translate-x-1/2 rounded-[12px] bg-on-surface px-3 py-2 text-[13px] leading-snug font-normal text-surface shadow-lg"
+            className="absolute bottom-[calc(100%+8px)] left-1/2 z-50 w-56 -translate-x-1/2 rounded-[12px] bg-on-surface px-3 py-2 text-[13px] leading-snug font-normal text-surface shadow-pop"
           >
             {text}
           </motion.span>

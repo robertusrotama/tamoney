@@ -41,6 +41,9 @@
   --c-scrim: rgb(0 0 0 / 0.32);
   --c-cursor: rgb(120 120 128 / 0.5);
   --c-cursor-block: rgb(0 0 0 / 0.07);
+  --c-thumb: #ffffff; /* segmented-control thumb */
+  --c-gray: #8e8e93; /* systemGray */
+  --c-pink: #ff375f; /* systemPink */
 
   --c-glass-hi: rgb(255 255 255 / 0.62);
   --c-glass-lo: rgb(255 255 255 / 0.42);
@@ -79,6 +82,7 @@
     --c-scrim: rgb(0 0 0 / 0.5);
     --c-cursor: rgb(200 200 210 / 0.5);
     --c-cursor-block: rgb(255 255 255 / 0.1);
+    --c-thumb: #636366;
 
     --c-glass-hi: rgb(60 60 64 / 0.55);
     --c-glass-lo: rgb(30 30 32 / 0.5);
@@ -113,6 +117,7 @@
   --c-scrim: rgb(0 0 0 / 0.5);
   --c-cursor: rgb(200 200 210 / 0.5);
   --c-cursor-block: rgb(255 255 255 / 0.1);
+  --c-thumb: #636366;
 
   --c-glass-hi: rgb(60 60 64 / 0.55);
   --c-glass-lo: rgb(30 30 32 / 0.5);
@@ -147,6 +152,15 @@
   --color-on-surface: var(--c-label);
   --color-on-surface-variant: var(--c-label-2);
   --color-scrim: var(--c-scrim);
+  --color-thumb: var(--c-thumb);
+  --color-gray: var(--c-gray);
+  --color-pink: var(--c-pink);
+
+  /* Elevation scale: only things that float above the page cast a shadow (docs/knowledge/design-system.md). */
+  --shadow-pop: 0 8px 24px -8px rgb(0 0 0 / 0.3); /* chips, tooltips, FAB */
+  --shadow-overlay: 0 20px 40px -12px rgb(0 0 0 / 0.3); /* dropdown panels */
+  --shadow-dialog: 0 25px 60px -12px rgb(0 0 0 / 0.35); /* dialogs, sheets */
+  --shadow-cta: 0 10px 24px -8px rgb(0 122 255 / 0.6); /* the one primary action that floats */
 
   /* System font: SF Pro on Apple devices, with built-in optical sizing */
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

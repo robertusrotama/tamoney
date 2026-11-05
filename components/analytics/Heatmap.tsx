@@ -9,7 +9,7 @@ import { usePeriodGo } from "./Period";
 
 // Share of the primary colour per level; level 0 (no activity) is a faint neutral square.
 const SHADE = [0, 26, 46, 70, 100];
-const CELL = "size-[18px] rounded-[5px]";
+const CELL = "size-[18px] rounded-[6px]";
 
 /**
  * Calendar heatmap, one block per month (Monday-first weeks, weekday names on the right), newest on the right.

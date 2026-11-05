@@ -122,7 +122,7 @@ export function BillList({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3 px-1">
         <div>
-          <p className="text-[13px] font-semibold tracking-[0.04em] text-on-surface-variant uppercase">Tagihan tersisa bulan ini</p>
+          <p className="text-[13px] font-semibold text-on-surface-variant">Tagihan tersisa bulan ini</p>
           <Money value={monthTotal(active, today.slice(0, 7))} className="block text-[34px] leading-tight font-bold tracking-[-0.02em]" />
           <p className="text-[15px] text-on-surface-variant">{active.length} tagihan rutin aktif</p>
         </div>

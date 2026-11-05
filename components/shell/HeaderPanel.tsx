@@ -67,7 +67,7 @@ export function HeaderPanel({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: -6 }}
               style={{ originX: 1, originY: 0, width }}
-              className="glass glass-thick absolute right-0 z-50 mt-2 max-h-[75vh] overflow-y-auto rounded-[20px] border border-outline shadow-[0_20px_40px_-12px_rgb(0_0_0/0.3)]"
+              className="glass glass-thick absolute right-0 z-50 mt-2 max-h-[75vh] overflow-y-auto rounded-[20px] border border-outline shadow-overlay"
             >
               {title && <p className="px-4 pt-3 pb-1 text-[17px] font-bold">{title}</p>}
               {children(close)}

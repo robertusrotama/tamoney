@@ -131,7 +131,12 @@ function Row({ item, wallets, categories }: { item: InboxItem; wallets: WalletOp
 
 export function InboxList({ items, wallets, categories }: { items: InboxItem[]; wallets: WalletOption[]; categories: Category[] }) {
   const t = useT();
-  if (!items.length) return <EmptyState icon="inbox" title={t("Tidak ada yang perlu ditinjau")} />;
+  if (!items.length)
+    return (
+      <EmptyState icon="inbox" title={t("Tidak ada yang perlu ditinjau")}>
+        <p className="max-w-xs text-[15px]">{t("Transaksi dari email bank yang belum bisa dicatat otomatis akan masuk ke sini.")}</p>
+      </EmptyState>
+    );
   return (
     <ul className="space-y-3">
       <AnimatePresence initial={false}>

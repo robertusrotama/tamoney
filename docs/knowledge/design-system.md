@@ -28,13 +28,36 @@ Token semantik di `app/globals.css` (variabel `--c-*`, dipetakan ke kelas Tailwi
 
 `*-container` = tint 12–20% dari warna dasarnya. Kartu dompet memakai gradien per jenis (`components/wallets/style.ts`): bank biru, e-wallet hijau, tunai oranye, lainnya abu.
 
+Token lain: `thumb` (jempol segmented; putih / `#636366`), `gray` (systemGray, lapisan tombol Catat saat menu terbuka), `pink` (systemPink, tab Pengeluaran di form).
+
+**Palet ilustrasi** berdiri di luar token semantik dan sengaja tidak mengikuti terang/gelap: gradien kartu dompet (`wallets/style.ts`), gradien slide Wrapped, mesh `AuthVisual`, garis `LoadingScreen`, dan `CATEGORY_COLORS` (warna irisan donat, `analytics/Charts.tsx`, satu definisi). Jangan memakainya untuk UI biasa; warna UI biasa = token di atas.
+
+## Radius & elevasi
+
+| Radius | Dipakai untuk |
+|---|---|
+| 6 | checkbox, sel heatmap, batang chart kecil |
+| 8 | tile ikon baris, thumb segmented |
+| 10 | field kecil, wadah segmented, bone |
+| 12–14 | tooltip, kartu (14 = inset grouped), field 14 |
+| 16 | kartu dompet, tombol ikon besar |
+| 20 | panel overlay (dropdown, popover) |
+| 24–28 | dialog desktop, wadah besar (28) |
+| `full` | tombol, tab, pil, avatar |
+
+Pengecualian terdokumentasi: 26 (sidebar glass) dan 32 (bingkai halaman auth, konsentris dengan panel 28 + padding). Jangan menambah nilai di luar tabel.
+
+Elevasi: kartu datar (tanpa bayangan). Bayangan hanya untuk yang melayang di atas halaman, lewat token `@theme`: `shadow-pop` (chip, tooltip, FAB), `shadow-overlay` (panel dropdown), `shadow-dialog` (dialog, sheet), `shadow-cta` (satu aksi utama biru yang melayang). Di luar itu hanya bayangan seni kartu (dompet, `AuthVisual`).
+
 ## Tipografi
 
 - Font sistem (`system-ui` → SF Pro di Apple) dengan `font-optical-sizing: auto`. Tidak ada webfont teks.
-- Ikon: Material Symbols **Rounded** (paling dekat ke SF Symbols); `filled` untuk status aktif.
+- Ikon: **Lucide** (`lucide-react`), dipilih lewat `components/ui/Icon.tsx`. Nama ikon di kode/database masih nama Material Symbols (mis. `account_balance_wallet`) dan dipetakan ke Lucide di sana; `filled` untuk status aktif. Alasan memilih Lucide (bukan Feather/Material) belum dicatat: tulis di sini. Jangan tambah glyph generik "AI" (sparkle, bintang, petir) tanpa alasan.
 - Skala: large title 34px bold `-0.022em` (`.large-title`), judul seksi 20px bold, body 17px, subjudul/label 13px secondaryLabel.
 - Tracking per ukuran: angka besar negatif (`-0.02`–`-0.03em`), body 0.
 - Semua uang `tabular-nums`.
+- Huruf kapital + tracking hanya untuk judul grup gaya iOS Settings (Pengaturan, header grup di Picker/Filter, header hari). Label di atas angka besar (Saldo total, Total terkumpul, Tagihan tersisa, Gaji bulan ini) memakai huruf biasa.
+- Tanpa emoji di teks UI. Pengecualian: emoji avatar pilihan pengguna dan `😾` di ucapan kucing (persona maskot).
 
 ## Layout
 
@@ -57,6 +80,9 @@ Dipakai: sidebar mengambang (desktop), tab bar kapsul mengambang (mobile), kapsu
 
 ### Refraksi quick-liquid (Chromium saja)
 - Permukaan `.glass` tertentu (pil merek dan kluster header, tab bar HP, kartu auth) memasang `GlassLens`: refraksi SVG sungguhan di belakang isi. Di browser lain `.glass` apa adanya. Detail dan cara menambah permukaan baru: [[liquid-glass-quick-liquid]].
+
+### FlutedGlass (WebGL)
+- `components/ui/FlutedGlass.tsx`: kaca beralur ("reeded") di atas gradien biru→hijau yang bergeser; kolam cahaya mengikuti pointer saat hover. Hanya dipakai di `RekapCard` (rekap bulanan), sebagai identitas kartu rekap. Jatuh ke gradien biasa bila WebGL tidak ada. Jangan dipakai di permukaan lain.
 
 ### Sidebar
 - Lebar 232px, ciut ke 64px lewat tombol `left_panel_close/open`. Status disimpan di cookie `sb_collapsed` (dibaca server → tidak ada lompatan saat load).
@@ -87,6 +113,11 @@ Konstanta di `components/ui/MotionProvider.tsx`:
 - **Angka:** `Money` menganimasikan dari nilai di layar ke nilai baru (spring 0.6s).
 - **Masuk list:** `FadeIn` opacity + 8px, stagger 30ms (maks 10 item).
 - Hanya animasi `transform`/`opacity`.
+- **Loop yang diizinkan** (tiap loop menandai state nyata dan berhenti saat state selesai; selain ini tidak ada animasi berulang, termasuk `AuthVisual` yang tampil sekali):
+  - Spinner `LoadingScreen`: menunggu data pertama. Kandidat paling lemah karena 12 garis warna-warni murni dekoratif.
+  - Shimmer `Skeleton`: menandai konten yang sedang dimuat.
+  - Spinner `SlideToSave` dan `Period`: simpan/hitung sedang berjalan.
+  - Caret `AmountPad`: hanya saat user mengetik nominal.
 
 ## Komponen inti — wajib dipakai, tanpa kontrol bawaan perangkat
 
@@ -102,6 +133,8 @@ Tidak ada `<select>`, `<input type="date|month">`, `confirm()`/`alert()` atau to
 | Filter | `MultiSelect`, `SingleSelect` (`components/analytics/Filters.tsx`) di atas `Popover` | checklist / radio dengan tanda `Mark`. |
 | Konfirmasi | `useConfirm()` | dialog sendiri (sheet di mobile); `destructive` untuk tindakan tak bisa dibatalkan. |
 | Lainnya | `Segmented`, `Dialog` + `useDialog`, `Popover`, `Money`, `FadeIn`, `Card`/`Label`/`EmptyState`, `Bone`/`ListBones`, `Icon` | |
+
+`EmptyState`: judul + satu kalimat yang menyebut penyebab atau langkah yang mengisinya ("Pengeluaran yang dicatat di periode ini akan muncul di sini"); bila ada aksinya, taruh tombolnya di bawah. Judul sendirian tidak cukup. Teks CTA tanpa panah (`Mulai`, bukan `Mulai →`).
 
 ## Pola perencanaan
 - **Bar pos** (`PosRow`): `scaleX` dari kiri; level ok=primary, warn=warning, over=negative, saved=positive.

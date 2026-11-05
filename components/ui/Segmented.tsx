@@ -16,9 +16,9 @@ export function Segmented<T extends string>({
   pill?: boolean;
 }) {
   const id = useId();
-  const r = pill ? "rounded-full" : "rounded-[7px]";
+  const r = pill ? "rounded-full" : "rounded-[8px]";
   return (
-    <div role="radiogroup" className={pill ? "flex h-10 rounded-full bg-on-surface/5 p-1" : "flex rounded-[9px] bg-surface-dim p-0.5"}>
+    <div role="radiogroup" className={pill ? "flex h-10 rounded-full bg-on-surface/5 p-1" : "flex rounded-[10px] bg-surface-dim p-0.5"}>
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -38,8 +38,8 @@ export function Segmented<T extends string>({
                 layoutId={`seg-${id}`}
                 className={
                   pill
-                    ? "absolute inset-0 rounded-full bg-white shadow-[0_2px_8px_rgb(0_0_0/0.12),0_0_0_0.5px_rgb(0_0_0/0.04)] dark:bg-[#636366] dark:shadow-none"
-                    : "absolute inset-0 rounded-[7px] bg-card shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)] dark:bg-[#636366] dark:shadow-none"
+                    ? "absolute inset-0 rounded-full bg-thumb shadow-[0_2px_8px_rgb(0_0_0/0.12),0_0_0_0.5px_rgb(0_0_0/0.04)] dark:shadow-none"
+                    : "absolute inset-0 rounded-[8px] bg-thumb shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)] dark:shadow-none"
                 }
               />
             )}

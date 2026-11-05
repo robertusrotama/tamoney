@@ -40,7 +40,9 @@ export default async function PintasanPage() {
         <Card className="space-y-4">
           <CreateToken />
           {!tokens?.length ? (
-            <EmptyState icon="key" title={t("Belum ada token")} />
+            <EmptyState icon="key" title={t("Belum ada token")}>
+              <p className="max-w-xs text-[15px]">{t("Buat token di atas, lalu pakai di Pintasan iPhone untuk mencatat otomatis.")}</p>
+            </EmptyState>
           ) : (
             <ul>
               {tokens.map((tk) => (

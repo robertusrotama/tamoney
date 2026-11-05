@@ -30,7 +30,8 @@ const glass =
 
 /**
  * Right half of the auth pages: TaMoney's own UI as floating cards over a deep blue mesh — a balance
- * card, a wallet card, this week's strip, a recent expense and a 7-day chart. Decorative (aria-hidden).
+ * card, a wallet card, this week's strip, a recent expense and a 7-day chart. Decorative (aria-hidden):
+ * every amount and bar here is illustrative, not data, so it carries no trend claim.
  */
 export function AuthVisual({ today }: { today: string }) {
   const tr = useT();
@@ -62,14 +63,11 @@ export function AuthVisual({ today }: { today: string }) {
             <span className="size-2 rounded-full bg-[#0a84ff]" />
           </div>
           <p className="mt-1 text-[26px] font-bold tracking-[-0.02em] tabular-nums">Rp 48.750.000</p>
-          <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#30d158]/15 px-2 py-0.5 text-[12px] font-semibold text-[#248a3d]">
-            <Icon name="trending_up" className="text-[14px]" /> 8,4% {tr("bulan ini")}
-          </p>
         </div>
       </Float>
 
       <Float className="top-[30%] left-[10%] w-[300px]" delay={0.15} rotate={-6}>
-        <div style={cardStyle({ type: "bank", pattern: "mesh" })} className="flex h-[188px] flex-col justify-between rounded-[18px] p-4 text-white shadow-[0_30px_60px_-20px_rgb(0_0_0/0.6)]">
+        <div style={cardStyle({ type: "bank", pattern: "mesh" })} className="flex h-[188px] flex-col justify-between rounded-[16px] p-4 text-white shadow-[0_30px_60px_-20px_rgb(0_0_0/0.6)]">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2 text-[17px] font-semibold">
               <span className="flex size-8 items-center justify-center rounded-full bg-white/90 text-black/75">
@@ -132,7 +130,7 @@ export function AuthVisual({ today }: { today: string }) {
             {BARS.map((h, i) => (
               <motion.span
                 key={i}
-                className={`flex-1 rounded-[5px] ${i === BARS.length - 2 ? "bg-white" : "bg-white/45"}`}
+                className={`flex-1 rounded-[6px] ${i === BARS.length - 2 ? "bg-white" : "bg-white/45"}`}
                 style={{ height: `${h}%`, originY: 1 }}
                 // grow with a transform (compositor-only), not by animating height
                 initial={{ scaleY: 0 }}

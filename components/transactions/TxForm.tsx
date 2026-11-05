@@ -97,7 +97,7 @@ export function TxForm({
           value: "expense",
           label: t("Pengeluaran"),
           icon: "north_east",
-          tone: "bg-[#ff375f]",
+          tone: "bg-pink",
         },
         {
           value: "income",
