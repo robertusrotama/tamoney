@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { bankLogo } from "./bank-logos";
 import { parseRupiah } from "./money";
 
 const MAX_AMOUNT = 1_000_000_000_000;
@@ -65,6 +66,12 @@ export const walletSchema = z.object({
     .transform((v) => v || null),
   pattern: z
     .enum(["", "plain", "mesh", "lines", "waves", "rings"])
+    .optional()
+    .transform((v) => v || null),
+  /** Key from lib/bank-logos.ts; "" = pick from the wallet name, "none" = no logo */
+  logo: z
+    .string()
+    .refine((v) => v === "" || v === "none" || !!bankLogo(v), { error: "Logo tidak dikenal" })
     .optional()
     .transform((v) => v || null),
 });

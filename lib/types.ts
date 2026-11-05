@@ -10,6 +10,8 @@ export type Wallet = {
   balance: number;
   color: string | null;
   pattern: string | null;
+  /** Key of a bank logo (lib/bank-logos.ts); null = follow the name (lib/bank-logo-match.ts), "none" = no logo. */
+  logo: string | null;
   /** Last 4 digits when card details are stored (bank/credit); the rest is encrypted server-side. */
   card_last4: string | null;
   /** Credit limit of a credit card / Pay Later wallet; null = not filled in (and for every other type). */

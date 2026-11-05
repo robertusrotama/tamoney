@@ -2,13 +2,15 @@ import type { ReactNode } from "react";
 import { T } from "@/components/I18n";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
+import { resolveBankLogo } from "@/lib/bank-logo-match";
 import { WALLET_TYPE_LABEL, type WalletType } from "@/lib/types";
 import { isLoan, loanUsage } from "@/lib/wallet-groups";
+import { BankLogo } from "./BankLogo";
 import { WALLET_ICON, cardInk, cardStyle } from "./style";
 
 export const CARD_H = 212; // px; the stack's overlap math depends on a fixed card height
 
-type Face = { name: string; type: WalletType; balance: number; color?: string | null; pattern?: string | null; credit_limit?: number | null };
+type Face = { name: string; type: WalletType; balance: number; color?: string | null; pattern?: string | null; logo?: string | null; credit_limit?: number | null };
 
 /**
  * The card's back: magnetic stripe, a signature panel with the holder, and the number + expiry.
@@ -42,6 +44,7 @@ export function WalletBack({ wallet, card, className = "" }: { wallet: Face; car
 export function WalletFace({ wallet, actions, card, className = "" }: { wallet: Face; actions?: ReactNode; card?: { number: string; expiry?: string; holder?: string }; className?: string }) {
   const ink = cardInk(wallet);
   const muted = ink === "text-black" ? "text-black/60" : "text-white/75";
+  const logo = resolveBankLogo(wallet.logo, wallet.name);
   // Credit card / Pay Later: the card shows its limit, with what is used and what is left under the name.
   const loan = isLoan(wallet.type);
   const limit = wallet.credit_limit ?? null;
@@ -53,9 +56,13 @@ export function WalletFace({ wallet, actions, card, className = "" }: { wallet: 
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/90 text-black/75">
-            <Icon name={WALLET_ICON[wallet.type]} className="text-[18px]" filled />
-          </span>
+          {logo ? (
+            <BankLogo logo={logo.key} />
+          ) : (
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/90 text-black/75">
+              <Icon name={WALLET_ICON[wallet.type]} className="text-[18px]" filled />
+            </span>
+          )}
           <div className="min-w-0">
             <p className="truncate text-[19px] font-semibold tracking-[-0.01em]">{wallet.name}</p>
             {loan && (

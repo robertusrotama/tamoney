@@ -38,6 +38,7 @@ Satu catatan per keputusan atau fakta proyek. Keputusan baru → catatan baru di
 - [[ponytail-coding-style]]
 - [[pintasan-iphone]]
 - [[bank-email-autocatat]]
+- [[wallet-bank-logo]]
 - [[notif-push-autocatat]]
 - [[nav-tiga-menu]]
 - [[dompet-saving-loan-other]]

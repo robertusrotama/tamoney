@@ -14,6 +14,7 @@ import { Icon } from "@/components/ui/Icon";
 import { WALLET_TYPE_LABEL, type Wallet, type WalletType } from "@/lib/types";
 import { balanceCarriesOver, isLoan, shownBalance } from "@/lib/wallet-groups";
 import { CARD_COLORS, CARD_PATTERNS, WALLET_ICON, cardStyle, type CardColor, type CardPattern } from "./style";
+import { LogoPicker } from "./LogoPicker";
 import { WalletFace } from "./WalletFace";
 
 function WalletForm({ wallet, defaultType, onDone }: { wallet?: Wallet; defaultType?: WalletType; onDone: () => void }) {
@@ -24,7 +25,8 @@ function WalletForm({ wallet, defaultType, onDone }: { wallet?: Wallet; defaultT
   const [type, setType] = useState<WalletType>(wallet?.type ?? defaultType ?? "cash");
   const [color, setColor] = useState(wallet?.color ?? "");
   const [pattern, setPattern] = useState(wallet?.pattern ?? "");
-  const look = { type, color: color || null, pattern: pattern || null };
+  const [logo, setLogo] = useState(wallet?.logo ?? "");
+  const look = { type, color: color || null, pattern: pattern || null, logo: logo || null };
   const cardType = type === "bank" || type === "credit";
   const loan = isLoan(type);
   // Switching between loan and non-loan would turn a debt into money (or back): the balance is then left as it is.
@@ -37,6 +39,7 @@ function WalletForm({ wallet, defaultType, onDone }: { wallet?: Wallet; defaultT
       {wallet && <input type="hidden" name="id" value={wallet.id} />}
       <input type="hidden" name="color" value={color} />
       <input type="hidden" name="pattern" value={pattern} />
+      <input type="hidden" name="logo" value={logo} />
 
       <WalletFace wallet={{ ...look, name: name || t("Dompet baru"), balance: wallet?.balance ?? 0, credit_limit: wallet?.credit_limit ?? null }} />
 
@@ -117,6 +120,8 @@ function WalletForm({ wallet, defaultType, onDone }: { wallet?: Wallet; defaultT
           )}
         </div>
       )}
+
+      <LogoPicker value={logo} name={name} onChange={setLogo} />
 
       <fieldset className="space-y-2">
         <legend className="px-1 text-[13px] text-on-surface-variant">{t("Warna kartu")}</legend>
