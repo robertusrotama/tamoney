@@ -69,7 +69,8 @@ export async function BudgetView({ s, wallets, sp }: { s: PlanningState; wallets
               className={`block text-[clamp(2rem,1.5rem+2.5vw,2.75rem)] leading-tight font-bold tracking-[-0.03em] ${leftover < 0 ? "text-negative" : ""}`}
             />
           </div>
-          <div className="flex w-full items-center gap-1 sm:w-auto">
+          {/* every control in the bar is 40px (direct children only, so dialog forms are untouched) */}
+          <div className="flex w-full items-center gap-1 sm:w-auto [&>*>button]:h-10! [&>*>*>button]:h-10! [&>button]:size-10!">
             <PeriodPicker
               value={period.month.slice(0, 7)}
               options={[...s.periods].reverse().map((p) => ({ value: p.month.slice(0, 7), label: monthLabel(p.month, locale) }))}

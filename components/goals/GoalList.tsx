@@ -178,9 +178,12 @@ export function GoalList({
             )}
           </p>
         </div>
-        <GoalDialog wallets={wallets} payday={payday} periodMonth={periodMonth}>
-          <Icon name="add" className="text-[18px]" /> Buat goal
-        </GoalDialog>
+        {/* data-add: visible on the web, hidden on phones where the + presses it */}
+        <span className="sr-only md:not-sr-only">
+          <GoalDialog wallets={wallets} payday={payday} periodMonth={periodMonth}>
+            <Icon name="add" className="text-[18px]" /> Buat goal
+          </GoalDialog>
+        </span>
       </div>
 
       {active.length === 0 ? (

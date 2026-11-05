@@ -126,9 +126,12 @@ export function BillList({
           <Money value={monthTotal(active, today.slice(0, 7))} className="block text-[34px] leading-tight font-bold tracking-[-0.02em]" />
           <p className="text-[15px] text-on-surface-variant">{active.length} tagihan rutin aktif</p>
         </div>
-        <BillDialog wallets={wallets} categories={categories}>
-          <Icon name="add" className="text-[18px]" /> Tambah tagihan
-        </BillDialog>
+        {/* data-add: visible on the web, hidden on phones where the + presses it */}
+        <span className="sr-only md:not-sr-only">
+          <BillDialog wallets={wallets} categories={categories}>
+            <Icon name="add" className="text-[18px]" /> Tambah tagihan
+          </BillDialog>
+        </span>
       </div>
 
       {active.length === 0 && (
