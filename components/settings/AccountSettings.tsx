@@ -18,7 +18,8 @@ import { signOut } from "@/lib/actions/auth";
 import { LANG_COOKIE, type Lang } from "@/lib/i18n";
 import type { Wallet } from "@/lib/types";
 
-const card = "rounded-[14px] bg-card p-4";
+/** Forms sit inside a grouped card (page.tsx), so no surface of their own. */
+const card = "p-4";
 
 export function ProfileForm({ profile }: { profile: Profile }) {
   const t = useT();
@@ -187,33 +188,59 @@ export function UsernameForm({ username }: { username: string | null }) {
   );
 }
 
+/** Email (read-only) and password. The password form stays folded until "Ganti password" is tapped. */
 export function PasswordForm({ email }: { email: string }) {
   const t = useT();
-  const { state, pending, onSubmit, version } = useFormDone(changePassword);
+  const [open, setOpen] = useState(false);
+  const done = useCallback(() => setOpen(false), []);
+  const { state, pending, onSubmit, version } = useFormDone(changePassword, done);
   return (
-    <form method="post" onSubmit={onSubmit} key={version} className={`${card} space-y-4`}>
-      <Field label="Email">
-        <Input value={email} readOnly disabled autoComplete="username" />
-      </Field>
-      <Field label={t("Password saat ini")}>
-        <PasswordField name="current" autoComplete="current-password" required />
-      </Field>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("Password baru")} hint={t("Minimal 8 karakter")}>
-          <PasswordField name="password" autoComplete="new-password" required minLength={8} />
-        </Field>
-        <Field label={t("Ulangi password baru")}>
-          <PasswordField name="confirm" autoComplete="new-password" required minLength={8} />
-        </Field>
-      </div>
-      <FormError message={state.error} />
-      <div className="flex items-center justify-end gap-3">
-        {version > 0 && !state.error && <span className="text-[13px] text-positive">{t("Password diganti")}</span>}
-        <Button type="submit" disabled={pending}>
-          {pending ? t("Menyimpan…") : t("Ganti password")}
+    <div>
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
+        <div className="min-w-0">
+          <p className="text-[13px] text-on-surface-variant">Email</p>
+          <p className="truncate text-[17px]">{email}</p>
+        </div>
+        <Button type="button" variant="tonal" size="sm" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+          {open ? t("Batal") : t("Ganti password")}
         </Button>
       </div>
-    </form>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.form
+            method="post"
+            onSubmit={onSubmit}
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ type: "spring", bounce: 0, duration: 0.35 }}
+            className="overflow-hidden"
+          >
+            <div className="space-y-4 px-4 pb-4">
+              <input type="text" value={email} readOnly hidden autoComplete="username" />
+              <Field label={t("Password saat ini")}>
+                <PasswordField name="current" autoComplete="current-password" required />
+              </Field>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label={t("Password baru")} hint={t("Minimal 8 karakter")}>
+                  <PasswordField name="password" autoComplete="new-password" required minLength={8} />
+                </Field>
+                <Field label={t("Ulangi password baru")}>
+                  <PasswordField name="confirm" autoComplete="new-password" required minLength={8} />
+                </Field>
+              </div>
+              <FormError message={state.error} />
+              <div className="flex justify-end">
+                <Button type="submit" disabled={pending}>
+                  {pending ? t("Menyimpan…") : t("Simpan password")}
+                </Button>
+              </div>
+            </div>
+          </motion.form>
+        )}
+      </AnimatePresence>
+      {!open && version > 0 && !state.error && <p className="px-4 pb-3 text-[13px] text-positive">{t("Password diganti")}</p>}
+    </div>
   );
 }
 

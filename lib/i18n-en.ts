@@ -401,6 +401,7 @@ export const EN: Record<string, string> = {
   "{x} lagi bulan ini": "{x} more this month",
   "/ transaksi": "/ transaction",
   "Akun": "Account",
+  "Pintasan": "Shortcuts",
   "Alokasi": "Allocation",
   "Aman per hari": "Safe per day",
   "Arsip": "Archived",
