@@ -34,7 +34,7 @@ export function WalletTabs({ wallets }: { wallets: Wallet[] }) {
     <div className="space-y-6">
       <div className="sm:max-w-sm">
         <Segmented
-          glass
+          pill
           value={tab}
           onChange={set}
           options={[

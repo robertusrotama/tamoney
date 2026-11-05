@@ -24,7 +24,7 @@ export function PlanTabs({ budget, goals, bills }: { budget: ReactNode; goals: R
     <div className="space-y-8 sm:space-y-6">
       <div className="sm:max-w-sm">
         <Segmented
-          glass
+          pill
           value={current}
           onChange={set}
           options={[

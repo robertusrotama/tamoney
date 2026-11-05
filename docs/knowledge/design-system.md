@@ -56,7 +56,7 @@ Shell mengambang di atas konten (gaya iOS 26), dibuat dari bagian Materials skil
 Dipakai: sidebar mengambang (desktop), tab bar kapsul mengambang (mobile), kapsul header (Catat + akun), pemilih bulan.
 
 ### Refraksi quick-liquid (Chromium saja)
-- Permukaan `.glass` tertentu (pil merek dan kluster header, tab bar HP, `Segmented glass`, kartu auth) memasang `GlassLens`: refraksi SVG sungguhan di belakang isi. Di browser lain `.glass` apa adanya. Detail dan cara menambah permukaan baru: [[liquid-glass-quick-liquid]].
+- Permukaan `.glass` tertentu (pil merek dan kluster header, tab bar HP, kartu auth) memasang `GlassLens`: refraksi SVG sungguhan di belakang isi. Di browser lain `.glass` apa adanya. Detail dan cara menambah permukaan baru: [[liquid-glass-quick-liquid]].
 
 ### Sidebar
 - Lebar 232px, ciut ke 64px lewat tombol `left_panel_close/open`. Status disimpan di cookie `sb_collapsed` (dibaca server → tidak ada lompatan saat load).

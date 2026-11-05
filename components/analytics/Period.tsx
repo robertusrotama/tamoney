@@ -120,7 +120,7 @@ function RangePanel({ period, today, onPick }: { period: Period; today: string; 
               {t("Terapkan")}
             </Button>
           </div>
-          <Segmented glass value={unit} onChange={setUnit} options={UNITS.map((u) => ({ ...u, label: t(u.label) }))} />
+          <Segmented pill value={unit} onChange={setUnit} options={UNITS.map((u) => ({ ...u, label: t(u.label) }))} />
         </div>
       </section>
 

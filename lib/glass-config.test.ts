@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest";
 import { glassConfig } from "./glass-config";
 
 describe("glassConfig", () => {
-  it("uses the thin material for bars, pills and segments", () => {
+  it("uses the thin material for bars and pills", () => {
     expect(glassConfig("bar", "dark")).toEqual({ material: "thin", quality: "medium", appearance: "dark", refractionMode: "svg" });
     expect(glassConfig("pill", "light").material).toBe("thin");
-    expect(glassConfig("segment", "light").material).toBe("thin");
   });
 
   it("uses regular for cards and thick for panels and the sidebar", () => {
@@ -24,12 +23,6 @@ describe("glassConfig", () => {
     expect(glassConfig("panel", "light")).toMatchObject({ tint: "250, 250, 252", tintOpacity: 0.8 });
     expect(glassConfig("panel", "dark")).toMatchObject({ tint: "36, 36, 38", tintOpacity: 0.8 });
     expect(glassConfig("sidebar", "light")).toMatchObject({ tint: "250, 250, 252", tintOpacity: 0.8 });
-  });
-
-  it("draws no drop shadow under segmented tabs (elevation 0), and leaves it to the engine elsewhere", () => {
-    expect(glassConfig("segment", "light")).toMatchObject({ elevation: 0 });
-    expect(glassConfig("segment", "dark")).toMatchObject({ elevation: 0 });
-    expect(glassConfig("pill", "light")).not.toHaveProperty("elevation");
   });
 
   it("leaves the tint to the material on the other surfaces", () => {

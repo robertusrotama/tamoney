@@ -162,7 +162,7 @@ export function CategoryView({
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 px-1 sm:mb-2">
           <h2 className={h2}>{t("Per {unit}", { unit: chartUnit === "hari" ? t("Hari") : chartUnit === "minggu" ? t("Minggu") : t("Bulan") })}</h2>
           <div className="w-full sm:w-80">
-            <Segmented glass value={grouping} onChange={(kelompok) => set({ kelompok })} options={GROUPS.map((g) => ({ ...g, label: t(g.label) }))} />
+            <Segmented pill value={grouping} onChange={(kelompok) => set({ kelompok })} options={GROUPS.map((g) => ({ ...g, label: t(g.label) }))} />
           </div>
         </div>
         <Card>

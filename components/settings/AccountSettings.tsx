@@ -231,7 +231,7 @@ export function ThemePicker({ initial }: { initial: Theme }) {
   };
   return (
     <Segmented
-      glass
+      pill
       value={theme}
       onChange={pick}
       options={[
@@ -254,7 +254,7 @@ export function LangPicker({ initial }: { initial: Lang }) {
   };
   return (
     <Segmented
-      glass
+      pill
       value={lang}
       onChange={pick}
       options={[
