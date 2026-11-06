@@ -37,6 +37,7 @@ export function TxForm({
   onDone,
   budgetPeriod,
   prefill,
+  external,
 }: {
   wallets: Wallet[];
   categories: Category[];
@@ -47,6 +48,8 @@ export function TxForm({
   budgetPeriod?: { id: string; label: string };
   /** A detected receipt (Catat → Pakai foto): the form opens filled in, to check and save. */
   prefill?: ReceiptDraft;
+  /** Saved by a button outside (the Catat card's Simpan): no save control of its own, and the form gets an id for it. */
+  external?: boolean;
 }) {
   // Captured at submit, handed to onDone once the save succeeds.
   const last = useRef<Saved>(undefined);
@@ -144,6 +147,7 @@ export function TxForm({
                 <TransferForm
                   wallets={wallets}
                   onDone={onDone}
+                  external={external}
                   prefill={
                     scan?.kind === "transfer"
                       ? { walletId: scan.walletId, toWalletId: scan.toWalletId, amount: scan.amount, note: scan.note, date: scan.date }
@@ -154,6 +158,7 @@ export function TxForm({
             ) : (
               <form
                 method="post"
+                id={external ? "catat-form" : undefined}
                 key={version}
                 onSubmit={(e) => {
                   last.current = { kind, amount: total, label: category?.name ?? t("Tanpa kategori"), icon: category?.icon ?? (kind === "income" ? "south_west" : "north_east"), origin: saveOrigin(e.currentTarget) };
@@ -259,9 +264,11 @@ export function TxForm({
                   )}
 
                   <FormError message={state.error} />
-                  <div className="pt-4">
-                    <SlideToSave label={pending ? t("Menyimpan…") : t("Geser untuk simpan")} buttonLabel={pending ? t("Menyimpan…") : t("Simpan")} pending={pending} blocked={!total} onBlocked={openPad} />
-                  </div>
+                  {!external && (
+                    <div className="pt-4">
+                      <SlideToSave label={pending ? t("Menyimpan…") : t("Geser untuk simpan")} buttonLabel={pending ? t("Menyimpan…") : t("Simpan")} pending={pending} blocked={!total} onBlocked={openPad} />
+                    </div>
+                  )}
                 </div>
               </form>
             )}

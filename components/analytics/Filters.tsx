@@ -19,11 +19,16 @@ export function MultiSelect({
   options,
   selected,
   onChange,
+  chip,
+  icon,
 }: {
   label: string;
   options: Option[];
   selected: string[];
   onChange: (next: string[]) => void;
+  chip?: boolean;
+  /** the trigger shows this icon instead of the label (the label stays its accessible name and the panel title) */
+  icon?: string;
 }) {
   const t = useT();
   const set = new Set(selected);
@@ -33,9 +38,11 @@ export function MultiSelect({
   return (
     <Popover
       active={selected.length > 0}
+      variant={chip ? "chip" : "pill"}
+      ariaLabel={icon ? label : undefined}
       label={
         <>
-          {label}
+          {icon ? <Icon name={icon} className="text-[20px]" /> : label}
           {selected.length > 0 && (
             <motion.span
               key={selected.length}
@@ -88,16 +95,27 @@ export function SingleSelect({
   value,
   onChange,
   defaultValue,
+  chip,
+  icon,
 }: {
   label: string;
   options: Option[];
   value: string;
   onChange: (v: string) => void;
   defaultValue: string;
+  chip?: boolean;
+  /** the trigger shows this icon instead of the label (the label stays its accessible name) */
+  icon?: string;
 }) {
   const current = options.find((o) => o.value === value) ?? options[0];
   return (
-    <Popover active={value !== defaultValue} width={220} label={`${label}: ${current.label}`}>
+    <Popover
+      active={value !== defaultValue}
+      width={220}
+      variant={chip ? "chip" : "pill"}
+      ariaLabel={`${label}: ${current.label}`}
+      label={icon ? <Icon name={icon} className="text-[20px]" /> : chip ? current.label : `${label}: ${current.label}`}
+    >
       {(close) => (
         <div role="radiogroup" aria-label={label}>
           {options.map((o) => (
@@ -123,11 +141,18 @@ export function SingleSelect({
 }
 
 /** Search with our own clear button (the native one differs per browser). */
-export function SearchField({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
+export function SearchField({ value, onChange, placeholder, chip }: { value: string; onChange: (v: string) => void; placeholder?: string; chip?: boolean }) {
   const t = useT();
   const { focused, focusProps } = useFocusWithin();
   return (
-    <div {...focusProps} className={`${fieldClass} h-10! flex items-center gap-2 bg-card pr-1.5`}>
+    <div
+      {...focusProps}
+      className={
+        chip
+          ? "relative flex h-10 w-full items-center gap-2 rounded-full bg-inset pr-1.5 pl-4 text-[13px]"
+          : `${fieldClass} h-10! flex items-center gap-2 bg-card pr-1.5`
+      }
+    >
       <Ring on={focused} />
       <Icon name="search" className="text-[20px] text-on-surface-variant" />
       <input
@@ -144,8 +169,8 @@ export function SearchField({ value, onChange, placeholder }: { value: string; o
       <AnimatePresence>
         {value && (
           <motion.span key="clear" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}>
-            <IconButton onClick={() => onChange("")} aria-label={t("Hapus pencarian")} className="size-8">
-              <Icon name="cancel" className="text-[18px]" filled />
+            <IconButton onClick={() => onChange("")} aria-label={t("Hapus pencarian")} className={chip ? "size-7!" : "size-8"}>
+              <Icon name="cancel" className={chip ? "text-[16px]" : "text-[18px]"} filled />
             </IconButton>
           </motion.span>
         )}

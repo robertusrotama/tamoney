@@ -1,0 +1,363 @@
+"use client";
+
+import { motion } from "motion/react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
+import { dayHeader } from "@/components/analytics/AnalyticsView";
+import { useLocale, useT } from "@/components/I18n";
+import { TxActions } from "@/components/transactions/TxActions";
+import { TxCard, useOpenRow } from "@/components/transactions/TxCard";
+import { Button, IconButton } from "@/components/ui/Button";
+import { useConfirm } from "@/components/ui/Confirm";
+import { Dialog, useDialog } from "@/components/ui/Dialog";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { FormError } from "@/components/ui/Field";
+import { Icon } from "@/components/ui/Icon";
+import { Money } from "@/components/ui/Money";
+import { revealCard, setWalletArchived } from "@/lib/actions/wallets";
+import type { CardData } from "@/lib/card-crypto";
+import type { CardNetwork } from "@/lib/card-network";
+import { groupTxs } from "@/lib/drilldown";
+import type { TxWithCategory } from "@/lib/queries";
+import type { Category, Wallet } from "@/lib/types";
+import { defaultTypeForTab, isLoan, shownBalance, walletGroup, walletTab, type WalletGroup } from "@/lib/wallet-groups";
+import { AddWalletButton } from "./AddWalletButton";
+import { FlipPanel } from "@/components/ui/FlipPanel";
+import { FlipCard } from "./FlipCard";
+import { WALLET_ICON } from "./style";
+import { CARD_H, WalletBack, WalletFace } from "./WalletFace";
+import { WalletForm } from "./WalletForm";
+
+const STRIP = 52; // how much of each card behind the front one shows in the stack
+const enter = { initial: { opacity: 0, y: 14, scale: 0.98 }, animate: { opacity: 1, y: 0, scale: 1 }, transition: { type: "spring", bounce: 0, duration: 0.4 } } as const;
+const RECENT = 30; // transactions listed under the open card
+const groups4 = (n: string) => n.replace(/(.{4})/g, "$1 ").trim();
+const masked = (w: Wallet) => (w.card_last4 ? { number: `•••• ${w.card_last4}` } : undefined);
+
+function RestoreButton({ id }: { id: string }) {
+  const [pending, start] = useTransition();
+  const t = useT();
+  return (
+    <Button variant="tonal" size="sm" disabled={pending} onClick={() => start(() => void setWalletArchived(id, false))}>
+      {t("Pulihkan")}
+    </Button>
+  );
+}
+
+/**
+ * Dompet: a stack of the tab's cards on the left (press one to pick it), the picked card in full on the right.
+ * Press the card to turn it over (the details are decrypted on the server only then), and its recent
+ * transactions sit below, opening like the ones in Riwayat.
+ */
+export function DompetView({
+  wallets,
+  archived,
+  allWallets,
+  categories,
+  txs,
+  networks,
+}: {
+  /** active wallets */
+  wallets: Wallet[];
+  archived: Wallet[];
+  /** active and archived: a transaction may still point at an archived one */
+  allWallets: Wallet[];
+  categories: Category[];
+  txs: TxWithCategory[];
+  networks: Record<string, CardNetwork>;
+}) {
+  const t = useT();
+  const locale = useLocale();
+  const tab = walletTab(useSearchParams().get("tab"));
+  const setTab = (v: WalletGroup) => {
+    const sp = new URLSearchParams(window.location.search);
+    sp.set("tab", v);
+    window.history.replaceState(null, "", `${window.location.pathname}?${sp}`);
+  };
+  const shown = wallets.filter((w) => walletGroup(w.type) === tab);
+  const [pick, setPick] = useState<string | null>(null);
+  const current = shown.find((w) => w.id === pick) ?? shown[0] ?? null;
+  const id = current?.id ?? null;
+
+  const [flipped, setFlipped] = useState(false);
+  const [card, setCard] = useState<CardData | null>(null);
+  const [error, setError] = useState<string>();
+  const [seen, setSeen] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [, start] = useTransition();
+  // Another card is open: forget the previous one's turned state and revealed details (adjusted during render).
+  if (id !== seen) {
+    setSeen(id);
+    setFlipped(false);
+    setCard(null);
+    setError(undefined);
+    setEditing(false);
+  }
+  // Turning the card over decrypts its details on the server; turning it back clears them once it is face up again.
+  const flip = () => {
+    if (flipped) return setFlipped(false);
+    setFlipped(true);
+    if (card || !id) return;
+    start(async () => {
+      const res = await revealCard(id);
+      setError(res.error);
+      setCard(res.card ?? null);
+      if (res.error) setFlipped(false);
+    });
+  };
+
+  // Tambah Dompet turns the list card over into the wallet form (desktop); `opens` gives every opening a fresh form.
+  const [adding, setAdding] = useState(false);
+  const [opens, setOpens] = useState(0);
+  useEffect(() => {
+    if (!adding) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !document.querySelector("dialog[open]") && setAdding(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [adding]);
+
+  const [confirm, confirmDialog] = useConfirm();
+  const archive = async () => {
+    if (!current) return;
+    const ok = await confirm({
+      title: t("Arsipkan {name}?", { name: current.name }),
+      message: t("Dompet disembunyikan dari pilihan dan total saldo. Riwayat transaksinya tetap tersimpan dan bisa dipulihkan kapan saja."),
+      confirmLabel: t("Arsipkan"),
+    });
+    if (ok) start(() => void setWalletArchived(current.id, true));
+  };
+
+  const row = useOpenRow();
+  const arc = useDialog();
+  const names = new Map(allWallets.map((w) => [w.id, w.name]));
+  const walletName = (wid: string) => names.get(wid) ?? "—";
+  const mine = current ? txs.filter((x) => x.wallet_id === current.id || x.to_wallet_id === current.id).slice(0, RECENT) : [];
+  const face = current?.card_last4
+    ? card
+      ? { number: groups4(card.number), expiry: card.expiry, holder: card.holder || undefined }
+      : { number: `•••• •••• •••• ${current.card_last4}`, expiry: "••/••" }
+    : null;
+  const tabs: { value: WalletGroup; label: string }[] = [
+    { value: "saving", label: t("Saving") },
+    { value: "loan", label: t("Loan") },
+    { value: "other", label: t("Other") },
+  ];
+
+  return (
+    // The frame (nav, profile) is in the layout: these containers fill its grid.
+    <>
+      <FlipPanel
+        className="md:col-start-1 md:row-start-3 md:min-h-0"
+        flipped={adding}
+        title={t("Tambah Dompet")}
+        onClose={() => setAdding(false)}
+        back={opens > 0 && <WalletForm key={opens} external defaultType={defaultTypeForTab(tab)} onDone={() => setAdding(false)} />}
+        front={
+          <>
+            <div role="tablist" className="flex shrink-0 gap-1">
+              {tabs.map((o) => (
+                <motion.button
+                  key={o.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={o.value === tab}
+                  onClick={() => setTab(o.value)}
+                  whileTap={{ scale: 0.96 }}
+                  className="relative flex h-9 items-center rounded-full bg-inset px-4 text-[14px] font-medium focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                >
+                  {/* one blue pill that slides to the picked tab */}
+                  {o.value === tab && (
+                    <motion.span
+                      layoutId="dompet-tab"
+                      transition={{ type: "spring", bounce: 0, duration: 0.35 }}
+                      className="absolute inset-0 rounded-full bg-primary"
+                    />
+                  )}
+                  <span className={`relative transition-colors duration-200 ${o.value === tab ? "text-on-primary" : "text-on-surface"}`}>{o.label}</span>
+                </motion.button>
+              ))}
+            </div>
+            {shown.length === 0 ? (
+              <EmptyState icon="account_balance_wallet" title={t("Belum ada dompet di sini")}>
+                <p className="text-[15px]">{t("Ketuk Tambah untuk membuat dompet dengan jenis di kelompok ini.")}</p>
+              </EmptyState>
+            ) : (
+              // negative margin + padding: room inside the scrolling box for the lifted card and its shadow, so neither is cut off
+              <div className="-mx-5 -mt-3 -mb-8 flex flex-col px-5 pt-3 pb-8 md:min-h-0 md:flex-1 md:overflow-y-auto [&>*]:shrink-0">
+                {shown.map((w, i) => (
+                  <motion.button
+                    key={w.id}
+                    type="button"
+                    onClick={() => setPick(w.id)}
+                    aria-pressed={w.id === id}
+                    aria-label={t("Buka kartu {name}", { name: w.name })}
+                    animate={{ y: w.id === id ? -8 : 0 }}
+                    whileHover={{ y: -8 }}
+                    whileTap={{ scale: 0.98 }}
+                    transition={{ type: "spring", bounce: 0, duration: 0.3 }}
+                    style={{ zIndex: i + 1, marginBottom: i < shown.length - 1 ? STRIP - CARD_H : 0 }}
+                    className="relative w-full rounded-[16px] text-left outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <WalletFace wallet={w} card={masked(w)} network={networks[w.id]} />
+                  </motion.button>
+                ))}
+              </div>
+            )}
+          </>
+        }
+      />
+      <div className="hidden md:col-start-1 md:row-start-4 md:block">
+        <motion.button
+          // while the card is turned over this saves the form inside it (the form has no button of its own)
+          {...(adding
+            ? { type: "submit" as const, form: "wallet-form" }
+            : {
+                type: "button" as const,
+                onClick: () => {
+                  setOpens((n) => n + 1);
+                  setAdding(true);
+                },
+              })}
+          whileTap={{ scale: 0.97 }}
+          className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-[15px] font-semibold text-on-primary"
+        >
+          {adding ? (
+            t("Simpan")
+          ) : (
+            <>
+              <Icon name="add" className="text-[18px]" /> {t("Tambah Dompet")}
+            </>
+          )}
+        </motion.button>
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-4 md:col-start-2 md:row-span-4 md:row-start-1 md:min-h-0">
+        <section className="flex flex-col gap-3 rounded-[24px] bg-card p-3 md:min-h-0 md:flex-1 md:p-4">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-2 py-1">
+            {editing ? (
+              <div className="flex items-center gap-2">
+                <IconButton onClick={() => setEditing(false)} aria-label={t("Kembali")}>
+                  <Icon name="arrow_back" className="text-[20px]" />
+                </IconButton>
+                <h2 className="text-[18px] font-semibold tracking-[-0.01em]">{t("Ubah Dompet")}</h2>
+              </div>
+            ) : (
+              <>
+                <h2 className="text-[18px] font-semibold tracking-[-0.01em]">{t("Dompet")}</h2>
+                <div className="flex items-center gap-2">
+                  <AddWalletButton />
+                  {current && (
+                    <Button variant="tonal" size="sm" onClick={() => setEditing(true)} aria-label={t("Ubah {name}", { name: current.name })}>
+                      {t("Ubah")}
+                    </Button>
+                  )}
+                  {current && (
+                    <Button size="sm" onClick={archive} aria-label={t("Arsipkan {name}", { name: current.name })}>
+                      {t("Arsipkan")}
+                    </Button>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+          {confirmDialog}
+
+          {current && editing ? (
+            <motion.div key="edit" {...enter} className="px-2 pb-2 md:min-h-0 md:flex-1 md:overflow-y-auto">
+              <WalletForm key={current.id} wallet={current} onDone={() => setEditing(false)} />
+            </motion.div>
+          ) : current ? (
+            // [&>*]:shrink-0: the card must keep its height, the box scrolls instead
+            <motion.div key="view" {...enter} className="flex flex-col gap-3 md:min-h-0 md:flex-1 md:overflow-y-auto [&>*]:shrink-0">
+              {face ? (
+                <FlipCard
+                  name={current.name}
+                  flipped={flipped}
+                  onToggle={flip}
+                  onFront={() => setCard(null)}
+                  front={<WalletFace wallet={current} card={masked(current)} network={networks[current.id]} />}
+                  back={<WalletBack wallet={current} card={face} network={networks[current.id]} />}
+                />
+              ) : (
+                <WalletFace wallet={current} network={networks[current.id]} />
+              )}
+              <FormError message={error} />
+              {face && <p className="text-center text-[13px] text-on-surface-variant">{t("Ketuk kartu untuk melihat sisi belakang")}</p>}
+
+              {mine.length === 0 ? (
+                <p className="px-2 py-6 text-center text-[13px] text-on-surface-variant">{t("Belum ada transaksi.")}</p>
+              ) : (
+                <div className="space-y-2">
+                  {groupTxs(mine, "hari", "desc").map((g) => (
+                    <div key={g.key} className="space-y-2">
+                      <p className="px-2 pt-3 pb-1 text-[13px] text-on-surface-variant">{dayHeader(g.key, locale)}</p>
+                      {g.items.map((x) => (
+                        <TxCard
+                          key={x.id}
+                          tx={x}
+                          walletName={walletName}
+                          open={row.isOpen(x.id)}
+                          onToggle={() => row.toggle(x.id)}
+                          actions={<TxActions tiles tx={x} allWallets={allWallets} categories={categories} />}
+                        />
+                      ))}
+                    </div>
+                  ))}
+                  <div className="flex justify-center pt-2">
+                    <Link
+                      href={`/?dompet=${current.id}`}
+                      className="inline-flex h-8 items-center rounded-full px-3.5 text-[13px] font-semibold text-primary hover:bg-primary-container focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                    >
+                      {t("Lihat semua")}
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          ) : (
+            <EmptyState icon="account_balance_wallet" title={t("Belum ada dompet")}>
+              <p className="text-[15px]">{t("Buat dompet pertama: tunai, rekening bank, e-wallet, atau kartu kredit.")}</p>
+            </EmptyState>
+          )}
+        </section>
+
+        {archived.length > 0 && (
+          <section className="flex shrink-0 items-center justify-between gap-3 rounded-[28px] bg-card py-3 pr-3 pl-6">
+            <p className="flex items-center gap-2 text-[14px] text-on-surface-variant">
+              <span aria-hidden className="size-2 shrink-0 rounded-full bg-on-surface-variant" />
+              {t("{n} dompet diarsipkan", { n: archived.length })}
+            </p>
+            <button
+              type="button"
+              onClick={arc.show}
+              className="flex h-9 shrink-0 items-center rounded-full bg-inset px-[18px] text-[14px] font-medium hover:bg-surface-dim focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+            >
+              {t("Lihat")}
+            </button>
+          </section>
+        )}
+      </div>
+
+      <Dialog open={arc.open} origin={arc.origin} onClose={arc.close} title={t("Diarsipkan")}>
+        <p className="mb-3 text-[13px] text-on-surface-variant">{t("Tidak muncul di pilihan dan total saldo. Riwayatnya tetap tersimpan.")}</p>
+        <ul className="overflow-hidden rounded-[16px] bg-inset">
+          {archived.map((w) => (
+            <li key={w.id} className="flex items-center gap-3 border-b border-outline px-4 py-2.5 last:border-0">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-card text-on-surface-variant">
+                <Icon name={WALLET_ICON[w.type]} className="text-[19px]" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[17px]">{w.name}</p>
+                <p className="text-[13px] text-on-surface-variant">
+                  {isLoan(w.type) ? t("Terakhir terpakai") : t("Saldo terakhir")} <Money value={shownBalance(w.type, w.balance)} />
+                </p>
+              </div>
+              <RestoreButton id={w.id} />
+            </li>
+          ))}
+        </ul>
+      </Dialog>
+    </>
+  );
+}

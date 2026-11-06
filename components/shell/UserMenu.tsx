@@ -13,7 +13,7 @@ import { HeaderPanel } from "./HeaderPanel";
 const item = "flex h-12 w-full items-center gap-3 rounded-[12px] px-3 text-[17px] hover:bg-surface-dim focus-visible:bg-surface-dim focus-visible:outline-none";
 
 /** Profile menu: same panel and motion as the notification bell. */
-export function UserMenu({ profile, email }: { profile: Profile; email: string }) {
+export function UserMenu({ profile, email, size, square }: { profile: Profile; email: string; size?: number; square?: boolean }) {
   const t = useT();
   const [confirm, dialog] = useConfirm();
   const formRef = useRef<HTMLFormElement>(null);
@@ -42,9 +42,9 @@ export function UserMenu({ profile, email }: { profile: Profile; email: string }
             aria-label={t("Akun {name}", { name: profile.display_name })}
             whileTap={{ scale: 0.92 }}
             animate={{ scale: open ? 1.06 : 1 }}
-            className="flex rounded-full focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+            className={`flex focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${square ? "rounded-[24px]" : "rounded-full"}`}
           >
-            <Avatar profile={profile} />
+            <Avatar profile={profile} size={size} square={square} />
           </motion.button>
         )}
       >

@@ -2,291 +2,169 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useT } from "@/components/I18n";
-import { GlassLens } from "@/components/ui/GlassLens";
 import { Icon } from "@/components/ui/Icon";
-import { isActive, NAV_ITEMS } from "./active";
-import { SIDEBAR_COOKIE } from "./prefs";
+import { isActive, isFramed, NAV_ITEMS } from "./active";
+import { CatatButton } from "./QuickAdd";
 
-type Item = { href: string; label: string; icon: string };
-const ITEMS: readonly Item[] = NAV_ITEMS;
+const SPRING = { type: "spring", bounce: 0, duration: 0.4 } as const;
 
-const SETTINGS: Item = { href: "/pengaturan", label: "Pengaturan", icon: "settings" };
+const BellCtx = createContext<ReactNode>(null);
 
-const WIDE = 232;
-const NARROW = 64;
-const GAP = 12; // sidebar floats this far from the window edge
+/** The notification bell, placed by the profile card on pages that have one. */
+export function BellSlot() {
+  return useContext(BellCtx);
+}
 
 /**
- * Desktop: floating glass sidebar (collapsible) + content offset by its width.
- * Mobile: floating glass tab bar. `initialCollapsed` comes from a cookie so SSR matches.
+ * Canvas + one centered column. Riwayat, Rencana and Dompet share one frame that lives here, in the layout, so it is never
+ * remounted when you switch between them: the nav card and the profile card stay put in the left column and only the page's
+ * own containers (placed in the grid below) change. The frame is exactly one screen tall on desktop: the page never
+ * scrolls, the cards do. Every other page gets the nav on top, with Catat beside it on desktop, and scrolls as a page.
+ * Phones get the bottom tab bar and scroll as a page everywhere.
+ *
+ * A framed page renders its containers as direct grid children (a fragment): `md:col-start-1 md:row-start-3` for the
+ * card under the profile, `row-start-4` for the button below it, and `md:col-start-2 md:row-span-4 md:row-start-1` for the right column.
  */
-export function AppShell({ initialCollapsed, header, children }: { initialCollapsed: boolean; header: ReactNode; children: ReactNode }) {
-  const [collapsed, setCollapsed] = useState(initialCollapsed);
-  const width = collapsed ? NARROW : WIDE;
-
-  const toggle = () => {
-    const next = !collapsed;
-    setCollapsed(next);
-    document.cookie = `${SIDEBAR_COOKIE}=${next ? 1 : 0}; path=/; max-age=31536000; samesite=lax`;
-  };
-
+export function AppShell({ nav, bell, profile, children }: { nav: ReactNode; bell: ReactNode; profile: ReactNode; children: ReactNode }) {
+  const framed = isFramed(usePathname());
   return (
-    <motion.div
-      className="min-h-screen md:pl-[var(--sb)]"
-      initial={false}
-      animate={{ "--sb": `${width + GAP * 2}px` } as Record<string, string>}
-      style={{ "--sb": `${width + GAP * 2}px` } as React.CSSProperties}
-    >
-      <Sidebar collapsed={collapsed} width={width} onToggle={toggle} />
-      {header}
-      <main className="px-4 pt-3 pb-32 md:pr-6 md:pb-12 md:pl-0">{children}</main>
+    <BellCtx.Provider value={bell}>
+      <div className={`mx-auto w-full max-w-[1120px] px-4 pt-4 pb-32 md:py-6 ${framed ? "md:h-dvh md:overflow-hidden" : ""}`}>
+        {!framed && (
+          <div className="mb-4 flex items-center gap-3">
+            <div className="min-w-0 flex-1 md:max-w-[460px] md:flex-none md:basis-[460px]">{nav}</div>
+            <div className="hidden w-48 md:block">
+              <CatatButton className="h-12" />
+            </div>
+          </div>
+        )}
+        <div
+          className={
+            framed ? "grid grid-cols-[minmax(0,1fr)] gap-4 md:h-full md:grid-cols-[460px_minmax(0,1fr)] md:grid-rows-[auto_auto_minmax(0,1fr)_auto]" : ""
+          }
+        >
+          {framed && <div className="hidden md:col-start-1 md:row-start-1 md:block">{nav}</div>}
+          {framed && <div className="md:col-start-1 md:row-start-2">{profile}</div>}
+          {children}
+        </div>
+      </div>
       <TabBar />
-    </motion.div>
+    </BellCtx.Provider>
   );
 }
 
-function Sidebar({ collapsed, width, onToggle }: { collapsed: boolean; width: number; onToggle: () => void }) {
+/** Logo, the three menus (desktop; phones use the tab bar), and the bell + account menu passed in as `actions`. */
+export function NavCard({ bell, actions }: { bell: ReactNode; actions: ReactNode }) {
   const path = usePathname();
   const t = useT();
-  const [hovered, setHovered] = useState<string | null>(null);
   return (
-    <motion.aside
-      layoutRoot
-      initial={false}
-      animate={{ width }}
-      style={{ width, left: GAP, top: GAP, bottom: GAP }}
-      className="glass fixed z-40 hidden flex-col rounded-[26px] p-2.5 md:flex"
-      aria-label={t("Navigasi utama")}
-    >
-      {/* Brand is out of flow and the button is pinned right, so both simply ride the width spring:
-          nothing waits for the brand's exit animation before moving. */}
-      <div className="relative mb-4 flex h-11 items-center justify-end pr-1">
-        <AnimatePresence initial={false}>
-          {!collapsed && (
-            <motion.span
-              key="brand"
-              initial={{ opacity: 0, x: -6 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -6, transition: { duration: 0.12 } }}
-              className="pointer-events-none absolute left-2 flex items-center gap-2 text-[19px] font-bold tracking-[-0.02em] whitespace-nowrap"
-            >
-              <img src="/icons/logo.png" alt="" width={28} height={28} className="shrink-0" />
-              TaMoney
-            </motion.span>
-          )}
-        </AnimatePresence>
-        <motion.button
-          type="button"
-          onClick={onToggle}
-          whileTap={{ scale: 0.9 }}
-          aria-label={collapsed ? t("Lebarkan sidebar") : t("Ciutkan sidebar")}
-          aria-expanded={!collapsed}
-          className="flex size-9 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-dim"
-        >
-          <Icon name={collapsed ? "left_panel_open" : "left_panel_close"} className="text-[20px]" />
-        </motion.button>
-      </div>
-
-      <nav className="space-y-1" onPointerLeave={() => setHovered(null)}>
-        {ITEMS.map((i) => (
-          <NavItem
-            key={i.href}
-            item={i}
-            active={isActive(path, i.href)}
-            collapsed={collapsed}
-            hovered={hovered === i.href}
-            onHover={(on) => setHovered(on ? i.href : null)}
-          />
-        ))}
-      </nav>
-      <nav className="mt-auto" aria-label={t("Pengaturan")} onPointerLeave={() => setHovered(null)}>
-        <NavItem
-          item={SETTINGS}
-          active={isActive(path, SETTINGS.href)}
-          collapsed={collapsed}
-          hovered={hovered === SETTINGS.href}
-          onHover={(on) => setHovered(on ? SETTINGS.href : null)}
-        />
-      </nav>
-    </motion.aside>
-  );
-}
-
-function NavItem({
-  item,
-  active,
-  collapsed,
-  hovered,
-  onHover,
-}: {
-  item: Item;
-  active: boolean;
-  collapsed: boolean;
-  hovered: boolean;
-  onHover: (on: boolean) => void;
-}) {
-  const label = useT()(item.label);
-  return (
-    <div className="relative" onPointerEnter={() => onHover(true)}>
-      <Link
-        href={item.href}
-        prefetch
-        aria-current={active ? "page" : undefined}
-        aria-label={collapsed ? label : undefined}
-        onFocus={() => onHover(true)}
-        onBlur={() => onHover(false)}
-        // Fixed left inset centers the 21px icon in the 44px collapsed rail, so it never moves.
-        className={`relative flex h-11 items-center gap-3 overflow-hidden rounded-full pl-[11.5px] text-[15px] font-medium ${active ? "text-primary" : "text-on-surface"}`}
-      >
-        {/* Hover: each item's own fill fades in and out — quiet, no travel */}
-        <motion.span
-          aria-hidden
-          className="absolute inset-0 rounded-full bg-surface-dim"
-          initial={false}
-          animate={{ opacity: hovered && !active ? 1 : 0 }}
-          transition={{ duration: 0.18, ease: "easeOut" }}
-        />
-        {active && <motion.span layoutId="sidebar-lens" className="glass-lens absolute inset-0 rounded-full" />}
-        <span className="relative flex shrink-0">
-          <Icon name={item.icon} filled={active} className={`text-[21px] ${active ? "" : "text-on-surface-variant"}`} />
-        </span>
-        <AnimatePresence initial={false}>
-          {!collapsed && (
-            <motion.span
-              key="label"
-              className="relative whitespace-nowrap"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0, transition: { duration: 0.1 } }}
-            >
-              {label}
-            </motion.span>
-          )}
-        </AnimatePresence>
+    <nav aria-label={t("Navigasi utama")} className="flex items-center justify-between gap-2 rounded-[28px] bg-card py-2 pr-2 pl-4">
+      <Link href="/" aria-label="TaMoney" className="flex shrink-0 rounded-[8px] focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
+        <img src="/icons/logo.png" alt="" width={28} height={28} />
       </Link>
-
-      {/* Collapsed: the label grows out of the icon toward the content, on hover or keyboard focus */}
-      <AnimatePresence>
-        {collapsed && hovered && (
-          <motion.span
-            role="tooltip"
-            initial={{ opacity: 0, scale: 0.85, x: -6 }}
-            animate={{ opacity: 1, scale: 1, x: 0 }}
-            exit={{ opacity: 0, scale: 0.85, x: -6 }}
-            style={{ originX: 0 }}
-            // Solid, not clear glass: a light translucent chip over light content loses legibility
-            className="pointer-events-none absolute top-1/2 left-[calc(100%+14px)] z-50 -translate-y-1/2 rounded-full bg-card px-3.5 py-1.5 text-[14px] font-semibold whitespace-nowrap shadow-[inset_0_0_0_0.5px_var(--c-glass-edge),0_8px_24px_-8px_rgb(0_0_0/0.3)]"
-          >
-            {label}
-          </motion.span>
-        )}
-      </AnimatePresence>
-    </div>
+      {/* like the phone tab bar: the current menu is a blue pill with its label, the others are icon-only */}
+      <div className="hidden items-center gap-1 md:flex">
+        {NAV_ITEMS.map((i) => {
+          const active = isActive(path, i.href);
+          return (
+            <motion.div key={i.href} layout transition={SPRING}>
+              <Link
+                href={i.href}
+                prefetch
+                aria-current={active ? "page" : undefined}
+                aria-label={t(i.label)}
+                className="relative flex h-9 items-center justify-center gap-2 rounded-full bg-inset px-3 text-[14px] font-medium focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
+              >
+                {active && <motion.span layoutId="nav-pill" transition={SPRING} className="absolute inset-0 rounded-full bg-primary" />}
+                <span className={`relative flex items-center gap-2 ${active ? "pr-1 text-on-primary" : "text-on-surface"}`}>
+                  <Icon name={i.icon} filled={active} className="text-[20px]" />
+                  {active && <span>{t(i.label)}</span>}
+                </span>
+              </Link>
+            </motion.div>
+          );
+        })}
+      </div>
+      <div className="flex items-center gap-1">
+        {/* framed pages keep the bell in their profile card */}
+        {!isFramed(path) && bell}
+        {actions}
+      </div>
+    </nav>
   );
 }
 
-/**
- * Mobile tab bar with one glass lens. The lens is moved by transform only (x = tab index × its width), so a
- * page scroll between routes can't make it fly in from below. Press and drag along the bar like iOS: the lens
- * follows the finger (slightly magnified), then snaps to the nearest tab on release and opens it.
- */
+/** Scrolling down folds the tab bar to just the current menu (like Instagram); scrolling up, or the top of the page, brings it back. */
+function useCompactOnScroll(path: string) {
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y < 48 || y < last - 6) setCompact(false);
+      else if (y > last + 6) setCompact(true);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  // a new page starts at the top
+  const [seen, setSeen] = useState(path);
+  if (seen !== path) {
+    setSeen(path);
+    setCompact(false);
+  }
+  return compact;
+}
+
+/** Phone tab bar: the current menu is a blue pill with its label, the others are icon-only (and fold away while scrolling down). */
 function TabBar() {
   const path = usePathname();
-  const router = useRouter();
   const t = useT();
-  const n = ITEMS.length;
-  const current = Math.max(
-    0,
-    ITEMS.findIndex((i) => isActive(path, i.href)),
-  );
-  const bar = useRef<HTMLElement>(null);
-  const dragged = useRef(false);
-  const pressing = useRef(false);
-  const start = useRef(0);
-  const [drag, setDrag] = useState<number | null>(null); // fractional tab position under the finger
-  // Tab chosen by a drag, shown until the route catches up (adjusted during render when the path changes).
-  const [chosen, setChosen] = useState<number | null>(null);
-  const [seenPath, setSeenPath] = useState(path);
-  if (path !== seenPath) {
-    setSeenPath(path);
-    setChosen(null);
-  }
-  const at = drag ?? chosen ?? current;
-  const lit = Math.round(at);
-
-  const posAt = (clientX: number) => {
-    const r = bar.current!.getBoundingClientRect();
-    return Math.min(n - 1, Math.max(0, ((clientX - r.left - 4) / (r.width - 8)) * n - 0.5));
-  };
-
+  const compact = useCompactOnScroll(path);
   return (
-    <nav
-      ref={bar}
+    <motion.nav
+      layout
+      transition={SPRING}
       aria-label={t("Navigasi utama")}
-      className="glass fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-4 right-[calc(1rem+60px+0.75rem)] z-40 flex h-[60px] touch-none rounded-full p-1 select-none md:hidden"
-      onPointerDown={(e) => {
-        start.current = e.clientX;
-        dragged.current = false;
-        pressing.current = true;
-      }}
-      onPointerMove={(e) => {
-        if (!pressing.current) return;
-        if (!dragged.current) {
-          if (Math.abs(e.clientX - start.current) < 6) return;
-          // Only now take over the pointer: capturing on press would steal a plain tap from the tab link.
-          dragged.current = true;
-          bar.current?.setPointerCapture(e.pointerId);
-        }
-        setDrag(posAt(e.clientX));
-      }}
-      onPointerUp={(e) => {
-        pressing.current = false;
-        if (!dragged.current) return; // a plain tap: the link handles it
-        const target = Math.round(posAt(e.clientX));
-        setDrag(null);
-        setChosen(target);
-        if (target !== current) router.push(ITEMS[target].href);
-      }}
-      onPointerCancel={() => {
-        pressing.current = false;
-        setDrag(null);
-      }}
+      className={`fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-4 z-40 flex h-[60px] items-center gap-2 rounded-full bg-card p-2 shadow-pop md:hidden ${
+        compact ? "" : "right-[calc(1rem+60px+0.75rem)]"
+      }`}
     >
-      <GlassLens surface="bar" radius={999} />
-      <motion.span
-        aria-hidden
-        className="glass-lens pointer-events-none absolute top-1 bottom-1 left-1 rounded-full"
-        style={{ width: `calc((100% - 8px) / ${n})` }}
-        initial={false}
-        animate={{ x: `${at * 100}%`, scale: drag !== null ? 1.12 : 1 }}
-        transition={drag !== null ? { type: "spring", stiffness: 900, damping: 50, mass: 0.4 } : { type: "spring", bounce: 0.2, duration: 0.4 }}
-      />
-      {ITEMS.map((i, idx) => {
-        const active = idx === lit;
-        return (
-          <Link
-            key={i.href}
-            href={i.href}
-            prefetch
-            aria-current={idx === current ? "page" : undefined}
-            onClick={(e) => dragged.current && e.preventDefault()}
-            draggable={false}
-            className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[10px] font-semibold ${active ? "text-primary" : "text-on-surface"}`}
-          >
-            <motion.span
-              animate={{ scale: drag !== null && active ? 1.08 : 1 }}
-              whileTap={{ scale: 0.88 }}
-              className="relative flex flex-col items-center gap-0.5"
+      <AnimatePresence initial={false} mode="popLayout">
+        {NAV_ITEMS.map((i) => {
+          const active = isActive(path, i.href);
+          if (compact && !active) return null;
+          return (
+            <motion.div
+              key={i.href}
+              layout
+              transition={SPRING}
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.8 }}
+              className={compact ? "flex-none" : active ? "min-w-0 flex-[2.2]" : "flex-1"}
             >
-              <Icon name={i.icon} filled={active} className="text-[24px]" />
-              {t(i.label)}
-            </motion.span>
-          </Link>
-        );
-      })}
-    </nav>
+              <Link
+                href={i.href}
+                prefetch
+                aria-current={active ? "page" : undefined}
+                aria-label={t(i.label)}
+                className={`relative flex h-11 items-center justify-center gap-2 rounded-full bg-inset text-[15px] font-semibold ${compact ? "px-4" : ""}`}
+              >
+                {active && <motion.span layoutId="tab-pill" transition={SPRING} className="absolute inset-0 rounded-full bg-primary" />}
+                <span className={`relative flex items-center gap-2 ${active ? "text-on-primary" : "text-on-surface"}`}>
+                  <Icon name={i.icon} filled={active} className="text-[22px]" />
+                  {active && <span className="truncate">{t(i.label)}</span>}
+                </span>
+              </Link>
+            </motion.div>
+          );
+        })}
+      </AnimatePresence>
+    </motion.nav>
   );
 }

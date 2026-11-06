@@ -3,9 +3,9 @@
 import { motion } from "motion/react";
 import { useTransition } from "react";
 import { useLocale } from "@/components/I18n";
-import { Button, IconButton } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/Button";
 import { useConfirm } from "@/components/ui/Confirm";
-import { Card, EmptyState } from "@/components/ui/EmptyState";
+import { Card } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { setGoalArchived } from "@/lib/actions/goals";
@@ -53,7 +53,7 @@ export function Ring({ value, size = 64, children }: { value: number; size?: num
   );
 }
 
-function GoalCard({
+export function GoalCard({
   goal,
   wallets,
   allWallets,
@@ -138,89 +138,5 @@ function GoalCard({
       </div>
       {dialog}
     </Card>
-  );
-}
-
-export function GoalList({
-  goals,
-  wallets,
-  allWallets,
-  payday,
-  periodMonth,
-  today,
-}: {
-  goals: GoalWithProgress[];
-  wallets: Wallet[];
-  allWallets: Wallet[];
-  payday: number;
-  periodMonth: string;
-  today: string;
-}) {
-  const [pending, start] = useTransition();
-  const active = goals.filter((g) => !g.archived_at);
-  const archived = goals.filter((g) => g.archived_at);
-  const total = active.reduce((s, g) => s + g.saved, 0);
-  const need = active.reduce((s, g) => s + Math.max(0, g.need - g.depositedThisPeriod), 0);
-
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3 px-1">
-        <div>
-          <p className="text-[13px] font-semibold text-on-surface-variant">Total terkumpul</p>
-          <Money value={total} className="block text-[34px] leading-tight font-bold tracking-[-0.02em]" />
-          <p className="text-[15px] text-on-surface-variant">
-            {need > 0 ? (
-              <>
-                Perlu setor <Money value={need} /> lagi bulan ini
-              </>
-            ) : (
-              `${active.length} goal aktif`
-            )}
-          </p>
-        </div>
-        {/* data-add: visible on the web, hidden on phones where the + presses it */}
-        <span className="sr-only md:not-sr-only">
-          <GoalDialog wallets={wallets} payday={payday} periodMonth={periodMonth}>
-            <Icon name="add" className="text-[18px]" /> Buat goal
-          </GoalDialog>
-        </span>
-      </div>
-
-      {active.length === 0 ? (
-        <Card>
-          <EmptyState icon="flag" title="Buat goal pertama">
-            <p className="max-w-sm text-[15px]">
-              Mis. Dana Darurat 3× pengeluaran bulanan, liburan, atau DP rumah. Tentukan target, tenggat, dan di mana uangnya disimpan.
-            </p>
-          </EmptyState>
-        </Card>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {active.map((g) => (
-            <GoalCard key={g.id} goal={g} wallets={wallets} allWallets={allWallets} payday={payday} periodMonth={periodMonth} today={today} />
-          ))}
-        </div>
-      )}
-
-      {archived.length > 0 && (
-        <details className="group">
-          <summary className="flex cursor-pointer list-none items-center gap-1 px-1 text-[15px] font-semibold text-on-surface-variant">
-            <Icon name="chevron_right" className="text-[20px] group-open:rotate-90" /> Diarsipkan ({archived.length})
-          </summary>
-          <div className="mt-2 divide-y divide-outline overflow-hidden rounded-[14px] bg-card">
-            {archived.map((g) => (
-              <div key={g.id} className="flex items-center gap-3 px-4 py-2.5">
-                <Icon name={g.icon} className="text-[20px] text-on-surface-variant" />
-                <span className="flex-1 truncate text-[17px]">{g.name}</span>
-                <Money value={g.saved} className="text-[15px] text-on-surface-variant" />
-                <Button variant="tonal" size="sm" disabled={pending} onClick={() => start(async () => void (await setGoalArchived(g.id, false)))}>
-                  Pulihkan
-                </Button>
-              </div>
-            ))}
-          </div>
-        </details>
-      )}
-    </div>
   );
 }

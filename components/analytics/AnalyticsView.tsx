@@ -1,20 +1,24 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocale, useT } from "@/components/I18n";
 import { Pagination } from "@/components/ui/Pagination";
 import { useMedia } from "@/components/ui/useMedia";
+import { CatatButton, CatatFlip } from "@/components/shell/QuickAdd";
 import { TxActions } from "@/components/transactions/TxActions";
-import { TxList, TxRow } from "@/components/transactions/TxRow";
-import { Button, IconButton } from "@/components/ui/Button";
+import { TxCard, useOpenRow } from "@/components/transactions/TxCard";
+import { Button } from "@/components/ui/Button";
 import { Dialog, useDialog } from "@/components/ui/Dialog";
-import { Card, EmptyState, Label } from "@/components/ui/EmptyState";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { Bone, ListBones } from "@/components/ui/Skeleton";
 import { groupTxs, sortTxs, type Dir, type SortBy } from "@/lib/drilldown";
 import type { DailyTotals } from "@/lib/heatmap";
+import type { Wrapped } from "@/lib/wrapped";
+import { formatRupiah } from "@/lib/money";
 import { filterRows, periodParams, type Period } from "@/lib/period";
 import type { TxWithCategory } from "@/lib/queries";
 import { categoryBreakdown, monthTotals, pctChange } from "@/lib/reports";
@@ -22,9 +26,10 @@ import type { Category, Wallet } from "@/lib/types";
 import { CategoryPanel } from "./CategoryPanel";
 import { Delta } from "./Delta";
 import { Heatmap } from "./Heatmap";
-import { SortControl } from "./Drilldown";
+import { ForYouCard, type ForYouSection } from "./ForYouCard";
+import { rekapSections } from "./ForYouRekap";
 import { MultiSelect, SearchField, SingleSelect } from "./Filters";
-import { PeriodBar, usePeriodPending } from "./Period";
+import { usePeriodPending } from "./Period";
 import { csv, useUrlState } from "./useUrlState";
 
 export { Delta };
@@ -33,17 +38,29 @@ export type FilterInit = { q: string; kategori: string; dompet: string; jenis: s
 
 const KIND_OPTIONS = [
   { value: "all", label: "Semua" },
-  { value: "expense", label: "Keluar" },
-  { value: "income", label: "Masuk" },
+  { value: "expense", label: "Pengeluaran" },
+  { value: "income", label: "Pemasukan" },
   { value: "transfer", label: "Transfer" },
 ];
+// [sort field, direction, label]: "field:direction" is the value the Urutkan menu hands back
+const SORTS = [
+  ["tanggal", "desc", "Terbaru"],
+  ["tanggal", "asc", "Terlama"],
+  ["nominal", "desc", "Terbesar"],
+  ["nominal", "asc", "Terkecil"],
+  ["nama", "asc", "Nama A–Z"],
+  ["nama", "desc", "Nama Z–A"],
+] as const;
 const PAGE = 60; // mobile: rows per "show more"
 const PER_PAGE = 20; // desktop: rows per page
 
 export const dayHeader = (d: string, locale: string) =>
   new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
 
-/** Filter bar shared by Analitik and the category deep dive: search, multi-select category/wallet, single kind. */
+/**
+ * Filter bar shared by Analitik and the category deep dive. Plain: search + period, then Kategori / Dompet / Jenis pills.
+ * `chip` (inside the Riwayat card): one wrapping row — search, Jenis as text, then Kategori, Dompet and Urutkan as icon menus.
+ */
 export function FilterBar({
   f,
   set,
@@ -52,6 +69,8 @@ export function FilterBar({
   show = { categories: true, kind: true },
   date,
   dateCompact,
+  chip,
+  sort,
 }: {
   f: FilterInit;
   set: (p: Partial<FilterInit>) => void;
@@ -62,9 +81,79 @@ export function FilterBar({
   categories: Category[];
   wallets: Wallet[];
   show?: { categories?: boolean; kind?: boolean };
+  /** one wrapping row of small grey chips, for use inside a card */
+  chip?: boolean;
+  /** the Urutkan menu (chip mode only) */
+  sort?: { by: SortBy; dir: Dir };
 }) {
   const t = useT();
   const active = !!(f.q || f.kategori || f.dompet || (f.jenis && f.jenis !== "all"));
+  const kategori = show.categories && (
+    <MultiSelect
+      chip={chip}
+      icon={chip ? "category" : undefined}
+      label={t("Kategori")}
+      selected={csv(f.kategori)}
+      onChange={(v) => set({ kategori: v.join(",") })}
+      options={categories.map((c) => ({ value: c.id, label: c.name, icon: c.icon, group: c.kind === "expense" ? t("Pengeluaran") : t("Pemasukan") }))}
+    />
+  );
+  const dompet = (
+    <MultiSelect
+      chip={chip}
+      icon={chip ? "wallet" : undefined}
+      label={t("Dompet")}
+      selected={csv(f.dompet)}
+      onChange={(v) => set({ dompet: v.join(",") })}
+      options={wallets.map((w) => ({ value: w.id, label: w.name, hint: w.archived_at ? t("Arsip") : undefined }))}
+    />
+  );
+  const jenis = show.kind && (
+    <SingleSelect
+      chip={chip}
+      label={t("Jenis")}
+      value={f.jenis || "all"}
+      defaultValue="all"
+      onChange={(jenis) => set({ jenis })}
+      options={KIND_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
+    />
+  );
+  const reset = (
+    <AnimatePresence>
+      {active && (
+        <motion.span key="reset" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}>
+          <Button variant="ghost" size="sm" className={chip ? "h-10" : "h-9"} onClick={() => set({ q: "", kategori: "", dompet: "", jenis: "" })}>
+            <Icon name="close" className="text-[16px]" /> {t("Reset")}
+          </Button>
+        </motion.span>
+      )}
+    </AnimatePresence>
+  );
+
+  if (chip)
+    return (
+      <div className="flex flex-wrap items-center gap-2 px-2">
+        <div className="min-w-40 flex-1">
+          <SearchField chip value={f.q} onChange={(q) => set({ q })} />
+        </div>
+        {jenis}
+        {kategori}
+        {dompet}
+        {sort && (
+          <SingleSelect
+            chip
+            icon="sort"
+            label={t("Urutkan")}
+            value={`${sort.by}:${sort.dir}`}
+            defaultValue="tanggal:desc"
+            onChange={(v) => set({ urut: v.split(":")[0], arah: v.split(":")[1] })}
+            options={SORTS.map(([by, dir, label]) => ({ value: `${by}:${dir}`, label: t(label) }))}
+          />
+        )}
+        {reset}
+      </div>
+    );
+
   return (
     <div className="space-y-2.5">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -75,38 +164,10 @@ export function FilterBar({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {dateCompact && <div className="sm:hidden">{dateCompact}</div>}
-        {show.categories && (
-          <MultiSelect
-            label={t("Kategori")}
-            selected={csv(f.kategori)}
-            onChange={(v) => set({ kategori: v.join(",") })}
-            options={categories.map((c) => ({ value: c.id, label: c.name, icon: c.icon, group: c.kind === "expense" ? t("Pengeluaran") : t("Pemasukan") }))}
-          />
-        )}
-        <MultiSelect
-          label={t("Dompet")}
-          selected={csv(f.dompet)}
-          onChange={(v) => set({ dompet: v.join(",") })}
-          options={wallets.map((w) => ({ value: w.id, label: w.name, hint: w.archived_at ? t("Arsip") : undefined }))}
-        />
-        {show.kind && (
-          <SingleSelect
-            label={t("Jenis")}
-            value={f.jenis || "all"}
-            defaultValue="all"
-            onChange={(jenis) => set({ jenis })}
-            options={KIND_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
-          />
-        )}
-        <AnimatePresence>
-          {active && (
-            <motion.span key="reset" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}>
-              <Button variant="ghost" size="sm" className="h-9" onClick={() => set({ q: "", kategori: "", dompet: "", jenis: "" })}>
-                <Icon name="close" className="text-[16px]" /> {t("Reset")}
-              </Button>
-            </motion.span>
-          )}
-        </AnimatePresence>
+        {kategori}
+        {dompet}
+        {jenis}
+        {reset}
       </div>
     </div>
   );
@@ -125,6 +186,8 @@ export function AnalyticsView({
   today,
   heat,
   initial,
+  approval,
+  wrapped,
 }: {
   rows: TxWithCategory[];
   prevRows: TxWithCategory[];
@@ -135,6 +198,9 @@ export function AnalyticsView({
   /** Per-day totals over the last year, for the heatmap. */
   heat: DailyTotals;
   initial: FilterInit;
+  /** pending bank notifications (server-rendered); nothing when there are none */
+  approval: ReactNode;
+  wrapped: Wrapped;
 }) {
   const pending = usePeriodPending();
   const cat = useDialog();
@@ -145,6 +211,7 @@ export function AnalyticsView({
   const [page, setPage] = useState(1);
   const mobile = useMedia("(max-width: 767px)");
   const listTop = useRef<HTMLElement>(null);
+  const listScroll = useRef<HTMLDivElement>(null);
   // Any filter, sort or period change starts the list over (adjusted during render, no effect needed).
   const resetKey = JSON.stringify([f, period.start, period.end]);
   const [seenKey, setSeenKey] = useState(resetKey);
@@ -168,95 +235,191 @@ export function AnalyticsView({
   const groups = groupTxs(visible, by === "tanggal" ? "hari" : "semua", dir);
   const goPage = (p: number) => {
     setPage(p);
-    listTop.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    listTop.current?.scrollIntoView({ block: "start", behavior: "smooth" }); // phones: the page scrolls
   };
+  // Desktop: the list scrolls inside its card; a new page, filter or period starts it from the top.
+  useEffect(() => {
+    listScroll.current?.scrollTo({ top: 0 }); // not returned: an effect's return value is its cleanup
+  }, [resetKey, page]);
   const names = new Map(wallets.map((w) => [w.id, w.name]));
   const walletName = (id: string) => names.get(id) ?? "—";
   const periodQs = new URLSearchParams(periodParams(period, 0)).toString();
-  const h2 = "text-[20px] font-bold tracking-[-0.01em]";
+  const row = useOpenRow();
 
+  const change = pctChange(now.expense, before.expense);
+  const pct = change === null ? 0 : Math.round(Math.abs(change) * 100);
+  const prevName =
+    period.kind === "bulan"
+      ? new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }).format(new Date(`${period.prev.start}T00:00:00Z`))
+      : t("periode sebelumnya");
+  const spent = formatRupiah(now.expense);
+  const thisMonth = period.kind === "bulan" && period.start.startsWith(today.slice(0, 7));
+  const line = "flex items-center justify-between border-t border-outline py-3 text-[14px] last:border-b";
+
+  // Pages of the For You card: this period's summary (packed as many to a page as fit), then last month's rekap, a page each.
+  const sections: ForYouSection[] = pending
+    ? [
+        {
+          key: "loading",
+          node: (
+            <div className="space-y-6">
+              <Bone className="h-[68px] rounded-[12px]" />
+              <Bone className="h-[132px] rounded-[12px]" />
+            </div>
+          ),
+        },
+      ]
+    : [
+        {
+          key: "headline",
+          node: (
+            <div className="space-y-5">
+              <div className="flex items-center justify-between gap-3 text-[13px]">
+                {/* the period is picked on the heatmap, so here it is only a label */}
+                <span className="text-[14px] font-medium">{period.label}</span>
+                <span className="text-on-surface-variant">{t("vs {x}", { x: prevName })}</span>
+              </div>
+              <p className="text-[22px] leading-[1.3] font-medium tracking-[-0.02em] md:text-[26px] md:leading-[34px]">
+                {thisMonth
+                  ? t("Bulan ini pengeluaranmu {amount}", { amount: spent })
+                  : t("Pengeluaranmu di {label}: {amount}", { label: period.label, amount: spent })}
+                {pct > 0 && (
+                  <>
+                    ,{" "}
+                    <span className={change! < 0 ? "text-positive" : "text-negative"}>
+                      {change! < 0 ? t("turun {pct}%", { pct }) : t("naik {pct}%", { pct })}
+                    </span>{" "}
+                    {t("dari {x}", { x: prevName })}
+                  </>
+                )}
+                .
+              </p>
+            </div>
+          ),
+        },
+        {
+          key: "ringkasan",
+          node: (
+            <div>
+              <p className="mb-2 text-[13px] text-on-surface-variant">{t("Ringkasan")}</p>
+              <p className={line}>
+                <span className="text-on-surface-variant">{t("Pemasukan")}</span>
+                <Money value={now.income} className="font-medium text-positive" />
+              </p>
+              <p className={line}>
+                <span className="text-on-surface-variant">{t("Pengeluaran")}</span>
+                <Money value={now.expense} className="font-medium" />
+              </p>
+              <p className={line}>
+                <span className="text-on-surface-variant">{t("Sisa")}</span>
+                <Money value={now.income - now.expense} className="font-medium" />
+              </p>
+            </div>
+          ),
+        },
+        ...(breakdown.length > 0
+          ? [
+              {
+                key: "kategori",
+                node: (
+                  <div>
+                    <div className="mb-2 flex items-center justify-between">
+                      <p className="text-[13px] text-on-surface-variant">{t("Kategori terbesar")}</p>
+                      <button
+                        type="button"
+                        onClick={cat.show}
+                        className="-my-1 rounded-full px-2 py-0.5 text-[13px] font-medium text-primary hover:bg-primary-container"
+                      >
+                        {t("Lihat semua")}
+                      </button>
+                    </div>
+                    {breakdown.slice(0, 3).map((c) => (
+                      <Link key={c.categoryId} href={`/analitik/kategori/${c.categoryId}?${periodQs}`} className={`${line} hover:bg-inset`}>
+                        <span className="flex items-baseline gap-2">
+                          <span className="font-medium">{c.name}</span>
+                          <span className="text-[13px] text-on-surface-variant tabular-nums">{Math.round(c.share * 100)}%</span>
+                        </span>
+                        <Money value={c.amount} className="font-medium" />
+                      </Link>
+                    ))}
+                  </div>
+                ),
+              },
+            ]
+          : []),
+        ...rekapSections(wrapped, t, locale),
+      ];
+
+  // The frame (nav + profile, left column) lives in the layout; these are the containers placed in its grid. On phones the right column dissolves
+  // (`contents`) and the cards are ordered by hand, heatmap right under the profile.
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3 px-1">
-        <h1 className="large-title">{t("Analitik")}</h1>
-        <IconButton onClick={cat.show} aria-label={t("Kategori")} tone="primary">
-          <Icon name="donut_large" className="text-[22px]" />
-        </IconButton>
-      </div>
+    <>
+      {/* phones: a fixed-height card whose pages the pager fills; desktop: the column's free height */}
+      <CatatFlip
+        className="order-4 h-[440px] md:order-none md:col-start-1 md:row-start-3 md:h-auto md:min-h-0"
+        front={<ForYouCard title={t("For You")} sections={sections} />}
+      />
       <Dialog open={cat.open} origin={cat.origin} onClose={cat.close} title={t("Kategori")} glass>
         <CategoryPanel breakdown={breakdown} periodQs={periodQs} pending={pending} />
       </Dialog>
-      <Heatmap totals={heat} kind={f.jenis === "income" ? "income" : "expense"} period={period} today={today} />
-      <FilterBar f={f} set={set} categories={categories} wallets={wallets} date={<PeriodBar period={period} today={today} />}
-        dateCompact={<PeriodBar compact period={period} today={today} />}
-      />
 
-      {pending ? (
-        <Bone className="h-[104px] rounded-[14px]" />
-      ) : (
-        <section className="grid grid-cols-2 overflow-hidden rounded-[14px] bg-card">
-          {[
-            { label: t("Pengeluaran"), value: now.expense, delta: <Delta value={pctChange(now.expense, before.expense)} invert /> },
-            { label: t("Pemasukan"), value: now.income, delta: <Delta value={pctChange(now.income, before.income)} /> },
-          ].map((c) => (
-            <div key={c.label} className="border-r border-outline p-4 last:border-0">
-              <Label>{c.label}</Label>
-              <Money value={c.value} sign="none" className="block text-[22px] font-bold tracking-[-0.02em] sm:text-[24px]" />
-              <p className="text-[13px] text-on-surface-variant">
-                {c.delta} {t("vs periode sebelumnya")}
-              </p>
-            </div>
-          ))}
+      <div className="hidden md:col-start-1 md:row-start-4 md:block">
+        <CatatButton up />
+      </div>
+
+      <div className="contents md:col-start-2 md:row-span-4 md:row-start-1 md:flex md:min-h-0 md:min-w-0 md:flex-col md:gap-4">
+        <div className="order-1 empty:hidden md:order-none">{approval}</div>
+        <section className="order-3 shrink-0 overflow-hidden rounded-[24px] bg-card p-4 md:order-none">
+          <Heatmap totals={heat} kind={f.jenis === "income" ? "income" : "expense"} period={period} today={today} />
         </section>
-      )}
 
-        <section ref={listTop} className="min-w-0 scroll-mt-20">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 px-1 sm:mb-2">
-            <h2 className={h2}>
-              {t("Riwayat")} <span className="text-[15px] font-medium text-on-surface-variant tabular-nums">{cur.length}</span>
-            </h2>
-            <div className="w-full sm:w-80">
-              <SortControl by={by} dir={dir} onChange={(urut, arah) => set({ urut, arah })} />
-            </div>
-          </div>
-          {pending ? (
-            <ListBones rows={8} />
-          ) : sorted.length === 0 ? (
-            <Card>
+        <section ref={listTop} className="order-5 flex min-w-0 scroll-mt-4 flex-col gap-3 rounded-[24px] bg-card p-3 md:order-none md:min-h-0 md:flex-1 md:p-4">
+          <h2 className="flex shrink-0 items-baseline gap-2 px-2 pt-1 text-[18px] font-semibold tracking-[-0.01em]">
+            {t("Riwayat")} <span className="text-[13px] font-normal text-on-surface-variant tabular-nums">{t("{n} transaksi", { n: cur.length })}</span>
+          </h2>
+          <FilterBar chip f={f} set={set} categories={categories} wallets={wallets} sort={{ by, dir }} />
+
+          <div ref={listScroll} className="min-h-0 flex-1 md:overflow-y-auto">
+            {pending ? (
+              <ListBones rows={8} />
+            ) : sorted.length === 0 ? (
               <EmptyState icon="receipt_long" title={t("Tidak ada transaksi")} />
-            </Card>
-          ) : (
-            <div className="space-y-5">
-              {groups.map((g) => (
-                <div key={g.key}>
-                  {g.key !== "all" && <p className="mb-1.5 px-1 text-[13px] font-semibold text-on-surface-variant uppercase">{dayHeader(g.key, locale)}</p>}
-                  <TxList>
+            ) : (
+              <div className="space-y-2">
+                {groups.map((g) => (
+                  <div key={g.key} className="space-y-2">
+                    {g.key !== "all" && <p className="px-2 pt-3 pb-1 text-[13px] text-on-surface-variant">{dayHeader(g.key, locale)}</p>}
                     {g.items.map((t) => (
-                      <TxRow
+                      <TxCard
                         key={t.id}
                         tx={t}
                         walletName={walletName}
                         showDate={g.key === "all"}
-                        actions={<TxActions tx={t} allWallets={wallets} categories={categories} />}
+                        open={row.isOpen(t.id)}
+                        onToggle={() => row.toggle(t.id)}
+                        actions={<TxActions tiles tx={t} allWallets={wallets} categories={categories} />}
                       />
                     ))}
-                  </TxList>
-                </div>
-              ))}
-              {mobile ? (
-                sorted.length > limit && (
-                  <div className="flex justify-center">
-                    <Button variant="tonal" onClick={() => setLimit((l) => l + PAGE)}>
-                      {t("Tampilkan lebih banyak ({n})", { n: sorted.length - limit })}
-                    </Button>
                   </div>
-                )
-              ) : (
-                <Pagination page={shownPage} total={pages} onPage={goPage} />
-              )}
-            </div>
-          )}
+                ))}
+                {mobile ? (
+                  sorted.length > limit && (
+                    <div className="flex justify-center pt-2">
+                      <Button variant="tonal" onClick={() => setLimit((l) => l + PAGE)}>
+                        {t("Tampilkan lebih banyak ({n})", { n: sorted.length - limit })}
+                      </Button>
+                    </div>
+                  )
+                ) : (
+                  <div className="pt-2">
+                    <Pagination page={shownPage} total={pages} onPage={goPage} />
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </section>
-    </div>
+      </div>
+    </>
   );
 }

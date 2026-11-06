@@ -67,6 +67,8 @@ export function CatatFlow({
   budgetPeriod,
   onDone,
   start = { step: "form" },
+  external,
+  onReady,
 }: {
   wallets: Wallet[];
   categories: Category[];
@@ -74,6 +76,10 @@ export function CatatFlow({
   /** "Tutup" on the result (a dialog closes itself; the inline panel just starts over). */
   onDone?: () => void;
   start?: CatatStart;
+  /** Saved by a button outside (the card's Simpan, `form="catat-form"`): the form shows none of its own. */
+  external?: boolean;
+  /** Tells that outside button whether there is a form to save yet. */
+  onReady?: (ready: boolean) => void;
 }) {
   const t = useT();
   const [step, setStep] = useState<Step>(start.step);
@@ -83,6 +89,9 @@ export function CatatFlow({
   const [round, setRound] = useState(0); // "Tambah lagi" starts a fresh form
   const [result, setResult] = useState<{ saved?: Saved; host: Element }>();
   const anchor = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    onReady?.(step === "form" && !busy);
+  }, [step, busy, onReady]);
   const gallery = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
 
@@ -172,7 +181,7 @@ export function CatatFlow({
 
       {step === "form" && (
         <motion.div key="form" {...fade} className="space-y-3">
-          <TxForm key={round} wallets={wallets} categories={categories} budgetPeriod={budgetPeriod} onDone={saved} prefill={draft ?? undefined} />
+          <TxForm key={round} wallets={wallets} categories={categories} budgetPeriod={budgetPeriod} onDone={saved} prefill={draft ?? undefined} external={external} />
         </motion.div>
       )}
 

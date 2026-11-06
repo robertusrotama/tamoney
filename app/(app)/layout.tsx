@@ -1,8 +1,8 @@
 import { cookies } from "next/headers";
-import { AppShell } from "@/components/shell/Nav";
-import { GlassLens } from "@/components/ui/GlassLens";
-import { HIDE_BALANCE_COOKIE, SIDEBAR_COOKIE } from "@/components/shell/prefs";
+import { AppShell, NavCard } from "@/components/shell/Nav";
+import { HIDE_BALANCE_COOKIE } from "@/components/shell/prefs";
 import { PrivacyProvider } from "@/components/ui/Privacy";
+import { ProfileCard } from "@/components/shell/ProfileCard";
 import { Notifications } from "@/components/shell/Notifications";
 import { QuickAdd } from "@/components/shell/QuickAdd";
 import { UserMenu } from "@/components/shell/UserMenu";
@@ -34,30 +34,22 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     (n) => !hidden.has(n.id),
   );
 
+  // One bell: in the profile card on the framed pages (Riwayat, Rencana, Dompet), in the nav card elsewhere (never both at once).
+  const bell = <Notifications notices={notices} bills={plan.bills} goals={plan.goals} wallets={wallets} owed={plan.owed} />;
+
   return (
     <PrivacyProvider initial={cookieStore.get(HIDE_BALANCE_COOKIE)?.value === "1"}>
       <Warmup />
       <DefaultWalletProvider id={defaultWallet}>
-        <AppShell
-          initialCollapsed={cookieStore.get(SIDEBAR_COOKIE)?.value === "1"}
-          header={
-            <header className="sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center justify-between gap-3 px-4 pt-[env(safe-area-inset-top)] md:justify-end md:pr-6 md:pl-0">
-              <p className="glass relative z-0 flex items-center gap-2 rounded-full py-1 pr-4 pl-1.5 text-[17px] font-semibold md:hidden">
-                <GlassLens surface="pill" radius={999} />
-                <img src="/icons/logo.png" alt="" width={26} height={26} className="shrink-0" />
-                TaMoney
-              </p>
-              <div className="glass relative z-0 flex items-center gap-1.5 rounded-full p-1">
-                <GlassLens surface="pill" radius={999} />
-                <QuickAdd wallets={wallets} categories={categories} budgetPeriod={budgetPeriod} />
-                <Notifications notices={notices} bills={plan.bills} goals={plan.goals} wallets={wallets} owed={plan.owed} />
-                <UserMenu profile={profile} email={user.email} />
-              </div>
-            </header>
-          }
-        >
-          {children}
-        </AppShell>
+        <QuickAdd wallets={wallets} categories={categories} budgetPeriod={budgetPeriod}>
+          <AppShell
+            bell={bell}
+            nav={<NavCard bell={bell} actions={<UserMenu profile={profile} email={user.email} />} />}
+            profile={<ProfileCard profile={profile} email={user.email} wallets={wallets} />}
+          >
+            {children}
+          </AppShell>
+        </QuickAdd>
       </DefaultWalletProvider>
     </PrivacyProvider>
   );

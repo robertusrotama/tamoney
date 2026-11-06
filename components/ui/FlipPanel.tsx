@@ -1,0 +1,73 @@
+"use client";
+
+import { motion, useReducedMotion } from "motion/react";
+import type { ReactNode } from "react";
+import { useT } from "@/components/I18n";
+import { IconButton } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
+
+/**
+ * A card that turns over vertically (like a wallet card): `front` is its content, the back is `back` under a title and a
+ * close button. Desktop only: on a phone it is just the front (the form opens as a dialog there). The face that is
+ * turned away is `inert`, and goes transparent as the card passes edge-on: `backface-visibility` alone does not hide
+ * children that have layers of their own (cards with a z-index or a tap transform) in every browser (Safari). Give it a height (a flex-1 column slot, or a fixed one on a phone) and both faces fill it.
+ */
+export function FlipPanel({
+  flipped,
+  front,
+  back,
+  title,
+  onClose,
+  className = "",
+}: {
+  flipped: boolean;
+  front: ReactNode;
+  back: ReactNode;
+  title: string;
+  onClose: () => void;
+  className?: string;
+}) {
+  const t = useT();
+  const reduce = useReducedMotion();
+  // opacity jumps at the half-way point of the turn (the spring is edge-on at about 0.28s)
+  const swap = { duration: 0, delay: reduce ? 0 : 0.28 };
+  const face = "md:absolute md:inset-0 md:[backface-visibility:hidden] md:[-webkit-backface-visibility:hidden]";
+  return (
+    <div className={`relative md:[perspective:1100px] ${className}`}>
+      <motion.div
+        initial={false}
+        animate={{ rotateX: flipped ? 180 : 0 }}
+        transition={reduce ? { duration: 0 } : { type: "spring", bounce: 0.12, duration: 0.75 }}
+        style={{ transformStyle: "preserve-3d" }}
+        className="h-full md:absolute md:inset-0"
+      >
+        <motion.div
+          inert={flipped}
+          initial={false}
+          animate={{ opacity: flipped ? 0 : 1 }}
+          transition={swap}
+          className={`${face} flex h-full flex-col gap-6 rounded-[24px] bg-card p-5 md:gap-5 md:overflow-hidden md:p-6`}
+        >
+          {front}
+        </motion.div>
+        <motion.div
+          inert={!flipped}
+          aria-hidden={!flipped}
+          initial={false}
+          animate={{ opacity: flipped ? 1 : 0 }}
+          transition={swap}
+          style={{ rotateX: 180 }}
+          className={`hidden ${face} flex-col overflow-hidden rounded-[24px] bg-card md:flex`}
+        >
+          <div className="flex shrink-0 items-center justify-between py-4 pr-4 pl-6">
+            <h2 className="text-[18px] font-semibold tracking-[-0.01em]">{title}</h2>
+            <IconButton onClick={onClose} aria-label={t("Tutup")}>
+              <Icon name="close" className="text-[20px]" />
+            </IconButton>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">{back}</div>
+        </motion.div>
+      </motion.div>
+    </div>
+  );
+}

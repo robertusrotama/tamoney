@@ -29,11 +29,14 @@ export function TransferForm({
   initial,
   onDone,
   prefill,
+  external,
 }: {
   wallets: Wallet[];
   initial?: Tx;
   onDone?: (saved?: Saved) => void;
   prefill?: Prefill;
+  /** Saved by a button outside (the Catat card's Simpan): no save control of its own, and the form gets an id for it. */
+  external?: boolean;
 }) {
   const last = useRef<Saved>(undefined);
   const done = useCallback(() => onDone?.(last.current), [onDone]);
@@ -52,6 +55,7 @@ export function TransferForm({
   return (
     <form
       method="post"
+      id={external ? "catat-form" : undefined}
       key={version}
       onSubmit={(e) => {
         last.current = { kind: "transfer", amount: total, label: `${name(from)} → ${name(to)}`, icon: "swap_horiz", origin: saveOrigin(e.currentTarget) };
@@ -101,9 +105,11 @@ export function TransferForm({
         </div>
 
         <FormError message={state.error} />
-        <div className="pt-4">
-          <SlideToSave label={pending ? t("Menyimpan…") : t("Geser untuk transfer")} buttonLabel={pending ? t("Menyimpan…") : t("Transfer")} pending={pending} blocked={!total} onBlocked={openPad} />
-        </div>
+        {!external && (
+          <div className="pt-4">
+            <SlideToSave label={pending ? t("Menyimpan…") : t("Geser untuk transfer")} buttonLabel={pending ? t("Menyimpan…") : t("Transfer")} pending={pending} blocked={!total} onBlocked={openPad} />
+          </div>
+        )}
       </div>
     </form>
   );

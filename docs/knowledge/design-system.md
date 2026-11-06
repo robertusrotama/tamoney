@@ -1,7 +1,7 @@
 ---
 title: Design System
 tags: [tamoney, design, apple]
-updated: 2026-10-29
+updated: 2026-11-06
 source: skill apple-design (.claude/skills/apple-design/) — WWDC "Designing Fluid Interfaces", HIG
 ---
 
@@ -20,7 +20,8 @@ Token semantik di `app/globals.css` (variabel `--c-*`, dipetakan ke kelas Tailwi
 | `negative` | Pengeluaran (systemRed, varian aksesibel) | `#D70015` | `#FF453A` |
 | `tertiary` | Transfer (systemIndigo) | `#5856D6` | `#5E5CE6` |
 | `warning` | Hampir habis ≥80%, tertinggal (systemOrange, varian aksesibel) | `#C93400` | `#FF9F0A` |
-| `surface` | Latar (systemGroupedBackground) | `#F2F2F7` | `#000000` |
+| `surface` | Kanvas halaman: kartu putih bertumpuk di atasnya | `#E9E9EB` | `#000000` |
+| `inset` | Baris dan chip di dalam kartu (baris transaksi, tab, filter) | `#F3F3F5` | `#2C2C2E` |
 | `card` | Kartu/list (secondarySystemGroupedBackground) | `#FFFFFF` | `#1C1C1E` |
 | `surface-dim` | Fill: field, segmented control | rgba(118,118,128,.12) | .24 |
 | `outline` | Separator hairline | rgba(60,60,67,.18) | rgba(84,84,88,.6) |
@@ -61,10 +62,20 @@ Elevasi: kartu datar (tanpa bayangan). Bayangan hanya untuk yang melayang di ata
 
 ## Layout
 
-- **Inset grouped** (gaya Settings): kartu `rounded-[14px] bg-card`, tanpa border/shadow; pemisahan lewat warna latar.
-- Baris list (`TxRow` dalam `TxList`): tile ikon 32px `rounded-[8px]` warna solid, separator hairline mulai setelah ikon.
-- Judul seksi di luar kartu, kiri, dengan aksi teks biru di kanan ("Kelola", "Semua").
-- Field: fill abu `rounded-[10px]`, tinggi min 44px (target sentuh), ring biru saat fokus.
+Gaya **kartu bertumpuk** (redesign 2026-11-06, lihat [[redesign-kartu-bertumpuk]]): kanvas abu `surface`, kartu putih `card` di atasnya, tanpa border dan tanpa bayangan.
+
+- **Kolom tengah** maks 1120px (margin kiri-kanan ikut lebar layar). Halaman berbingkai (Riwayat, Dompet) memakai dua kolom: kiri 460px, kanan sisa, jarak 16px.
+- **Radius:** kartu besar 24, pil nav/bar bawah 28, baris dan chip di dalam kartu 16 / pil penuh, ubin ikon 10.
+- **Kartu nav** (`NavCard`, `components/shell/Nav.tsx`): logo, tiga tab pil (aktif biru), bel + akun. Halaman berbingkai menaruhnya di kolom kirinya lewat `<NavSlot/>`; halaman lain mendapat nav di atas, dengan tombol Catat di sebelahnya (desktop).
+- **Kartu profil** (`ProfileCard`): avatar kotak membulat 100px, nama + mata (sembunyikan saldo), saldo total 40px. Pinjaman tidak ikut total.
+- **Desktop (≥ 768px), Riwayat & Dompet:** kontainer setinggi layar (`h-dvh`) dan **halaman tidak pernah scroll**; kartu mengisi tinggi itu (responsif) dan bagian yang panjang scroll **di dalam kartunya** (ringkasan, daftar transaksi, tumpukan kartu, detail dompet), seperti *clip content* di Figma. Halaman lain (Rencana, Pengaturan) tetap scroll sebagai halaman.
+- **HP:** satu kolom, halaman scroll biasa; **tanpa top bar** di halaman berbingkai (foto di kartu profil = pemicu menu akun, `UserMenu`), halaman lain tetap memakai kartu nav ringkas di atas; tab bar kapsul bawah (menu aktif = pil biru dengan label) + tombol `+` bulat.
+- **Baris** (`TxCard`): kartu `inset` radius 16, ubin ikon putih 40px, judul 15 medium, nominal 15 semibold (pemasukan hijau, pengeluaran warna teks). Tekan baris → **terbuka**: baris menyempit dan muncul kotak edit (biru) + hapus (merah) 64px; satu baris terbuka sekaligus, tutup dengan klik di luar atau Esc.
+- **Kartu yang berputar** (`FlipPanel`, `components/ui/FlipPanel.tsx`): kartu `rotateX 180°` jadi form, judul + ×; muka yang membelakang juga dibuat transparan + `inert` di tengah putaran (`backface-visibility` saja tidak menyembunyikan anak berlapis sendiri di Safari); hanya desktop, di HP form tetap dialog. Dipakai Riwayat (`CatatFlip` + `CatatButton` di `QuickAdd`: kartu ringkasan jadi form Catat, tombol bawah kolom jadi Simpan `form="catat-form"`) dan Dompet (kartu daftar jadi form dompet, `form="wallet-form"`). Formnya diberi prop `external` (tanpa tombol simpan sendiri).
+- **Kartu For You** (`ForYouCard`): judul + tombol ‹ › bulat (`inset`, 40px), halaman scroll-snap horizontal, pagination pil (aktif 40px, lainnya 8px) yang terisi oleh timer 7 dtk dan berputar tak berujung (setelah halaman terakhir kembali ke pertama). Bagian diukur lalu dikemas per halaman menurut sisa tinggi (`packPages`, bagian `alone` selalu satu halaman). Putih polos, tanpa gradien; animasi sebatas muncul pelan, batang tumbuh, angka menghitung naik, berlaku di semua halaman dan hanya sekali per halaman (`seen` per bagian; refresh mengulang).
+- **Chip filter ikon:** `MultiSelect`/`SingleSelect` dengan prop `icon` (trigger hanya ikon + chevron; nama aksesibel tetap labelnya). Tinggi chip, kotak cari, dan Reset di dalam kartu: **40px**.
+- Judul hari di daftar: huruf biasa 13px abu (bukan kapital).
+- Field: fill abu `rounded-[10px]`, tinggi min 44px (target sentuh), ring biru saat fokus. Chip filter di dalam kartu: `Popover variant="chip"` (h32, `inset`).
 
 ## Liquid Glass
 
@@ -76,18 +87,13 @@ Shell mengambang di atas konten (gaya iOS 26), dibuat dari bagian Materials skil
 - Tooltip/chip kecil di atas konten terang: **solid** (`bg-card`), bukan glass, demi keterbacaan.
 - Reduce transparency → solid.
 
-Dipakai: sidebar mengambang (desktop), tab bar kapsul mengambang (mobile), kapsul header (Catat + akun), pemilih bulan.
+Dipakai: dialog/sheet, panel bel dan akun (`HeaderPanel`), popover, halaman auth. Shell Riwayat/Dompet (nav, tab bar HP) sudah memakai kartu solid, bukan glass.
 
 ### Refraksi quick-liquid (Chromium saja)
 - Permukaan `.glass` tertentu (pil merek dan kluster header, tab bar HP, kartu auth) memasang `GlassLens`: refraksi SVG sungguhan di belakang isi. Di browser lain `.glass` apa adanya. Detail dan cara menambah permukaan baru: [[liquid-glass-quick-liquid]].
 
 ### FlutedGlass (WebGL)
-- `components/ui/FlutedGlass.tsx`: kaca beralur ("reeded") di atas gradien biru→hijau yang bergeser; kolam cahaya mengikuti pointer saat hover. Hanya dipakai di `RekapCard` (rekap bulanan), sebagai identitas kartu rekap. Jatuh ke gradien biasa bila WebGL tidak ada. Jangan dipakai di permukaan lain.
-
-### Sidebar
-- Lebar 232px, ciut ke 64px lewat tombol `left_panel_close/open`. Status disimpan di cookie `sb_collapsed` (dibaca server → tidak ada lompatan saat load).
-- Saat ciut, hover/fokus keyboard memunculkan label menu yang tumbuh dari ikon ke arah konten.
-- Konten mengikuti lebar sidebar lewat CSS var `--sb` yang dianimasikan Motion; desktop full width (tanpa max-width).
+- `components/ui/FlutedGlass.tsx`: kaca beralur ("reeded") di atas gradien biru→hijau yang bergeser; kolam cahaya mengikuti pointer saat hover. Dulu hanya dipakai di `RekapCard`; kartu itu sudah tidak dipakai (rekap kini halaman kartu For You), jadi komponen ini tidak dipakai halaman mana pun. Jatuh ke gradien biasa bila WebGL tidak ada. Jangan dipakai di permukaan lain.
 
 ## Material
 
@@ -108,7 +114,9 @@ Konstanta di `components/ui/MotionProvider.tsx`:
 - **Tekan:** `whileTap` scale 0.97 (tombol), 0.9 (ikon) — umpan balik saat pointer-down.
 - **Sheet mobile** (`Dialog` < 768px): drag Y 1:1, elastic atas 0.05 (rubber-band), tutup bila `offset + project(velocity) > tinggi/2` dengan fungsi proyeksi Apple (`d = 0.998`).
 - **Dialog desktop:** muncul dari posisi tombol pemicu (`useDialog().show(e)` → `origin`) dan kembali ke sana saat ditutup (jalur simetris).
-- **Navigasi:** lensa item aktif sidebar & thumb segmented pindah dengan `layoutId`; hover item sidebar = **fade** latar (0.18s), tanpa geser.
+- **Navigasi:** thumb segmented pindah dengan `layoutId`; tab bar HP menganimasikan lebar pil aktif (`layout`, spring).
+- **Baris terbuka** (`TxCard`): lebar tombol aksi dianimasikan spring 0.35s — satu-satunya pengecualian dari "hanya transform/opacity", karena baris harus menyempit, bukan bergeser.
+- **Flip kartu dompet:** vertikal (`rotateX 180°`, spring 0.75s), dua sisi `inert` bergantian.
 - **Kontrol:** segmented & pill filter punya state hover, tekan (scale), fokus; popover tumbuh dari pemicunya, Esc/klik luar menutup.
 - **Angka:** `Money` menganimasikan dari nilai di layar ke nilai baru (spring 0.6s).
 - **Masuk list:** `FadeIn` opacity + 8px, stagger 30ms (maks 10 item).
@@ -132,6 +140,8 @@ Tidak ada `<select>`, `<input type="date|month">`, `confirm()`/`alert()` atau to
 | Tanggal | `DateField` | pengganti `<input type="date">`: kalender glass (`MonthGrid`), tombol "Hari ini". Rentang: `RangeCalendar` (memakai `MonthGrid` yang sama). |
 | Filter | `MultiSelect`, `SingleSelect` (`components/analytics/Filters.tsx`) di atas `Popover` | checklist / radio dengan tanda `Mark`. |
 | Konfirmasi | `useConfirm()` | dialog sendiri (sheet di mobile); `destructive` untuk tindakan tak bisa dibatalkan. |
+| Baris transaksi | `TxCard` + `useOpenRow` (`components/transactions/TxCard.tsx`), aksi lewat `TxActions tiles` | dipakai Riwayat dan Dompet; `TxRow` lama masih dipakai halaman kategori dan pos budget |
+| Shell | `AppShell`, `NavCard`, `NavSlot`, `CatatButton` (di `QuickAdd`), `ProfileCard` | `CatatButton` membuka menu foto/manual dari mana pun ia diletakkan |
 | Lainnya | `Segmented`, `Dialog` + `useDialog`, `Popover`, `Money`, `FadeIn`, `Card`/`Label`/`EmptyState`, `Bone`/`ListBones`, `Icon` | |
 
 `EmptyState`: judul + satu kalimat yang menyebut penyebab atau langkah yang mengisinya ("Pengeluaran yang dicatat di periode ini akan muncul di sini"); bila ada aksinya, taruh tombolnya di bawah. Judul sendirian tidak cukup. Teks CTA tanpa panah (`Mulai`, bukan `Mulai →`).

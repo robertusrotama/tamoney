@@ -162,7 +162,7 @@ const rangeText = (s: string, e: string, locale: string) => {
 };
 
 /** ‹ [📅 period ▾] › — the panel picks any range; the arrows step through periods of the same length. */
-export function PeriodBar({ period, today, compact = false }: { period: Period; today: string; compact?: boolean }) {
+export function PeriodBar({ period, today, compact = false, inset }: { period: Period; today: string; compact?: boolean; inset?: boolean }) {
   const { go, pending } = useContext(Ctx);
   const t = useT();
   const pick = (r: Saved) => {
@@ -197,7 +197,7 @@ export function PeriodBar({ period, today, compact = false }: { period: Period; 
     );
 
   return (
-    <div className="inline-flex h-10 max-w-full items-center rounded-full bg-card p-1">
+    <div className={`inline-flex max-w-full items-center rounded-full p-1 ${inset ? "h-9 bg-inset" : "h-10 bg-card"}`}>
       <IconButton onClick={() => go(periodParams(period, -1))} aria-label={t("Periode sebelumnya")} tone="primary" className="size-8!">
         <Icon name="chevron_left" />
       </IconButton>

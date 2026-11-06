@@ -1,5 +1,7 @@
 import "server-only";
 import { cache } from "react";
+import { cardNetwork, type CardNetwork } from "./card-network";
+import { decryptCard } from "./card-crypto";
 import { fetchAllPages } from "./paging";
 import type { Supabase } from "./supabase/server";
 import type { Profile } from "@/components/ui/Avatar";
@@ -19,6 +21,18 @@ export const getWallets = cache(async (sb: Supabase, includeArchived = false): P
   const [wallets, balances] = await Promise.all([q, sb.from("wallet_balances").select("wallet_id,balance")]);
   const byId = new Map(must(balances).map((b) => [b.wallet_id as string, Number(b.balance)]));
   return must(wallets).map((w) => ({ ...w, initial_balance: Number(w.initial_balance), balance: byId.get(w.id) ?? 0, credit_limit: w.credit_limit === null ? null : Number(w.credit_limit) }));
+});
+
+/** Visa / Mastercard per wallet, read from the encrypted card number here on the server: only the network leaves it, never the number. */
+export const getCardNetworks = cache(async (sb: Supabase): Promise<Record<string, CardNetwork>> => {
+  const out: Record<string, CardNetwork> = {};
+  for (const w of must(await sb.from("wallets").select("id,card_enc").not("card_enc", "is", null))) {
+    try {
+      const n = cardNetwork(decryptCard(w.card_enc as string).number);
+      if (n) out[w.id as string] = n;
+    } catch {} // an unreadable card just has no logo
+  }
+  return out;
 });
 
 export async function getActiveWalletIds(sb: Supabase): Promise<string[]> {

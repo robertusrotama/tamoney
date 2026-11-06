@@ -11,8 +11,8 @@ import { deleteTransaction } from "@/lib/actions/transactions";
 import type { Category, Tx, Wallet } from "@/lib/types";
 import { TxForm } from "./TxForm";
 
-/** Edit + delete for one history row. allWallets includes archived ones; the form offers active + this row's own. */
-export function TxActions({ tx, allWallets, categories }: { tx: Tx; allWallets: Wallet[]; categories: Category[] }) {
+/** Edit + delete for one history row. allWallets includes archived ones; the form offers active + this row's own. `tiles` = the big blue/red squares of an opened row. */
+export function TxActions({ tx, allWallets, categories, tiles }: { tx: Tx; allWallets: Wallet[]; categories: Category[]; tiles?: boolean }) {
   const edit = useDialog();
   const del = useDialog();
   const [error, setError] = useState<string>();
@@ -27,21 +27,33 @@ export function TxActions({ tx, allWallets, categories }: { tx: Tx; allWallets: 
       else del.close();
     });
 
+  const tile =
+    "flex w-16 items-center justify-center rounded-[16px] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none";
+  const askDelete = (e: React.MouseEvent<HTMLElement>) => {
+    setError(undefined);
+    del.show(e);
+  };
   return (
-    <div className="-mr-2 flex shrink-0">
-      <IconButton onClick={edit.show} aria-label={t("Ubah transaksi")}>
-        <Icon name="edit" className="text-[18px]" />
-      </IconButton>
-      <IconButton
-        onClick={(e) => {
-          setError(undefined);
-          del.show(e);
-        }}
-        aria-label={t("Hapus transaksi")}
-        className="hover:bg-negative-container hover:!text-negative"
-      >
-        <Icon name="delete" className="text-[18px]" />
-      </IconButton>
+    <div className={tiles ? "flex h-full gap-2" : "-mr-2 flex shrink-0"}>
+      {tiles ? (
+        <>
+          <button type="button" onClick={edit.show} aria-label={t("Ubah transaksi")} className={`${tile} bg-primary text-on-primary`}>
+            <Icon name="edit" className="text-[20px]" />
+          </button>
+          <button type="button" onClick={askDelete} aria-label={t("Hapus transaksi")} className={`${tile} bg-negative text-white`}>
+            <Icon name="delete" className="text-[20px]" />
+          </button>
+        </>
+      ) : (
+        <>
+          <IconButton onClick={edit.show} aria-label={t("Ubah transaksi")}>
+            <Icon name="edit" className="text-[18px]" />
+          </IconButton>
+          <IconButton onClick={askDelete} aria-label={t("Hapus transaksi")} className="hover:bg-negative-container hover:!text-negative">
+            <Icon name="delete" className="text-[18px]" />
+          </IconButton>
+        </>
+      )}
 
       <Dialog open={edit.open} origin={edit.origin} onClose={edit.close} title={tx.kind === "transfer" ? t("Ubah Transfer") : t("Ubah Transaksi")}>
         {tx.kind === "transfer" ? (

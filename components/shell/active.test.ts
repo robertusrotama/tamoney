@@ -1,9 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { addTarget, isActive, NAV_ITEMS } from "./active";
+import { addTarget, isActive, isFramed, NAV_ITEMS } from "./active";
 
 describe("NAV_ITEMS", () => {
-  it("is Analitik, Rencana, Dompet in that order", () => {
+  it("is Riwayat, Rencana, Dompet in that order", () => {
     expect(NAV_ITEMS.map((i) => i.href)).toEqual(["/", "/rencana", "/dompet"]);
+  });
+});
+
+describe("isFramed", () => {
+  it("is true for the two-column pages only", () => {
+    expect(isFramed("/")).toBe(true);
+    expect(isFramed("/dompet")).toBe(true);
+    expect(isFramed("/rencana")).toBe(true);
+    expect(isFramed("/budget/pos-1")).toBe(false);
+    expect(isFramed("/analitik/kategori/abc")).toBe(false);
   });
 });
 

@@ -25,8 +25,8 @@ export function Popover({
   align?: "left" | "right";
   /** panel width in px, or "trigger" to match the trigger (field variant) */
   width?: number | "trigger";
-  /** pill = filter chip; field = looks exactly like an Input (forms) */
-  variant?: "pill" | "field";
+  /** pill = filter chip; chip = the smaller grey one inside a card; field = looks exactly like an Input (forms) */
+  variant?: "pill" | "chip" | "field";
   ariaLabel?: string;
   children: ReactNode | ((close: () => void) => ReactNode);
 }) {
@@ -88,9 +88,9 @@ export function Popover({
         className={
           variant === "field"
             ? `${fieldClass} flex items-center justify-between gap-2 text-left`
-            : `flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-medium focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
-                active ? "bg-primary-container text-on-primary-container" : "bg-card text-on-surface hover:bg-surface-dim"
-              }`
+            : `flex items-center rounded-full font-medium focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
+                variant === "chip" ? "h-10 gap-1 px-4 text-[13px] font-semibold" : "h-10 gap-1.5 px-4 text-[14px]"
+              } ${active ? "bg-primary-container text-on-primary-container" : `${variant === "chip" ? "bg-inset" : "bg-card"} text-on-surface hover:bg-surface-dim`}`
         }
       >
         {variant === "field" && <Ring on={open || focused} />}

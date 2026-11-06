@@ -17,7 +17,8 @@ import { CARD_COLORS, CARD_PATTERNS, WALLET_ICON, cardStyle, type CardColor, typ
 import { LogoPicker } from "./LogoPicker";
 import { WalletFace } from "./WalletFace";
 
-function WalletForm({ wallet, defaultType, onDone }: { wallet?: Wallet; defaultType?: WalletType; onDone: () => void }) {
+/** The wallet form. `external` = saved by a button outside it (the Tambah Dompet card's Simpan, `form="wallet-form"`). */
+export function WalletForm({ wallet, defaultType, onDone, external }: { wallet?: Wallet; defaultType?: WalletType; onDone: () => void; external?: boolean }) {
   const { state, pending, onSubmit } = useFormDone(saveWallet, onDone);
   const t = useT();
   // Controlled only so the preview card updates live as you type and pick
@@ -35,7 +36,7 @@ function WalletForm({ wallet, defaultType, onDone }: { wallet?: Wallet; defaultT
   const [cardMode, setCardMode] = useState<"keep" | "edit" | "clear">(wallet?.card_last4 ? "keep" : "edit");
 
   return (
-    <form method="post" onSubmit={onSubmit} className="space-y-4">
+    <form method="post" id={external ? "wallet-form" : undefined} onSubmit={onSubmit} className="space-y-4">
       {wallet && <input type="hidden" name="id" value={wallet.id} />}
       <input type="hidden" name="color" value={color} />
       <input type="hidden" name="pattern" value={pattern} />
@@ -154,7 +155,9 @@ function WalletForm({ wallet, defaultType, onDone }: { wallet?: Wallet; defaultT
                   style={cardStyle({ ...look, pattern: p })}
                   className={`block h-10 rounded-[8px] ring-offset-2 ring-offset-card ${selected ? "ring-2 ring-primary" : ""}`}
                 />
-                <span className={`block text-[12px] ${selected ? "font-semibold text-on-surface" : "text-on-surface-variant"}`}>{t(CARD_PATTERNS[p].label)}</span>
+                <span className={`block text-[12px] ${selected ? "font-semibold text-on-surface" : "text-on-surface-variant"}`}>
+                  {t(CARD_PATTERNS[p].label)}
+                </span>
               </motion.button>
             );
           })}
@@ -162,14 +165,28 @@ function WalletForm({ wallet, defaultType, onDone }: { wallet?: Wallet; defaultT
       </fieldset>
 
       <FormError message={state.error} />
-      <Button type="submit" disabled={pending} className="w-full">
-        {pending ? t("Menyimpan…") : t("Simpan")}
-      </Button>
+      {!external && (
+        <Button type="submit" disabled={pending} className="w-full">
+          {pending ? t("Menyimpan…") : t("Simpan")}
+        </Button>
+      )}
     </form>
   );
 }
 
-function Swatch({ label, selected, onSelect, style, children }: { label: string; selected: boolean; onSelect: () => void; style: CSSProperties; children?: ReactNode }) {
+function Swatch({
+  label,
+  selected,
+  onSelect,
+  style,
+  children,
+}: {
+  label: string;
+  selected: boolean;
+  onSelect: () => void;
+  style: CSSProperties;
+  children?: ReactNode;
+}) {
   return (
     <motion.button
       type="button"
@@ -196,12 +213,13 @@ export function WalletDialog({
   variant = "primary",
   defaultType,
   add,
+  size,
 }: {
   wallet?: Wallet;
   children: ReactNode;
   label?: string;
-  /** squircle = the black "+" tile on a wallet pocket */
-  variant?: "primary" | "tonal" | "icon" | "ghost" | "squircle";
+  size?: "md" | "sm";
+  variant?: "primary" | "tonal" | "icon" | "ghost";
   defaultType?: WalletType;
   /** the page's one add button: the + in the phone tab bar presses it (data-add) */
   add?: boolean;
@@ -214,19 +232,8 @@ export function WalletDialog({
         <IconButton onClick={d.show} aria-label={label} tone="inherit">
           {children}
         </IconButton>
-      ) : variant === "squircle" ? (
-        <motion.button
-          type="button"
-          onClick={d.show}
-          aria-label={label}
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.92 }}
-          className="flex size-12 shrink-0 items-center justify-center rounded-[16px] bg-[#111] text-white shadow-[0_8px_20px_-8px_rgb(0_0_0/0.6)] focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none dark:bg-white dark:text-[#111]"
-        >
-          {children}
-        </motion.button>
       ) : (
-        <Button variant={variant} onClick={d.show} data-add={add ? "wallet" : undefined}>
+        <Button variant={variant} size={size} onClick={d.show} data-add={add ? "wallet" : undefined}>
           {children}
         </Button>
       )}

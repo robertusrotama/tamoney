@@ -37,7 +37,8 @@ export function nextSalaryMonth(today: string, payday: number, periods: BudgetPe
   return periods.some((p) => p.month.startsWith(ym)) ? shiftYm(ym, 1) : ym;
 }
 
-function SalaryForm({ groups, periods, wallets, today, payday, salaryWallet, month: initialMonth, onDone }: Props & { month: string; onDone: () => void }) {
+/** `external` = saved by a button outside it (the card at the bottom of Rencana's list, `form="plan-form"`). */
+export function SalaryForm({ groups, periods, wallets, today, payday, salaryWallet, month: initialMonth, onDone, external }: Props & { month: string; onDone: () => void; external?: boolean }) {
   const t = useT();
   const locale = useLocale();
   const { state, pending, onSubmit } = useFormDone(recordSalary, onDone);
@@ -78,7 +79,13 @@ function SalaryForm({ groups, periods, wallets, today, payday, salaryWallet, mon
   const months = [...new Set([-2, -1, 0, 1].map((n) => shiftYm(today.slice(0, 7), n)).concat(periods.map((p) => p.month.slice(0, 7))))].sort().reverse();
 
   return (
-    <form method="post" onSubmit={onSubmit} className="space-y-4" key={month}>
+    <form
+      method="post"
+      id={external ? "plan-form" : undefined}
+      onSubmit={external && (total !== target || target === 0) ? (e) => e.preventDefault() : onSubmit}
+      className="space-y-4"
+      key={month}
+    >
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("Gaji bulan")}>
           <Picker
@@ -141,9 +148,11 @@ function SalaryForm({ groups, periods, wallets, today, payday, salaryWallet, mon
       </div>
 
       <FormError message={state.error} />
-      <Button type="submit" disabled={pending || total !== target || target === 0} className="w-full">
-        {pending ? t("Menyimpan…") : existing(month) ? t("Simpan perubahan") : t("Catat gaji")}
-      </Button>
+      {!external && (
+        <Button type="submit" disabled={pending || total !== target || target === 0} className="w-full">
+          {pending ? t("Menyimpan…") : existing(month) ? t("Simpan perubahan") : t("Catat gaji")}
+        </Button>
+      )}
     </form>
   );
 }

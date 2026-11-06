@@ -6,7 +6,7 @@ import { useT } from "@/components/I18n";
 import { CARD_H } from "./WalletFace";
 
 /**
- * A card that turns over on tap/Enter: `front` and `back` are stacked, the pair rotates 180° around the vertical axis
+ * A card that turns over on tap/Enter: `front` and `back` are stacked, the pair rotates 180° around the horizontal axis (a vertical flip)
  * (spring, no bounce) and each face hides its reverse side. `onFront` fires once the card has settled face up.
  */
 export function FlipCard({
@@ -43,17 +43,17 @@ export function FlipCard({
           }
         }}
         initial={false}
-        animate={{ rotateY: flipped ? 180 : 0 }}
+        animate={{ rotateX: flipped ? 180 : 0 }}
         whileTap={{ scale: 0.985 }}
         transition={reduce ? { duration: 0 } : { type: "spring", bounce: 0.12, duration: 0.75 }}
         onAnimationComplete={() => !flipped && onFront?.()}
         style={{ transformStyle: "preserve-3d" }}
         className="relative h-full cursor-pointer rounded-[16px] outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
-        <div className={face} aria-hidden={flipped}>
+        <div className={face} aria-hidden={flipped} inert={flipped}>
           {front}
         </div>
-        <div className={face} aria-hidden={!flipped} style={{ transform: "rotateY(180deg)" }}>
+        <div className={face} aria-hidden={!flipped} inert={!flipped} style={{ transform: "rotateX(180deg)" }}>
           {back}
         </div>
       </motion.div>

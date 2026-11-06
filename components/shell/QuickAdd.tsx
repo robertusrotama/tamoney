@@ -1,11 +1,13 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
 import { CatatFlow, type CatatStart } from "@/components/transactions/CatatFlow";
 import { Dialog, useDialog } from "@/components/ui/Dialog";
+import { FlipPanel } from "@/components/ui/FlipPanel";
+import { useMedia } from "@/components/ui/useMedia";
 import { useT } from "@/components/I18n";
 import { Icon } from "@/components/ui/Icon";
 import type { Category, Wallet } from "@/lib/types";
@@ -51,8 +53,39 @@ function Menu({ items, onPick, up }: { items: Item[]; onPick: (k: Item["key"]) =
   );
 }
 
-/** "Catat" in the toolbar (desktop) and a floating + (mobile). Tapping it turns it into a grey × and pops the options. */
-export function QuickAdd({ wallets, categories, budgetPeriod }: { wallets: Wallet[]; categories: Category[]; budgetPeriod?: { id: string; label: string } }) {
+type Ctx = {
+  menu: boolean;
+  toggle: object;
+  grey: ReactNode;
+  plus: ReactNode;
+  items: Item[];
+  pick: (k: Item["key"]) => void;
+  setDesk: (el: HTMLDivElement | null) => void;
+  /** Catat is open inside the card of a <CatatFlip/> host instead of in a dialog */
+  inline: boolean;
+  /** the card has a form to save (not still on the photo step or reading a photo) */
+  ready: boolean;
+  form: ReactNode;
+  closeInline: () => void;
+  registerHost: () => () => void;
+};
+const QuickCtx = createContext<Ctx | null>(null);
+
+/**
+ * "Catat" on desktop (<CatatButton/>, placed by the page) and a floating + on a phone. Tapping it turns it into a
+ * grey × and pops the options. Wraps the app shell so the button can sit anywhere in it.
+ */
+export function QuickAdd({
+  wallets,
+  categories,
+  budgetPeriod,
+  children,
+}: {
+  wallets: Wallet[];
+  categories: Category[];
+  budgetPeriod?: { id: string; label: string };
+  children: ReactNode;
+}) {
   const d = useDialog();
   const t = useT();
   const path = usePathname();
@@ -69,26 +102,46 @@ export function QuickAdd({ wallets, categories, budgetPeriod }: { wallets: Walle
   const [menu, setMenu] = useState(false);
   const [start, setStart] = useState<CatatStart>({ step: "form" });
   const [opens, setOpens] = useState(0);
-  const picker = useRef<HTMLInputElement>(null);
-  const desk = useRef<HTMLSpanElement>(null);
+  const [picker, setPicker] = useState<HTMLInputElement | null>(null); // state, not a ref: `pick` is passed through context
+  const [desk, setDesk] = useState<HTMLDivElement | null>(null); // the CatatButton, when the page shows one
   const phone = useRef<HTMLDivElement>(null);
+
+  // Where a page has a <CatatFlip/> (Riwayat), Catat opens in that card on desktop; anywhere else it is a dialog.
+  const [hosts, setHosts] = useState(0);
+  const [inline, setInline] = useState<CatatStart | null>(null);
+  const [ready, setReady] = useState(false);
+  const wide = useMedia("(min-width: 768px)");
+  const registerHost = useCallback(() => {
+    setHosts((n) => n + 1);
+    return () => {
+      setHosts((n) => n - 1);
+      setInline(null);
+      setReady(false);
+    };
+  }, []);
+  const closeInline = useCallback(() => {
+    setInline(null);
+    setReady(false);
+  }, []);
+  const flipped = inline !== null && hosts > 0;
 
   const open = (s: CatatStart) => {
     setMenu(false);
-    setStart(s);
     setOpens((n) => n + 1);
+    if (hosts > 0 && wide) return setInline(s);
+    setStart(s);
     d.show();
   };
   const pick = (k: Item["key"]) => {
     if (k === "manual") return open({ step: "form" });
     setMenu(false);
-    picker.current?.click();
+    picker?.click();
   };
 
   // Close the options on an outside press or Esc.
   useEffect(() => {
     if (!menu) return;
-    const onDown = (e: PointerEvent) => ![desk.current, phone.current].some((a) => a?.contains(e.target as Node)) && setMenu(false);
+    const onDown = (e: PointerEvent) => ![desk, phone.current].some((a) => a?.contains(e.target as Node)) && setMenu(false);
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
@@ -96,7 +149,15 @@ export function QuickAdd({ wallets, categories, budgetPeriod }: { wallets: Walle
       document.removeEventListener("pointerdown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [menu]);
+  }, [menu, desk]);
+
+  // Esc turns the card back over (unless a dialog or the result screen is in front).
+  useEffect(() => {
+    if (!flipped) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !document.querySelector("dialog[open], [role=status]") && closeInline();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [flipped, closeInline]);
 
   // The iPhone Shortcut arrives with the receipt's Live Text in #struk=… (a fragment never reaches the server
   // or its logs) and goes straight to detection. ?scan=1 = the photo step.
@@ -116,13 +177,7 @@ export function QuickAdd({ wallets, categories, budgetPeriod }: { wallets: Walle
   ];
   // + turns into × with a spin; a grey layer fades in over the primary color (theme-safe, no color tween).
   const grey = (
-    <motion.span
-      aria-hidden
-      className="absolute inset-0 rounded-full bg-gray"
-      initial={false}
-      animate={{ opacity: menu ? 1 : 0 }}
-      transition={POP}
-    />
+    <motion.span aria-hidden className="absolute inset-0 rounded-full bg-gray" initial={false} animate={{ opacity: menu ? 1 : 0 }} transition={POP} />
   );
   const plus = (
     <motion.span animate={{ rotate: menu ? 135 : 0 }} transition={POP} className="flex">
@@ -137,19 +192,34 @@ export function QuickAdd({ wallets, categories, budgetPeriod }: { wallets: Walle
   };
 
   return (
-    <>
-      <span ref={desk} className="relative hidden md:block">
-        <motion.button
-          {...toggle}
-          whileTap={{ scale: 0.95 }}
-          className="relative flex h-9 items-center gap-1.5 overflow-hidden rounded-full bg-primary px-3.5 text-[15px] font-semibold text-white"
-        >
-          {grey}
-          <span className="relative text-[18px]">{plus}</span>
-          <span className="relative">{t("Catat")}</span>
-        </motion.button>
-        <AnimatePresence>{menu && <Menu items={items} onPick={pick} />}</AnimatePresence>
-      </span>
+    <QuickCtx.Provider
+      value={{
+        menu,
+        toggle,
+        grey,
+        plus,
+        items,
+        pick,
+        setDesk,
+        inline: flipped,
+        ready,
+        closeInline,
+        registerHost,
+        form: flipped && (
+          <CatatFlow
+            key={opens}
+            wallets={wallets}
+            categories={categories}
+            budgetPeriod={budgetPeriod}
+            start={inline}
+            external
+            onReady={setReady}
+            onDone={closeInline}
+          />
+        ),
+      }}
+    >
+      {children}
 
       {/* Portaled to <body>: inside the header's glass (backdrop-filter) a fixed child is positioned
           relative to the header, which Safari pins to the top of the page. */}
@@ -169,23 +239,23 @@ export function QuickAdd({ wallets, categories, budgetPeriod }: { wallets: Walle
               </motion.button>
             </div>
           ) : (
-          <div ref={phone} className="fixed right-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 md:hidden">
-            <AnimatePresence>{menu && <Menu items={items} onPick={pick} up />}</AnimatePresence>
-            <motion.button
-              {...toggle}
-              whileTap={{ scale: 0.9 }}
-              className="relative flex size-[60px] items-center justify-center overflow-hidden rounded-full bg-primary text-[30px] text-white shadow-pop"
-            >
-              {grey}
-              <span className="relative">{plus}</span>
-            </motion.button>
-          </div>
+            <div ref={phone} className="fixed right-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 md:hidden">
+              <AnimatePresence>{menu && <Menu items={items} onPick={pick} up />}</AnimatePresence>
+              <motion.button
+                {...toggle}
+                whileTap={{ scale: 0.9 }}
+                className="relative flex size-[60px] items-center justify-center overflow-hidden rounded-full bg-primary text-[30px] text-white shadow-pop"
+              >
+                {grey}
+                <span className="relative">{plus}</span>
+              </motion.button>
+            </div>
           ),
           document.body,
         )}
 
       <input
-        ref={picker}
+        ref={setPicker}
         type="file"
         accept="image/*"
         hidden
@@ -196,15 +266,55 @@ export function QuickAdd({ wallets, categories, budgetPeriod }: { wallets: Walle
         }}
       />
       <Dialog open={d.open} origin={d.origin} onClose={d.close} title={t("Catat Transaksi")} fullMobile>
-        <CatatFlow
-          key={opens}
-          wallets={wallets}
-          categories={categories}
-          onDone={d.close}
-          budgetPeriod={budgetPeriod}
-          start={start}
-        />
+        <CatatFlow key={opens} wallets={wallets} categories={categories} onDone={d.close} budgetPeriod={budgetPeriod} start={start} />
       </Dialog>
-    </>
+    </QuickCtx.Provider>
   );
+}
+
+/** The desktop Catat button; its two options pop out of it (`up` = above it, for a button at the bottom of a column). While Catat is open in the card it becomes Simpan. */
+export function CatatButton({ className = "h-14", up }: { className?: string; up?: boolean }) {
+  const c = useContext(QuickCtx)!;
+  const t = useT();
+  const look = `relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-full bg-primary text-[15px] font-semibold text-on-primary ${className}`;
+  return (
+    <div
+      ref={(el) => {
+        c.setDesk(el);
+      }}
+      className="relative"
+    >
+      {c.inline ? (
+        // submits the form inside the card; the result screen's blue grows from the middle of this button
+        <motion.button
+          type="submit"
+          form="catat-form"
+          disabled={!c.ready}
+          data-save="button"
+          whileTap={{ scale: 0.97 }}
+          className={`${look} disabled:pointer-events-none disabled:opacity-50`}
+        >
+          {t("Simpan")}
+        </motion.button>
+      ) : (
+        <>
+          <motion.button {...c.toggle} whileTap={{ scale: 0.97 }} className={look}>
+            {c.grey}
+            <span className="relative text-[18px]">{c.plus}</span>
+            <span className="relative">{t("Catat transaksi")}</span>
+          </motion.button>
+          <AnimatePresence>{c.menu && <Menu items={c.items} onPick={c.pick} up={up} />}</AnimatePresence>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Riwayat's summary card: on desktop it turns over into Catat's form (see FlipPanel); on a phone Catat stays a dialog. */
+export function CatatFlip({ front, className = "" }: { front: ReactNode; className?: string }) {
+  const c = useContext(QuickCtx)!;
+  const t = useT();
+  const { registerHost } = c;
+  useEffect(() => registerHost(), [registerHost]);
+  return <FlipPanel flipped={c.inline} front={front} back={c.form} title={t("Catat Transaksi")} onClose={c.closeInline} className={className} />;
 }

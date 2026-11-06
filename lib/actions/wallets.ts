@@ -73,30 +73,3 @@ export async function revealCard(id: string): Promise<{ card?: CardData; error?:
     return { error: "Kartu tidak bisa dibuka" };
   }
 }
-
-export type WalletDetail = {
-  adjustments: { previous: number; balance: number; created_at: string }[];
-  recent: { id: string; kind: string; amount: number; note: string | null; occurred_at: string; wallet_id: string; category: string | null }[];
-};
-
-/** Balance-change history and the latest transactions of one wallet (card modal). */
-export async function walletDetail(id: string): Promise<WalletDetail> {
-  const { supabase } = await requireUser();
-  const [adj, txs] = await Promise.all([
-    supabase.from("wallet_balance_adjustments").select("previous,balance,created_at").eq("wallet_id", id).order("created_at", { ascending: false }).limit(10),
-    supabase
-      .from("transactions")
-      .select("id,kind,amount,note,occurred_at,wallet_id,category:categories(name)")
-      .or(`wallet_id.eq.${id},to_wallet_id.eq.${id}`)
-      .order("occurred_at", { ascending: false })
-      .limit(6),
-  ]);
-  return {
-    adjustments: (adj.data ?? []).map((a) => ({ ...a, previous: Number(a.previous), balance: Number(a.balance) })),
-    recent: (txs.data ?? []).map(({ category, ...t }) => ({
-      ...t,
-      amount: Number(t.amount),
-      category: (category as unknown as { name: string } | null)?.name ?? null,
-    })),
-  };
-}

@@ -10,7 +10,8 @@ const KNOB = 52;
 
 /** Where the save control sits on screen (the slider's end, or the Simpan button): the result screen's blue grows from it. */
 export function saveOrigin(form: HTMLFormElement) {
-  const el = [...form.querySelectorAll<HTMLElement>("[data-save]")].find((e) => e.offsetWidth);
+  // the form's own control, or the Simpan button outside it (the Catat card)
+  const el = [...form.querySelectorAll<HTMLElement>("[data-save]"), ...document.querySelectorAll<HTMLElement>("[data-save]")].find((e) => e.offsetWidth);
   if (!el) return undefined;
   const r = el.getBoundingClientRect();
   return { x: el.dataset.save === "slide" ? r.right - PAD - KNOB / 2 : r.left + r.width / 2, y: r.top + r.height / 2 };

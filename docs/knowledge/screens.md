@@ -1,19 +1,18 @@
 ---
 title: Screens
 tags: [tamoney, design]
-updated: 2026-10-29
+updated: 2026-11-06
 ---
 
 # Screens
 
-Semua layar memakai [[design-system]]. Shell: sidebar Liquid Glass mengambang & bisa diciutkan (≥ 768px) atau tab bar kapsul mengambang berisi Analitik · Rencana · Dompet + tombol `+` bulat terpisah di kanan (< 768px). Lihat [[mobile-fab-bottom-nav]].
+Semua layar memakai [[design-system]]. Shell (sejak [[redesign-kartu-bertumpuk]]; tanpa top bar di HP pada halaman berbingkai: foto di kartu profil membuka menu akun; **bel notifikasi** ada di kartu profil, di samping ikon mata, di desktop dan HP — di halaman tanpa kartu profil ia tetap di kartu nav): kanvas abu + kolom tengah 1120px, kartu nav pil (logo · **Riwayat** · Rencana · Dompet · bel · akun) di kolom kiri halaman; di HP tab bar kapsul putih + tombol `+` bulat terpisah ([[mobile-fab-bottom-nav]]). Riwayat dan Dompet setinggi layar di desktop (halaman tidak scroll, kartu yang scroll).
 
-## Analitik (beranda) → `/`
-Menggantikan Ringkasan lama dan `/analitik` (dialihkan ke `/` dengan query terbawa). Lihat [[nav-tiga-menu]].
-- Judul **Analitik** + tombol ikon donut → dialog **Kategori** (donut + peringkat, ketuk → deep dive).
-- **Heatmap** 12 bulan (satu blok per bulan, minggu mulai Senin, geser ke samping): hari tanpa catatan abu-abu; ketuk tanggal = periode satu hari, ketuk nama bulan = bulan itu. Logika di `lib/heatmap.ts` (dites).
-- Search bar; filter **Kategori** & **Dompet** & **Jenis**; bar periode **Mingguan · Bulanan · Tahunan · Rentang** + ‹ label › (`lib/period.ts`, dites). Perbandingan selalu vs periode sebelumnya yang sama panjang.
-- Kartu **Pengeluaran | Pemasukan** (Δ vs periode sebelumnya), lalu **Riwayat** (dikelompokkan per hari saat urut Tanggal; urut Tanggal/Nominal/Nama), lalu **Rekap** bulan lalu di paling bawah.
+## Riwayat (beranda, dulu Analitik) → `/`
+Menggantikan Ringkasan lama dan `/analitik` (dialihkan ke `/` dengan query terbawa). Lihat [[nav-tiga-menu]]. Tab di nav berlabel **Riwayat**, rutenya tetap `/`.
+- **Kolom kiri:** kartu nav, **kartu profil** (avatar, nama, mata, saldo total), kartu **For You** (`ForYouCard`): judul "For You" + tombol ‹ ›, halaman yang bergeser, dan pagination di bawah. Halaman: (1) label periode + kalimat "Bulan ini pengeluaranmu Rp …, turun 63% dari Oktober.", (2) tabel Pemasukan / Pengeluaran / Sisa, (3) **Kategori terbesar** 3 teratas → deep dive + "Lihat semua" → dialog Kategori — ketiganya dikemas selama muat satu halaman (diukur lalu dikemas, `lib/pack-pages.ts`, dites; bagian yang melewati batas pindah ke halaman berikutnya) — lalu **rekap bulan lalu** (isi Wrapped lama, `ForYouRekap`): masuk vs keluar + ditabung/tekor, kategori paling boros, dibanding bulan sebelumnya, fakta seru; tiap rekap satu halaman, putih (tanpa judul "Rekap Oktober" — rekap satu kesatuan dengan kartu). **Animasi** (muncul pelan, batang tumbuh, angka menghitung naik) berlaku di **semua** halaman dan hanya **sekali per halaman**: kembali ke halaman yang sudah pernah tampil tidak mengulang, kecuali halaman di-refresh. **Pagination:** halaman aktif berupa pil yang terisi mengikuti timer 7 detik lalu pindah ke halaman berikutnya; setelah halaman terakhir **kembali ke awal (tak berujung)**, begitu pula panah ‹ › di kedua ujung; jeda saat pointer/fokus di kartu, mati bila Reduce Motion. Di HP kartu setinggi 440px. Periode dipilih **hanya lewat heatmap**, tombol **Catat transaksi** (menu foto/manual muncul di atasnya). Di desktop memilihnya **membalik kartu ringkasan** (flip vertikal, `CatatFlip`) menjadi form Catat yang sama seperti dialog, dengan judul + tombol tutup; tombol di bawah berubah jadi **Simpan** (mengirim form di kartu), Esc/× membalikkan lagi. Di HP Catat tetap dialog layar penuh.
+- **Kolom kanan:** kartu **heatmap** 12 bulan (satu-satunya pemilih periode, juga di HP; ketuk tanggal = periode satu hari, ketuk nama bulan = bulan itu; `lib/heatmap.ts`), kartu **Riwayat** (jumlah transaksi, lalu satu baris filter: kotak cari, **Jenis** sebagai chip berteks, lalu **Kategori**, **Dompet**, dan **Urutkan** (Terbaru/Terlama/Terbesar/Terkecil/Nama A–Z/Z–A) sebagai menu ikon, daftar per hari; tekan baris → edit/hapus, lihat `TxCard`).
+- Daftar scroll di dalam kartu Riwayat (desktop) dengan pagination 20/halaman; HP: "Tampilkan lebih banyak".
 - Pengguna tanpa dompet: kartu "Buat dompet pertama".
 - **Kinerja:** server hanya mengambil data periode (+ sebelumnya) dan total harian setahun; search, filter, urut, total dihitung di klien dan disinkron ke URL lewat `history.replaceState`. Ganti periode = navigasi dalam transition.
 
@@ -22,12 +21,12 @@ Menggantikan Ringkasan lama dan `/analitik` (dialihkan ke `/` dengan query terba
 - Grafik per **Hari / Minggu / Bulan**; pengelompokan **Harian · Mingguan · Bulanan · Semua** (default menyesuaikan panjang periode); filter cari + dompet; urut Tanggal/Nominal/Nama. Semua instan di klien.
 
 ## Dompet → `/dompet`
-- Khusus **kelola dompet** (tambah, ubah, tampilan, arsip, pulihkan). Mencari transaksi dilakukan di Analitik: kartu depan punya tombol **Lihat transaksi** → `/analitik?dompet=<id>`.
-- Atas: **Saldo total** (dompet aktif di Saving dan Other; **Loan tidak ikut**) + tombol Tambah.
-- Tiga sub-menu **Saving** (debit, e-wallet, tunai) · **Loan** (kartu kredit, Pay Later) · **Other** (investasi, lainnya), tab di `?tab=`. Kartu Loan menampilkan **Limit** + "Terpakai · Tersedia"; tab Loan punya **Total terpakai**. Lihat [[dompet-saving-loan-other]].
-- **Satu stack per jenis**, berjajar ke kanan (hanya jenis yang ada di tab), tiap kolom dengan jumlah & subtotal; bergulir horizontal (snap) bila tidak muat. Di dalam stack: kartu depan utuh (ubah, arsip, lihat transaksi), sisanya tertumpuk; klik → maju ke depan (layout spring, state lokal per stack).
+- **Kolom kiri:** kartu nav, kartu profil, kartu dengan tab pil **Saving · Loan · Other** (`?tab=`, lihat [[dompet-saving-loan-other]]) dan **tumpukan kartu** tab itu (52px tiap kartu terlihat, yang terakhir utuh). Tekan kartu = memilihnya (ring biru).
+- **Tambah Dompet:** tombol biru di bawah kartu daftar (seperti Catat di Riwayat). Di desktop menekannya **membalik kartu daftar** jadi form dompet (`FlipPanel`), tombolnya berubah jadi **Simpan**; Esc/× membalikkan lagi. Di HP tetap dialog (tombol + di tab bar).
+- **Kolom kanan:** kartu **Dompet** dengan tombol Ubah · **Arsipkan** (dompet hanya diarsipkan, tidak dihapus — [[wallet-archive-not-delete]]), kartu terpilih ukuran penuh, lalu transaksi dompet itu (60 hari terakhir, maks 30) yang terbuka seperti di Riwayat; "Lihat semua" → `/?dompet=<id>`.
+- **Flip vertikal:** tekan kartu (yang punya detail kartu) → berputar ke sisi belakang (pita magnetik, pemegang kartu, nomor, masa berlaku, logo VISA/Mastercard; tanpa tombol ubah — mengubah lewat **Ubah** di header kartu). Detail didekripsi di server hanya saat dibalik (`revealCard`). Jaringan kartu dihitung di server dari nomor terenkripsi (`getCardNetworks`); hanya "visa"/"mastercard" yang dikirim ke klien.
+- **Diarsipkan:** bar "N dompet diarsipkan" → dialog dengan **Pulihkan**.
 - **Tampilan kartu** per dompet di dialog Ubah/Tambah: 10 warna + 5 motif dengan preview langsung (`components/wallets/style.ts`).
-- **Diarsipkan** di bawah dengan Pulihkan. Lihat [[wallet-archive-not-delete]].
 
 ## Auth → `/masuk`, `/daftar`, `/lupa-password`, `/reset-password`
 - Ikon app + nama, kartu form tunggal.

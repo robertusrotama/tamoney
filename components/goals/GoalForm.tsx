@@ -33,7 +33,8 @@ const ICONS = [
   "phone_iphone",
 ];
 
-function GoalForm({ goal, wallets, payday, periodMonth, onDone }: { goal?: Goal; wallets: Wallet[]; payday: number; periodMonth: string; onDone: () => void }) {
+/** `external` = saved by a button outside it (the card at the bottom of Rencana's list, `form="plan-form"`). */
+export function GoalForm({ goal, wallets, payday, periodMonth, onDone, external }: { goal?: Goal; wallets: Wallet[]; payday: number; periodMonth: string; onDone: () => void; external?: boolean }) {
   const t = useT();
   const locale = useLocale();
   const { state, pending, onSubmit } = useFormDone(saveGoal, onDone);
@@ -51,7 +52,7 @@ function GoalForm({ goal, wallets, payday, periodMonth, onDone }: { goal?: Goal;
       : 0;
 
   return (
-    <form method="post" onSubmit={onSubmit} className="space-y-4">
+    <form method="post" id={external ? "plan-form" : undefined} onSubmit={onSubmit} className="space-y-4">
       {goal && <input type="hidden" name="id" value={goal.id} />}
       <input type="hidden" name="icon" value={icon} />
       <div className="flex gap-1.5 overflow-x-auto pb-1">
@@ -111,9 +112,11 @@ function GoalForm({ goal, wallets, payday, periodMonth, onDone }: { goal?: Goal;
         </Field>
       </div>
       <FormError message={state.error} />
-      <Button type="submit" disabled={pending} className="w-full">
-        {pending ? "Menyimpan…" : goal ? "Simpan" : "Buat goal"}
-      </Button>
+      {!external && (
+        <Button type="submit" disabled={pending} className="w-full">
+          {pending ? "Menyimpan…" : goal ? "Simpan" : "Buat goal"}
+        </Button>
+      )}
     </form>
   );
 }

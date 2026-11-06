@@ -1,14 +1,13 @@
-import { Bone, ListBones, LoadingLabel } from "@/components/ui/Skeleton";
+import { Bone, LoadingLabel } from "@/components/ui/Skeleton";
 
-/** Mirrors Rencana: title, segmented control, summary, list. */
+/** Dompet / Rencana: the list card and button on the left, the open item on the right, in the layout's grid (nav and profile stay). */
 export default function Loading() {
   return (
-    <div className="space-y-6">
+    <>
       <LoadingLabel />
-      <Bone className="ml-1 h-8 w-40" />
-      <Bone className="h-8 w-80 max-w-full rounded-[10px]" />
-      <Bone className="h-24 w-64 rounded-[14px]" />
-      <ListBones rows={4} />
-    </div>
+      <Bone className="h-[440px] rounded-[24px] md:col-start-1 md:row-start-3 md:h-auto md:min-h-0" />
+      <Bone className="hidden h-14 rounded-full md:col-start-1 md:row-start-4 md:block" />
+      <Bone className="h-[560px] rounded-[24px] md:col-start-2 md:row-span-4 md:row-start-1 md:h-auto" />
+    </>
   );
 }

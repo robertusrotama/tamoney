@@ -1,7 +1,7 @@
 ---
 title: TaMoney Knowledge
 tags: [tamoney, moc]
-updated: 2026-10-29
+updated: 2026-11-06
 ---
 
 # TaMoney Knowledge
@@ -50,6 +50,7 @@ Satu catatan per keputusan atau fakta proyek. Keputusan baru → catatan baru di
 - [[notifications-derived]]
 - [[tagih-nominal-opsional]] — nominal "Tagih ke teman" boleh kosong (owed_amount = 0)
 - [[username-login]] — username opsional di Pengaturan, bisa dipakai untuk masuk (RPC `login_email`)
+- [[redesign-kartu-bertumpuk]] — redesain Riwayat + Dompet dari Figma (2026-11-06): kanvas abu, kartu bertumpuk, kontainer setinggi layar
 
 ## Riwayat desain
 - Spec: `docs/superpowers/specs/2026-10-29-tamoney-fase1-2-design.md`

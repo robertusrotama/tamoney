@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { NAV_ITEMS } from "./active";
 
-/** Every menu page the signed-in shell links to. */
-export const MENU_ROUTES = ["/", "/rencana", "/dompet", "/pengaturan"];
+/** The menu pages the nav links to (and so prefetches). Not /pengaturan: it hides in the account menu, which prefetches nothing, so waiting for it always ran Warmup out its full 15 s. */
+export const MENU_ROUTES: string[] = NAV_ITEMS.map((i) => i.href);
 
 /**
  * Full prefetch of each menu (data included) while the first-load screen plays, so switching menus

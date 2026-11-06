@@ -31,8 +31,9 @@
   --c-tertiary: #5856d6; /* systemIndigo */
   --c-tertiary-container: rgb(88 86 214 / 0.12);
 
-  --c-surface: #f2f2f7; /* systemGroupedBackground */
+  --c-surface: #e9e9eb; /* canvas: cards stack on it */
   --c-card: #ffffff; /* secondarySystemGroupedBackground */
+  --c-inset: #f3f3f5; /* rows and chips inside a card */
   --c-fill: rgb(118 118 128 / 0.12); /* tertiarySystemFill: fields, segmented control */
   --c-separator: rgb(60 60 67 / 0.18);
   --c-label: #000000;
@@ -74,6 +75,7 @@
 
     --c-surface: #000000;
     --c-card: #1c1c1e;
+    --c-inset: #2c2c2e;
     --c-fill: rgb(118 118 128 / 0.24);
     --c-separator: rgb(84 84 88 / 0.6);
     --c-label: #ffffff;
@@ -109,6 +111,7 @@
 
   --c-surface: #000000;
   --c-card: #1c1c1e;
+  --c-inset: #2c2c2e;
   --c-fill: rgb(118 118 128 / 0.24);
   --c-separator: rgb(84 84 88 / 0.6);
   --c-label: #ffffff;
@@ -146,6 +149,7 @@
 
   --color-surface: var(--c-surface);
   --color-card: var(--c-card);
+  --color-inset: var(--c-inset);
   --color-surface-dim: var(--c-fill);
   --color-outline: var(--c-separator);
   --color-outline-variant: var(--c-separator);
@@ -296,10 +300,6 @@ body {
 }
 
 /* Faint dot grid behind the wallet pockets (Dompet). */
-.dot-grid {
-  background-image: radial-gradient(circle, color-mix(in srgb, var(--c-label) 14%, transparent) 1px, transparent 1.2px);
-  background-size: 18px 18px;
-}
 
 /* Scrollbars are hidden everywhere (scrolling still works): they took width from the layout and made it
    shift between short and long pages. With no bar there is no width to reserve either. */

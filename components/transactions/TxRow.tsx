@@ -12,6 +12,19 @@ const TILE = {
 };
 
 
+/** What a row says: title, "category · wallet" line, and the signed amount (shared by every list of transactions). */
+export function txText(tx: TxWithCategory, walletName: (id: string) => string) {
+  const transfer = tx.kind === "transfer";
+  return {
+    transfer,
+    title: transfer ? <T k="Transfer" /> : tx.note || tx.category_name || <T k="Transaksi" />,
+    subtitle: transfer
+      ? `${walletName(tx.wallet_id)} → ${walletName(tx.to_wallet_id!)}`
+      : [tx.note ? tx.category_name : null, walletName(tx.wallet_id)].filter(Boolean).join(" · "),
+    signed: tx.kind === "expense" ? -tx.amount : tx.amount,
+  };
+}
+
 /** One inset-grouped list row. Put rows inside <TxList> for the hairline separators. */
 export function TxRow({
   tx,
@@ -24,12 +37,7 @@ export function TxRow({
   showDate?: boolean;
   actions?: ReactNode;
 }) {
-  const transfer = tx.kind === "transfer";
-  const title = transfer ? <T k="Transfer" /> : tx.note || tx.category_name || <T k="Transaksi" />;
-  const subtitle = transfer
-    ? `${walletName(tx.wallet_id)} → ${walletName(tx.to_wallet_id!)}`
-    : [tx.note ? tx.category_name : null, walletName(tx.wallet_id)].filter(Boolean).join(" · ");
-  const signed = tx.kind === "expense" ? -tx.amount : tx.amount;
+  const { transfer, title, subtitle, signed } = txText(tx, walletName);
 
   return (
     <div className="flex items-center gap-3 py-2.5 pl-4">

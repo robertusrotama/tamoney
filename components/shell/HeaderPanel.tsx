@@ -23,8 +23,15 @@ export function HeaderPanel({
 }) {
   const [open, setOpen] = useState(false);
   const [mobile, setMobile] = useState(false);
+  // Right-aligned to the trigger by default; flips to left-aligned when that would run past the viewport's left edge
+  // (a bell in a left-column card, e.g. the profile card on Dompet/Riwayat/Rencana).
+  const [fromLeft, setFromLeft] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
+  const toggle = () => {
+    if (!open && ref.current) setFromLeft(ref.current.getBoundingClientRect().right - width < 8);
+    setOpen((o) => !o);
+  };
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 767px)");
@@ -52,7 +59,7 @@ export function HeaderPanel({
 
   return (
     <div ref={ref} className="relative">
-      {trigger(open, () => setOpen((o) => !o))}
+      {trigger(open, toggle)}
       {mobile ? (
         <Dialog open={open} onClose={close} title={title ?? label}>
           <div className="-mx-5">{children(close)}</div>
@@ -66,8 +73,8 @@ export function HeaderPanel({
               initial={{ opacity: 0, scale: 0.95, y: -6 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: -6 }}
-              style={{ originX: 1, originY: 0, width }}
-              className="glass glass-thick absolute right-0 z-50 mt-2 max-h-[75vh] overflow-y-auto rounded-[20px] border border-outline shadow-overlay"
+              style={{ originX: fromLeft ? 0 : 1, originY: 0, width }}
+              className={`glass glass-thick absolute ${fromLeft ? "left-0" : "right-0"} z-50 mt-2 max-h-[75vh] overflow-y-auto rounded-[20px] border border-outline shadow-overlay`}
             >
               {title && <p className="px-4 pt-3 pb-1 text-[17px] font-bold">{title}</p>}
               {children(close)}

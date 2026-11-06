@@ -20,7 +20,8 @@ const CADENCE: { value: Cadence; label: string }[] = [
   { value: "yearly", label: "Tahunan" },
 ];
 
-function BillForm({ bill, wallets, categories, onDone }: { bill?: Bill; wallets: Wallet[]; categories: Category[]; onDone: () => void }) {
+/** `external` = saved by a button outside it (the card at the bottom of Rencana's list, `form="plan-form"`). */
+export function BillForm({ bill, wallets, categories, onDone, external }: { bill?: Bill; wallets: Wallet[]; categories: Category[]; onDone: () => void; external?: boolean }) {
   const { state, pending, onSubmit } = useFormDone(saveBill, onDone);
   const today = todayWib();
   const langganan = categories.find((c) => c.name === "Langganan");
@@ -30,7 +31,7 @@ function BillForm({ bill, wallets, categories, onDone }: { bill?: Bill; wallets:
   const icon = bill?.icon ?? categories.find((c) => c.id === category)?.icon ?? "receipt_long";
 
   return (
-    <form method="post" onSubmit={onSubmit} className="space-y-4">
+    <form method="post" id={external ? "plan-form" : undefined} onSubmit={onSubmit} className="space-y-4">
       {bill && <input type="hidden" name="id" value={bill.id} />}
       <input type="hidden" name="icon" value={icon} />
       <input type="hidden" name="cadence" value={cadence} />
@@ -72,9 +73,11 @@ function BillForm({ bill, wallets, categories, onDone }: { bill?: Bill; wallets:
         </Field>
       </div>
       <FormError message={state.error} />
-      <Button type="submit" disabled={pending} className="w-full">
-        {pending ? "Menyimpan…" : bill ? "Simpan" : "Tambah tagihan"}
-      </Button>
+      {!external && (
+        <Button type="submit" disabled={pending} className="w-full">
+          {pending ? "Menyimpan…" : bill ? "Simpan" : "Tambah tagihan"}
+        </Button>
+      )}
     </form>
   );
 }
