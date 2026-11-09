@@ -22,11 +22,13 @@ import { formatRupiah } from "@/lib/money";
 import { filterRows, periodParams, type Period } from "@/lib/period";
 import type { TxWithCategory } from "@/lib/queries";
 import { categoryBreakdown, monthTotals, pctChange } from "@/lib/reports";
-import type { Category, Wallet } from "@/lib/types";
+import { investmentInsight } from "@/lib/portfolio";
+import type { Category, Holding, Wallet } from "@/lib/types";
 import { CategoryPanel } from "./CategoryPanel";
 import { Delta } from "./Delta";
 import { Heatmap } from "./Heatmap";
 import { ForYouCard, type ForYouSection } from "./ForYouCard";
+import { investasiSections } from "./ForYouInvestasi";
 import { rekapSections } from "./ForYouRekap";
 import { MultiSelect, SearchField, SingleSelect } from "./Filters";
 import { usePeriodPending } from "./Period";
@@ -187,6 +189,7 @@ export function AnalyticsView({
   heat,
   initial,
   approval,
+  holdings,
 }: {
   rows: TxWithCategory[];
   prevRows: TxWithCategory[];
@@ -197,6 +200,8 @@ export function AnalyticsView({
   /** Per-day totals over the last year, for the heatmap. */
   heat: DailyTotals;
   initial: FilterInit;
+  /** stock positions, for the investing pages of For You */
+  holdings: Holding[];
   /** pending bank notifications (server-rendered); nothing when there are none */
   approval: ReactNode;
 }) {
@@ -354,6 +359,7 @@ export function AnalyticsView({
             ]
           : []),
         ...rekapSections(rekap, t, locale, { cur: period.label, prev: prevName }),
+        ...investasiSections(investmentInsight(wallets, holdings), t),
       ];
 
   // The frame (nav + profile, left column) lives in the layout; these are the containers placed in its grid. On phones the right column dissolves

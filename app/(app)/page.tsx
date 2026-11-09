@@ -9,7 +9,7 @@ import { dailyTotals, HEAT_MONTHS, monthBlocks } from "@/lib/heatmap";
 import { localeOf } from "@/lib/i18n";
 import { getLang, getT } from "@/lib/i18n-server";
 import { isoRange, periodFromParams } from "@/lib/period";
-import { getActivityRows, getCategories, getTransactionsBetween, getWallets } from "@/lib/queries";
+import { getActivityRows, getCategories, getHoldings, getTransactionsBetween, getWallets } from "@/lib/queries";
 import { todayWib, wibDate } from "@/lib/reports";
 import { requireUser } from "@/lib/supabase/server";
 
@@ -30,11 +30,12 @@ export default async function AnalitikPage({ searchParams }: PageProps<"/">) {
 
   const { supabase } = await requireUser();
   const heat = isoRange(`${monthBlocks(today, HEAT_MONTHS)[0].month}-01`, today);
-  const [wallets, categories, txs, activity, t] = await Promise.all([
+  const [wallets, categories, txs, activity, holdings, t] = await Promise.all([
     getWallets(supabase, true),
     getCategories(supabase),
     getTransactionsBetween(supabase, start, end),
     getActivityRows(supabase, heat.start, heat.end),
+    getHoldings(supabase),
     getT(),
   ]);
 
@@ -66,6 +67,7 @@ export default async function AnalitikPage({ searchParams }: PageProps<"/">) {
         period={period}
         today={today}
         heat={dailyTotals(activity)}
+        holdings={holdings}
         initial={{ q: one(sp.q), kategori: one(sp.kategori), dompet: one(sp.dompet), jenis: one(sp.jenis), urut: one(sp.urut), arah: one(sp.arah) }}
         approval={<ApprovalCard supabase={supabase} />}
       />

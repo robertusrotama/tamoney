@@ -1,18 +1,28 @@
 import type { WalletType } from "./types";
 
-// Dompet tabs: Saving (debit, e-wallet, cash), Loan (credit card, Pay Later), Other (the rest).
-// Investasi (passive + active investment wallets) is its own page, level with Dompet; it has no ?tab=.
-export type WalletGroup = "saving" | "loan" | "other" | "investasi";
+// Dompet tabs: Saving (debit, e-wallet), Credits (credit card, Pay Later; the group is still called "loan"), Other (cash and the rest).
+// Investasi is its own page, level with Dompet, with the tabs Investasi (passive wallets: buying power, Bibit, gold…),
+// Portofolio (active wallets: stocks) and Insight (no wallets of its own).
+export type WalletGroup = "saving" | "loan" | "other" | "investasi" | "portofolio";
 
 export const GROUP_TYPES: Record<WalletGroup, WalletType[]> = {
-  saving: ["bank", "ewallet", "cash"],
+  saving: ["bank", "ewallet"],
   loan: ["credit", "paylater"],
-  other: ["other"],
-  investasi: ["investment", "stock"],
+  other: ["cash", "other"],
+  investasi: ["investment"],
+  portofolio: ["stock"],
 };
 
 export const walletGroup = (type: WalletType): WalletGroup =>
-  type === "credit" || type === "paylater" ? "loan" : type === "investment" || type === "stock" ? "investasi" : type === "other" ? "other" : "saving";
+  type === "credit" || type === "paylater"
+    ? "loan"
+    : type === "investment"
+      ? "investasi"
+      : type === "stock"
+        ? "portofolio"
+        : type === "cash" || type === "other"
+          ? "other"
+          : "saving";
 export const isLoan = (type: WalletType) => walletGroup(type) === "loan";
 
 /** An Investasi Aktif wallet is worth its positions, so income, expense and transfers on it would change no balance: it is left out of Catat. */
@@ -26,10 +36,15 @@ export const touchesStock = (tx: { wallet_id: string; to_wallet_id: string | nul
 export const balanceCarriesOver = (from: WalletType, to: WalletType) => isLoan(from) === isLoan(to);
 
 /** The type the add form opens on when you tap Tambah from a tab. */
-export const defaultTypeForTab = (tab: WalletGroup): WalletType => ({ saving: "cash", loan: "credit", other: "other", investasi: "investment" } as const)[tab];
+export const defaultTypeForTab = (tab: WalletGroup): WalletType => ({ saving: "bank", loan: "credit", other: "cash", investasi: "investment", portofolio: "stock" } as const)[tab];
 
 /** ?tab= on Dompet: anything unknown opens Saving. */
 export const walletTab = (v: string | null | undefined): WalletGroup => (v === "loan" || v === "other" ? v : "saving");
+
+export type InvestTab = "investasi" | "portofolio" | "insight";
+
+/** ?tab= on Investasi: anything unknown opens Investasi. */
+export const investTab = (v: string | null | undefined): InvestTab => (v === "portofolio" || v === "insight" ? v : "investasi");
 
 /** Money you have: loans (credit limit, Pay Later) are not part of it. */
 export const totalBalance = (wallets: { type: WalletType; balance: number }[]) => wallets.reduce((s, w) => (isLoan(w.type) ? s : s + w.balance), 0);

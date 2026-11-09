@@ -20,12 +20,13 @@ import type { CardData } from "@/lib/card-crypto";
 import type { CardNetwork } from "@/lib/card-network";
 import { groupTxs } from "@/lib/drilldown";
 import type { TxWithCategory } from "@/lib/queries";
-import { portfolioSummary } from "@/lib/portfolio";
+import { investmentInsight, portfolioSummary } from "@/lib/portfolio";
 import type { Category, Holding, Wallet } from "@/lib/types";
-import { defaultTypeForTab, GROUP_TYPES, isLoan, shownBalance, walletGroup, walletTab, type WalletGroup } from "@/lib/wallet-groups";
+import { defaultTypeForTab, GROUP_TYPES, investTab, isLoan, shownBalance, walletGroup, walletTab, type WalletGroup } from "@/lib/wallet-groups";
 import { AddWalletButton } from "./AddWalletButton";
 import { FlipPanel } from "@/components/ui/FlipPanel";
 import { FlipCard } from "./FlipCard";
+import { InvestInsight } from "./InvestInsight";
 import { Portfolio } from "./Portfolio";
 import { WALLET_ICON } from "./style";
 import { useQuotes } from "./useQuotes";
@@ -82,17 +83,23 @@ export function DompetView({
   const t = useT();
   const locale = useLocale();
   const inv = scope === "investasi";
-  const tab = walletTab(useSearchParams().get("tab"));
-  const setTab = (v: WalletGroup) => {
+  const param = useSearchParams().get("tab");
+  // Dompet: ?tab= is saving | loan | other. Investasi: investasi | portofolio | insight (insight lists every investment wallet and shows no card).
+  const tab: string = inv ? investTab(param) : walletTab(param);
+  const insightTab = inv && tab === "insight";
+  const setTab = (v: string) => {
     const sp = new URLSearchParams(window.location.search);
     sp.set("tab", v);
     window.history.replaceState(null, "", `${window.location.pathname}?${sp}`);
   };
-  const shown = wallets.filter((w) => walletGroup(w.type) === (inv ? "investasi" : tab));
-  const archivedHere = archived.filter((w) => (walletGroup(w.type) === "investasi") === inv);
-  const formTypes = inv ? GROUP_TYPES.investasi : DOMPET_TYPES;
+  const isInvest = (w: Wallet) => walletGroup(w.type) === "investasi" || walletGroup(w.type) === "portofolio";
+  const shown = wallets.filter((w) => (insightTab ? isInvest(w) : walletGroup(w.type) === tab));
+  const archivedHere = archived.filter((w) => isInvest(w) === inv);
+  const formTypes = inv ? [...GROUP_TYPES.investasi, ...GROUP_TYPES.portofolio] : DOMPET_TYPES;
+  const addTab = (insightTab ? "investasi" : tab) as WalletGroup;
+  const insight = inv ? investmentInsight(wallets, holdings) : null;
   const [pick, setPick] = useState<string | null>(null);
-  const picked = shown.find((w) => w.id === pick) ?? shown[0] ?? null;
+  const picked = insightTab ? null : (shown.find((w) => w.id === pick) ?? shown[0] ?? null);
   const id = picked?.id ?? null;
 
   // An active investment wallet: its positions, priced live while the page is open, decide what the card shows.
@@ -159,11 +166,17 @@ export function DompetView({
       ? { number: groups4(card.number), expiry: card.expiry, holder: card.holder || undefined }
       : { number: `•••• •••• •••• ${current.card_last4}`, expiry: "••/••" }
     : null;
-  const tabs: { value: WalletGroup; label: string }[] = [
-    { value: "saving", label: t("Saving") },
-    { value: "loan", label: t("Loan") },
-    { value: "other", label: t("Other") },
-  ];
+  const tabs: { value: string; label: string }[] = inv
+    ? [
+        { value: "investasi", label: t("Investasi") },
+        { value: "portofolio", label: t("Portofolio") },
+        { value: "insight", label: t("Insight") },
+      ]
+    : [
+        { value: "saving", label: t("Saving") },
+        { value: "loan", label: t("Credits") },
+        { value: "other", label: t("Other") },
+      ];
 
   return (
     // The frame (nav, profile) is in the layout: these containers fill its grid.
@@ -174,11 +187,11 @@ export function DompetView({
         title={inv ? t("Tambah Investasi") : t("Tambah Dompet")}
         onClose={() => setAdding(false)}
         back={
-          opens > 0 && <WalletForm key={opens} external wallets={wallets} types={formTypes} defaultType={defaultTypeForTab(inv ? "investasi" : tab)} onDone={() => setAdding(false)} />
+          opens > 0 && <WalletForm key={opens} external wallets={wallets} types={formTypes} defaultType={defaultTypeForTab(addTab)} onDone={() => setAdding(false)} />
         }
         front={
           <>
-            <div role="tablist" className={`flex shrink-0 gap-1 ${inv ? "hidden" : ""}`}>
+            <div role="tablist" className="flex shrink-0 gap-1">
               {tabs.map((o) => (
                 <motion.button
                   key={o.value}
@@ -214,7 +227,10 @@ export function DompetView({
                   <motion.button
                     key={w.id}
                     type="button"
-                    onClick={() => setPick(w.id)}
+                    onClick={() => {
+                      setPick(w.id);
+                      if (insightTab) setTab(walletGroup(w.type)); // from the Insight tab, a card opens in its own tab
+                    }}
                     aria-pressed={w.id === id}
                     aria-label={t("Buka kartu {name}", { name: w.name })}
                     animate={{ y: w.id === id ? -8 : 0 }}
@@ -269,7 +285,7 @@ export function DompetView({
               </div>
             ) : (
               <>
-                <h2 className="text-[18px] font-semibold tracking-[-0.01em]">{inv ? t("Investasi") : t("Dompet")}</h2>
+                <h2 className="text-[18px] font-semibold tracking-[-0.01em]">{insightTab ? t("Insight") : inv ? t("Investasi") : t("Dompet")}</h2>
                 <div className="flex items-center gap-2">
                   <AddWalletButton wallets={wallets} types={formTypes} investasi={inv} />
                   {current && (
@@ -288,7 +304,9 @@ export function DompetView({
           </div>
           {confirmDialog}
 
-          {current && editing ? (
+          {insightTab ? (
+            <InvestInsight insight={insight} wallets={wallets} />
+          ) : current && editing ? (
             <motion.div key="edit" {...enter} className="px-2 pb-2 md:min-h-0 md:flex-1 md:overflow-y-auto">
               <WalletForm key={current.id} wallet={current} wallets={wallets} types={formTypes} onDone={() => setEditing(false)} />
             </motion.div>

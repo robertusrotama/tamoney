@@ -1,21 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { balanceCarriesOver, canTransact, defaultTypeForTab, touchesStock, GROUP_TYPES, isLoan, loanUsage, shownBalance, storedBalance, totalBalance, walletGroup, walletTab } from "./wallet-groups";
+import { balanceCarriesOver, canTransact, defaultTypeForTab, investTab, touchesStock, GROUP_TYPES, isLoan, loanUsage, shownBalance, storedBalance, totalBalance, walletGroup, walletTab } from "./wallet-groups";
 
 describe("walletGroup", () => {
-  it("puts debit, cash and e-wallet in Saving", () => {
-    expect(["bank", "cash", "ewallet"].map((t) => walletGroup(t as never))).toEqual(["saving", "saving", "saving"]);
+  it("puts debit and e-wallet in Saving", () => {
+    expect(["bank", "ewallet"].map((t) => walletGroup(t as never))).toEqual(["saving", "saving"]);
+  });
+  it("puts cash in Other, with the rest", () => {
+    expect(walletGroup("cash")).toBe("other");
+    expect(walletGroup("other")).toBe("other");
   });
   it("puts credit cards and Pay Later in Loan", () => {
     expect(walletGroup("credit")).toBe("loan");
     expect(walletGroup("paylater")).toBe("loan");
   });
-  it("puts passive and active investments in Investasi (its own tab, not Dompet)", () => {
+  it("puts passive investments in Investasi and active ones (stocks) in Portofolio, both on the Investasi page", () => {
     expect(walletGroup("investment")).toBe("investasi");
-    expect(walletGroup("stock")).toBe("investasi");
+    expect(walletGroup("stock")).toBe("portofolio");
     expect(isLoan("stock")).toBe(false);
-  });
-  it("keeps only the rest in Other", () => {
-    expect(walletGroup("other")).toBe("other");
   });
   it("knows which types are loans", () => {
     expect([isLoan("credit"), isLoan("paylater"), isLoan("bank")]).toEqual([true, true, false]);
@@ -24,10 +25,11 @@ describe("walletGroup", () => {
 
 describe("GROUP_TYPES", () => {
   it("orders the types inside each group", () => {
-    expect(GROUP_TYPES.saving).toEqual(["bank", "ewallet", "cash"]);
+    expect(GROUP_TYPES.saving).toEqual(["bank", "ewallet"]);
     expect(GROUP_TYPES.loan).toEqual(["credit", "paylater"]);
-    expect(GROUP_TYPES.other).toEqual(["other"]);
-    expect(GROUP_TYPES.investasi).toEqual(["investment", "stock"]);
+    expect(GROUP_TYPES.other).toEqual(["cash", "other"]);
+    expect(GROUP_TYPES.investasi).toEqual(["investment"]);
+    expect(GROUP_TYPES.portofolio).toEqual(["stock"]);
   });
   it("lists every wallet type exactly once", () => {
     expect(Object.values(GROUP_TYPES).flat().sort()).toEqual(["bank", "cash", "credit", "ewallet", "investment", "other", "paylater", "stock"]);
@@ -40,6 +42,15 @@ describe("walletTab", () => {
   });
   it("falls back to Saving", () => {
     expect([walletTab(undefined), walletTab(null), walletTab(""), walletTab("x")]).toEqual(["saving", "saving", "saving", "saving"]);
+  });
+});
+
+describe("investTab", () => {
+  it("accepts the three Investasi tabs", () => {
+    expect([investTab("investasi"), investTab("portofolio"), investTab("insight")]).toEqual(["investasi", "portofolio", "insight"]);
+  });
+  it("falls back to Investasi", () => {
+    expect([investTab(undefined), investTab(null), investTab(""), investTab("saving")]).toEqual(["investasi", "investasi", "investasi", "investasi"]);
   });
 });
 
@@ -105,10 +116,10 @@ describe("stock wallets are not for manual transactions", () => {
 
 describe("defaultTypeForTab", () => {
   it("opens the add form on a type of the tab you are looking at", () => {
-    expect([defaultTypeForTab("saving"), defaultTypeForTab("loan"), defaultTypeForTab("other"), defaultTypeForTab("investasi")]).toEqual(["cash", "credit", "other", "investment"]);
+    expect(["saving", "loan", "other", "investasi", "portofolio"].map((g) => defaultTypeForTab(g as never))).toEqual(["bank", "credit", "cash", "investment", "stock"]);
   });
   it("every default belongs to its own tab", () => {
-    for (const g of ["saving", "loan", "other", "investasi"] as const) expect(walletGroup(defaultTypeForTab(g))).toBe(g);
+    for (const g of ["saving", "loan", "other", "investasi", "portofolio"] as const) expect(walletGroup(defaultTypeForTab(g))).toBe(g);
   });
 });
 

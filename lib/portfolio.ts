@@ -1,5 +1,5 @@
 import { formatRupiah } from "./money";
-import type { Holding } from "./types";
+import type { Holding, WalletType } from "./types";
 
 export const LOT = 100; // lembar per lot (BEI)
 /** BEI codes: 4 letters, 5 for warrants. */
@@ -32,3 +32,42 @@ export const pctLabel = (plPct: number | null) => (plPct === null ? "" : `${sign
 
 /** "+Rp 1.250.000 (+3,2%)": profit or loss with its percentage (omitted without a cost). */
 export const plLabel = (pl: number, plPct: number | null) => `${sign(pl)}${formatRupiah(pl)}${plPct === null ? "" : ` (${pctLabel(plPct)})`}`;
+
+export type Mover = { symbol: string; pl: number; plPct: number };
+export type InvestInsight = {
+  /** everything invested: passive wallets plus the stock positions at their last known prices */
+  total: number;
+  /** balances of the active passive (Investasi) wallets */
+  passive: number;
+  stocks: { value: number; cost: number; pl: number; plPct: number | null };
+  best: Mover | null;
+  worst: Mover | null;
+};
+
+/**
+ * What the For You card and the Investasi → Insight tab say about investing: the total, the stock gain or loss, and the best and
+ * worst priced position by percentage (a position never priced is at cost, so no mover). Archived wallets and their positions
+ * are left out. Null when there is no active investment wallet.
+ */
+export function investmentInsight(
+  wallets: { id: string; type: WalletType; archived_at: string | null; balance: number }[],
+  holdings: Holding[],
+): InvestInsight | null {
+  const active = wallets.filter((w) => !w.archived_at);
+  const passive = active.filter((w) => w.type === "investment");
+  const stockIds = new Set(active.filter((w) => w.type === "stock").map((w) => w.id));
+  if (passive.length === 0 && stockIds.size === 0) return null;
+
+  const mine = holdings.filter((h) => stockIds.has(h.wallet_id));
+  const stocks = portfolioSummary(mine);
+  const movers = mine
+    .filter((h) => h.last_price !== null)
+    .map((h) => {
+      const cost = h.shares * h.avg_price;
+      const pl = h.shares * h.last_price! - cost;
+      return { symbol: h.symbol, pl, plPct: plPercent(pl, cost) ?? 0 };
+    })
+    .sort((a, b) => b.plPct - a.plPct);
+  const sum = passive.reduce((s, w) => s + w.balance, 0);
+  return { total: sum + stocks.value, passive: sum, stocks, best: movers[0] ?? null, worst: movers.length > 1 ? movers[movers.length - 1] : null };
+}
