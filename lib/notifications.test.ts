@@ -7,7 +7,7 @@ import type { Bill, BudgetGroup } from "./types";
 
 const today = "2026-10-26";
 const bill = (name: string, next_due: string): Bill => ({
-  id: name, name, icon: "bolt", amount: 350_000, category_id: "c", wallet_id: "bca", cadence: "monthly", due_day: 1, next_due, remind_days: 3, archived_at: null,
+  id: name, name, icon: "bolt", amount: 350_000, category_id: "c", wallet_id: "bca", cadence: "monthly", due_day: 1, next_due, remind_days: 3, auto_debit: false, archived_at: null,
 });
 const group: BudgetGroup = { id: "makan", name: "Makanan", icon: "restaurant", pct_bp: 1500, is_savings: false, sort: 2 };
 const pos = (p: Partial<PosUsage>): PosUsage => ({ group, limit: 1_000_000, used: 1_050_000, left: -50_000, pct: 105, level: "over", ...p });

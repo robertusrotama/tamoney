@@ -2,24 +2,23 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { DefaultWalletPicker, LangPicker, PasswordForm, ProfileForm, SignOutButton, ThemePicker, UsernameForm } from "@/components/settings/AccountSettings";
+import { DefaultWalletPicker, LangPicker, PasswordForm, ProfileForm, ThemePicker, UsernameForm } from "@/components/settings/AccountSettings";
+import { CategorySettings } from "@/components/settings/CategorySettings";
+import { BudgetSettings } from "@/components/settings/BudgetSettings";
+import { SettingsView } from "@/components/settings/SettingsView";
 import { THEME_COOKIE, type Theme } from "@/components/shell/prefs";
 import { Icon } from "@/components/ui/Icon";
-import { localeOf, LANG_COOKIE, asLang } from "@/lib/i18n";
+import { LANG_COOKIE, asLang } from "@/lib/i18n";
 import { getT } from "@/lib/i18n-server";
 import { getPlanningState } from "@/lib/planning";
-import { getDefaultWalletId, getProfile, getUsername, getWallets } from "@/lib/queries";
+import { getCategories, getDefaultWalletId, getProfile, getUsername, getWallets } from "@/lib/queries";
 import { requireUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Pengaturan · TaMoney" };
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section>
-      <h2 className="mb-2 px-1 text-[13px] font-semibold uppercase tracking-[0.04em] text-on-surface-variant">{title}</h2>
-      <div className="divide-y divide-outline overflow-hidden rounded-[14px] bg-card">{children}</div>
-    </section>
-  );
+/** The settings of one category: a grouped list on the inset surface of the right-hand card. */
+function Group({ children }: { children: ReactNode }) {
+  return <div className="divide-y divide-outline overflow-hidden rounded-[16px] bg-inset">{children}</div>;
 }
 
 /** A setting: label + hint on the left, its control on the right (below on phones). */
@@ -52,7 +51,7 @@ function LinkRow({ href, icon, title, hint }: { href: string; icon: string; titl
 
 export default async function PengaturanPage() {
   const { supabase, user } = await requireUser();
-  const [s, profile, username, cookieStore, t, wallets, defaultWallet] = await Promise.all([
+  const [s, profile, username, cookieStore, t, wallets, defaultWallet, categories] = await Promise.all([
     getPlanningState(supabase),
     getProfile(supabase, user.email),
     getUsername(supabase),
@@ -60,53 +59,64 @@ export default async function PengaturanPage() {
     getT(),
     getWallets(supabase),
     getDefaultWalletId(supabase),
+    getCategories(supabase),
   ]);
   const theme = (cookieStore.get(THEME_COOKIE)?.value ?? "system") as Theme;
   const lang = asLang(cookieStore.get(LANG_COOKIE)?.value);
 
   return (
-    <div className="max-w-4xl space-y-8">
-      <h1 className="large-title px-1">{t("Pengaturan")}</h1>
-
-      <Section title={t("Akun")}>
-        <ProfileForm profile={profile} />
-        <UsernameForm username={username} />
-        <PasswordForm email={user.email} />
-      </Section>
-
-      <Section title={t("Bahasa")}>
-        <Row label={t("Bahasa")} hint={t("Nama dompet dan kategori tidak ikut berubah.")}>
-          <LangPicker initial={lang} />
-        </Row>
-      </Section>
-
-      <Section title={t("Tampilan")}>
-        <Row label={t("Tema")} hint={t("Sistem mengikuti pengaturan perangkat")}>
-          <ThemePicker initial={theme} />
-        </Row>
-      </Section>
-
-      <Section title={t("Transaksi")}>
-        <Row label={t("Dompet default")} hint={t("Dipilih otomatis saat mencatat pengeluaran, pemasukan, dan transfer")}>
-          <DefaultWalletPicker wallets={wallets} initial={defaultWallet} />
-        </Row>
-        <LinkRow
-          href="/pengaturan/budget"
-          icon="pie_chart"
-          title={t("Persentase & pos budget")}
-          hint={t("Gajian tanggal {payday} · {n} pos · Tabungan {pct}%", {
-            payday: s.payday,
-            n: s.groups.length,
-            pct: ((s.groups.find((g) => g.is_savings)?.pct_bp ?? 0) / 100).toLocaleString(localeOf(lang)),
-          })}
-        />
-      </Section>
-
-      <Section title={t("Pintasan")}>
-        <LinkRow href="/pintasan" icon="bolt" title={t("Pintasan iPhone")} hint={t("Catat transaksi dari Shortcut dan Siri")} />
-      </Section>
-
-      <SignOutButton />
-    </div>
+    <SettingsView
+      panes={{
+        akun: (
+          <Group>
+            <ProfileForm profile={profile} />
+            <UsernameForm username={username} />
+            <PasswordForm email={user.email} />
+          </Group>
+        ),
+        tampilan: (
+          <Group>
+            <Row label={t("Tema")} hint={t("Sistem mengikuti pengaturan perangkat")}>
+              <ThemePicker initial={theme} />
+            </Row>
+          </Group>
+        ),
+        bahasa: (
+          <Group>
+            <Row label={t("Bahasa")} hint={t("Nama dompet dan kategori tidak ikut berubah.")}>
+              <LangPicker initial={lang} />
+            </Row>
+          </Group>
+        ),
+        transaksi: (
+          <Group>
+            <Row label={t("Dompet default")} hint={t("Dipilih otomatis saat mencatat pengeluaran, pemasukan, dan transfer")}>
+              <DefaultWalletPicker wallets={wallets} initial={defaultWallet} />
+            </Row>
+          </Group>
+        ),
+        kategori: <CategorySettings categories={categories} />,
+        budget: (
+          <div className="space-y-4">
+            <p className="px-1 text-[15px] text-on-surface-variant">
+              {t(
+                "Persentase gaji per pos dan kategori yang masuk ke tiap pos. Berlaku untuk gaji berikutnya; periode berjalan diubah lewat “Ubah alokasi” di Budget.",
+              )}
+            </p>
+            <BudgetSettings
+              groups={s.groups}
+              categories={categories.filter((c) => c.kind === "expense")}
+              payday={s.payday}
+              salary={s.periods.at(-1)?.salary ?? 12_000_000}
+            />
+          </div>
+        ),
+        pintasan: (
+          <Group>
+            <LinkRow href="/pintasan" icon="bolt" title={t("Pintasan iPhone")} hint={t("Catat transaksi dari Shortcut dan Siri")} />
+          </Group>
+        ),
+      }}
+    />
   );
 }

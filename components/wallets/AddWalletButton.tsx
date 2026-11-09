@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useT } from "@/components/I18n";
+import type { Wallet, WalletType } from "@/lib/types";
 import { defaultTypeForTab, walletTab } from "@/lib/wallet-groups";
 import { WalletDialog } from "./WalletForm";
 
@@ -9,12 +10,13 @@ import { WalletDialog } from "./WalletForm";
  * Phones only (data-add): the + in the tab bar presses this, and the wallet form opens as a dialog. Desktop adds a wallet
  * from the card at the bottom of the list instead. The form opens on a type of the tab you are on (Loan tab → Kartu Kredit).
  */
-export function AddWalletButton() {
+export function AddWalletButton({ wallets, types, investasi }: { wallets: Wallet[]; types: WalletType[]; investasi?: boolean }) {
   const t = useT();
-  const type = defaultTypeForTab(walletTab(useSearchParams().get("tab")));
+  const tab = walletTab(useSearchParams().get("tab"));
+  const type = defaultTypeForTab(investasi ? "investasi" : tab);
   return (
     <span className="sr-only md:hidden">
-      <WalletDialog variant="primary" defaultType={type} add>
+      <WalletDialog variant="primary" wallets={wallets} types={types} defaultType={type} add>
         {t("Tambah Dompet")}
       </WalletDialog>
     </span>

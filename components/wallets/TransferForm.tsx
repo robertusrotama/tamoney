@@ -16,6 +16,7 @@ import { saveTransfer } from "@/lib/actions/transactions";
 import { TRANSFER_NOTES } from "@/lib/note-suggestions";
 import { todayWib, wibDate } from "@/lib/reports";
 import type { Tx, Wallet } from "@/lib/types";
+import { canTransact } from "@/lib/wallet-groups";
 
 // Top-up amounts (e.g. e-money): each tap adds to the amount.
 const TOP_UP = [50_000, 100_000, 1_000_000];
@@ -25,7 +26,7 @@ type Prefill = { walletId?: string | null; toWalletId?: string | null; amount?: 
 
 /** Same shape as Catat's expense form: amount (keypad) first, then wallets, note and date. `prefill` = a scanned receipt (new transfer only). */
 export function TransferForm({
-  wallets,
+  wallets: allWallets,
   initial,
   onDone,
   prefill,
@@ -38,6 +39,7 @@ export function TransferForm({
   /** Saved by a button outside (the Catat card's Simpan): no save control of its own, and the form gets an id for it. */
   external?: boolean;
 }) {
+  const wallets = allWallets.filter((w) => canTransact(w.type)); // an Investasi Aktif wallet takes no manual transfers
   const last = useRef<Saved>(undefined);
   const done = useCallback(() => onDone?.(last.current), [onDone]);
   const { state, pending, onSubmit, version } = useFormDone(saveTransfer, done);
@@ -51,13 +53,28 @@ export function TransferForm({
   const today = todayWib();
   const [date, setDate] = useState(initial ? wibDate(initial.occurred_at) : (prefill?.date ?? today));
   const name = (id: string) => wallets.find((w) => w.id === id)?.name ?? "";
+  // After a save attempt, every required field still empty turns red (and says what to do).
+  const [tried, setTried] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const miss = { amount: !total, from: !from, to: !to || to === from };
+  const invalid = miss.amount || miss.from || miss.to;
+  const refuse = () => {
+    setTried(true);
+    if (miss.amount) openPad();
+    requestAnimationFrame(() => formRef.current?.querySelector("[data-invalid]")?.scrollIntoView({ block: "center", behavior: "smooth" }));
+  };
 
   return (
     <form
       method="post"
       id={external ? "catat-form" : undefined}
+      ref={formRef}
       key={version}
       onSubmit={(e) => {
+        if (invalid) {
+          e.preventDefault();
+          return refuse();
+        }
         last.current = { kind: "transfer", amount: total, label: `${name(from)} → ${name(to)}`, icon: "swap_horiz", origin: saveOrigin(e.currentTarget) };
         onSubmit(e);
       }}
@@ -65,7 +82,7 @@ export function TransferForm({
       {initial && <input type="hidden" name="id" value={initial.id} />}
       <input type="hidden" name="amount" value={total ? String(total) : ""} />
 
-      <AmountDisplay expr={expr} onOpen={openPad} onKey={key} typing={typing} />
+      <AmountDisplay expr={expr} onOpen={openPad} onKey={key} typing={typing} error={tried && miss.amount ? t("Isi nominal") : undefined} />
       {!initial && (
         <div className="mt-4">
           <Chips
@@ -82,10 +99,10 @@ export function TransferForm({
       {/* Hidden (not unmounted) under the keypad, so the fields keep what was picked. */}
       <div className={pad ? "hidden" : "mt-6 space-y-5"}>
         <div className="grid grid-cols-2 gap-3">
-          <Field label={t("Dari dompet")}>
+          <Field label={t("Dari dompet")} error={tried && miss.from ? t("Pilih dompet") : undefined}>
             <Picker name="wallet_id" label={t("Dari dompet")} placeholder={t("Pilih dompet")} value={from} onChange={setFrom} options={options} />
           </Field>
-          <Field label={t("Ke dompet")}>
+          <Field label={t("Ke dompet")} error={tried && miss.to ? (to ? t("Dompet tujuan harus berbeda") : t("Pilih dompet")) : undefined}>
             <Picker name="to_wallet_id" label={t("Ke dompet")} placeholder={t("Pilih dompet")} value={to} onChange={setTo} options={options} />
           </Field>
         </div>
@@ -107,7 +124,7 @@ export function TransferForm({
         <FormError message={state.error} />
         {!external && (
           <div className="pt-4">
-            <SlideToSave label={pending ? t("Menyimpan…") : t("Geser untuk transfer")} buttonLabel={pending ? t("Menyimpan…") : t("Transfer")} pending={pending} blocked={!total} onBlocked={openPad} />
+            <SlideToSave label={pending ? t("Menyimpan…") : t("Geser untuk transfer")} buttonLabel={pending ? t("Menyimpan…") : t("Transfer")} pending={pending} blocked={invalid} onBlocked={refuse} />
           </div>
         )}
       </div>

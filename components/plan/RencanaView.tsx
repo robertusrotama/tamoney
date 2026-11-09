@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { dayHeader } from "@/components/analytics/AnalyticsView";
-import { BillRow } from "@/components/bills/BillList";
+import { Alert } from "@/components/ui/Alert";
+import { BillDetail } from "@/components/bills/BillDetail";
 import { BillDialog, BillForm } from "@/components/bills/BillForm";
 import { PeriodPicker, PosRow } from "@/components/budget/PosRow";
 import {
@@ -41,6 +42,7 @@ import type {
   Category,
   Wallet,
 } from "@/lib/types";
+import type { BillPayment } from "@/lib/queries";
 
 type SalaryProps = {
   groups: BudgetGroup[];
@@ -239,6 +241,7 @@ export function RencanaView({
   salaryProps,
   goals,
   bills,
+  payments,
   wallets,
   allWallets,
   categories,
@@ -250,6 +253,7 @@ export function RencanaView({
   salaryProps: SalaryProps;
   goals: GoalWithProgress[];
   bills: Bill[];
+  payments: BillPayment[];
   /** active wallets */
   wallets: Wallet[];
   allWallets: Wallet[];
@@ -362,8 +366,29 @@ export function RencanaView({
       />
     ) : null;
 
+  // Pos that went past their limit, warned about above the headline.
+  const over = budget?.pos.filter((p) => p.level === "over") ?? [];
+  const alert = over.length > 0 && (
+    <div className="mb-3">
+      <Alert
+        summary={
+          <>
+            {t("{n} pos melewati batas", { n: over.length })} · <Money value={over.reduce((a, p) => a + p.used - p.limit, 0)} />
+          </>
+        }
+      >
+        {over.map((p) => (
+          <p key={p.group.id}>
+            {t("Pos {name} melewati batas sebesar", { name: p.group.name })} <Money value={p.used - p.limit} />
+          </p>
+        ))}
+      </Alert>
+    </div>
+  );
+
   const summary = budget && (
     <div className="rounded-[16px] bg-inset p-4 md:hidden">
+      {alert}
       <p className="text-[13px] font-semibold text-on-surface-variant">
         {budget.caption}
       </p>
@@ -432,7 +457,7 @@ export function RencanaView({
             ))}
             {budget.unassigned > 0 && (
               <PosTile
-                href="/pengaturan/budget"
+                href="/pengaturan?tab=budget"
                 label={t("Belum masuk pos")}
                 icon="help"
               />
@@ -617,6 +642,7 @@ export function RencanaView({
               (budget && pos && detail ? (
                 <>
                   <div className="rounded-[16px] bg-inset p-4 max-md:hidden">
+                    {alert}
                     <p className="text-[13px] font-semibold text-on-surface-variant">
                       {budget.caption}
                     </p>
@@ -800,16 +826,15 @@ export function RencanaView({
 
             {tab === "tagihan" &&
               (bill ? (
-                <div className="rounded-[16px] bg-inset">
-                  <BillRow
-                    key={bill.id}
-                    bill={bill}
-                    wallets={wallets}
-                    allWallets={allWallets}
-                    categories={expense}
-                    today={today}
-                  />
-                </div>
+                <BillDetail
+                  key={bill.id}
+                  bill={bill}
+                  payments={payments}
+                  wallets={wallets}
+                  allWallets={allWallets}
+                  categories={expense}
+                  today={today}
+                />
               ) : (
                 <EmptyState
                   icon="receipt_long"

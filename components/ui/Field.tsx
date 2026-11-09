@@ -16,18 +16,23 @@ export const fieldClass =
 /** @deprecated name kept for existing imports */
 export const inputClass = fieldClass;
 
-/** `info` = help text behind an ⓘ tooltip next to the label. */
-export function Field({ label, children, hint, info }: { label: string; children: ReactNode; hint?: string; info?: string }) {
+/** `info` = help text behind an ⓘ tooltip next to the label. `error` = what is missing: red outline round the control and the message under it. */
+export function Field({ label, children, hint, info, error }: { label: string; children: ReactNode; hint?: string; info?: string; error?: string }) {
   return (
-    <label className="block space-y-1.5">
-      <span className="flex items-baseline justify-between px-1 text-[13px] font-medium text-on-surface-variant">
+    <label className="block space-y-1.5" data-invalid={error ? "" : undefined}>
+      <span className={`flex items-baseline justify-between px-1 text-[13px] font-medium ${error ? "text-negative" : "text-on-surface-variant"}`}>
         <span className="flex items-center gap-1">
           {label}
           {info && <InfoTip text={info} />}
         </span>
         {hint && <span className="font-normal">{hint}</span>}
       </span>
-      {children}
+      <span className={error ? "block rounded-[14px] ring-2 ring-negative" : "contents"}>{children}</span>
+      {error && (
+        <span role="alert" className="block px-1 text-[13px] text-negative">
+          {error}
+        </span>
+      )}
     </label>
   );
 }

@@ -17,7 +17,7 @@ import { Money } from "@/components/ui/Money";
 import { Bone, ListBones } from "@/components/ui/Skeleton";
 import { groupTxs, sortTxs, type Dir, type SortBy } from "@/lib/drilldown";
 import type { DailyTotals } from "@/lib/heatmap";
-import type { Wrapped } from "@/lib/wrapped";
+import { buildWrapped } from "@/lib/wrapped";
 import { formatRupiah } from "@/lib/money";
 import { filterRows, periodParams, type Period } from "@/lib/period";
 import type { TxWithCategory } from "@/lib/queries";
@@ -187,7 +187,6 @@ export function AnalyticsView({
   heat,
   initial,
   approval,
-  wrapped,
 }: {
   rows: TxWithCategory[];
   prevRows: TxWithCategory[];
@@ -200,7 +199,6 @@ export function AnalyticsView({
   initial: FilterInit;
   /** pending bank notifications (server-rendered); nothing when there are none */
   approval: ReactNode;
-  wrapped: Wrapped;
 }) {
   const pending = usePeriodPending();
   const cat = useDialog();
@@ -255,8 +253,16 @@ export function AnalyticsView({
   const spent = formatRupiah(now.expense);
   const thisMonth = period.kind === "bulan" && period.start.startsWith(today.slice(0, 7));
   const line = "flex items-center justify-between border-t border-outline py-3 text-[14px] last:border-b";
+  // The rekap pages follow the picked period too; a running period averages over the days so far.
+  const last = period.end < today ? period.end : today;
+  const rekap = buildWrapped(
+    period.start.slice(0, 7),
+    cur,
+    prev,
+    Math.max(1, Math.round((Date.parse(`${last}T00:00:00Z`) - Date.parse(`${period.start}T00:00:00Z`)) / 86_400_000) + 1),
+  );
 
-  // Pages of the For You card: this period's summary (packed as many to a page as fit), then last month's rekap, a page each.
+  // Pages of the For You card: this period's summary (packed as many to a page as fit), then its rekap, a page each.
   const sections: ForYouSection[] = pending
     ? [
         {
@@ -347,16 +353,16 @@ export function AnalyticsView({
               },
             ]
           : []),
-        ...rekapSections(wrapped, t, locale),
+        ...rekapSections(rekap, t, locale, { cur: period.label, prev: prevName }),
       ];
 
   // The frame (nav + profile, left column) lives in the layout; these are the containers placed in its grid. On phones the right column dissolves
-  // (`contents`) and the cards are ordered by hand, heatmap right under the profile.
+  // (`contents`) and the cards are ordered by hand, For You, heatmap, then the history.
   return (
     <>
       {/* phones: a fixed-height card whose pages the pager fills; desktop: the column's free height */}
       <CatatFlip
-        className="order-4 h-[440px] md:order-none md:col-start-1 md:row-start-3 md:h-auto md:min-h-0"
+        className="order-2 h-[440px] md:order-none md:col-start-1 md:row-start-3 md:h-auto md:min-h-0"
         front={<ForYouCard title={t("For You")} sections={sections} />}
       />
       <Dialog open={cat.open} origin={cat.origin} onClose={cat.close} title={t("Kategori")} glass>

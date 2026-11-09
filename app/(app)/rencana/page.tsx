@@ -6,7 +6,7 @@ import { getLang, getT } from "@/lib/i18n-server";
 import { isoRange } from "@/lib/period";
 import { getPlanningState, loadPeriodView } from "@/lib/planning";
 import { posDetails } from "@/lib/pos-detail";
-import { getCategories, getTransactionsBetween, getWallets } from "@/lib/queries";
+import { getBillPayments, getCategories, getTransactionsBetween, getWallets } from "@/lib/queries";
 import { requireUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Rencana · TaMoney" };
@@ -15,10 +15,11 @@ const daysBetween = (a: string, b: string) => Math.round((new Date(`${b}T00:00:0
 
 export default async function RencanaPage({ searchParams }: PageProps<"/rencana">) {
   const { supabase } = await requireUser();
-  const [s, allWallets, categories, sp, t, lang] = await Promise.all([
+  const [s, allWallets, categories, payments, sp, t, lang] = await Promise.all([
     getPlanningState(supabase),
     getWallets(supabase, true),
     getCategories(supabase),
+    getBillPayments(supabase),
     searchParams,
     getT(),
     getLang(),
@@ -34,7 +35,6 @@ export default async function RencanaPage({ searchParams }: PageProps<"/rencana"
     const end = range.end ?? nominalEnd(range.start, s.payday);
     const { start, end: endIso } = isoRange(range.start, range.end ?? s.today);
     const rows = await getTransactionsBetween(supabase, start, endIso);
-    const spendable = usage.pos.filter((p) => !p.group.is_savings).reduce((a, p) => a + p.limit, 0);
     budget = {
       month: period.month.slice(0, 7),
       monthLabel: monthLabel(period.month, locale),
@@ -44,7 +44,7 @@ export default async function RencanaPage({ searchParams }: PageProps<"/rencana"
       salary: period.salary,
       topup: period.topup ?? 0,
       spent: usage.spent,
-      leftover: spendable - usage.spent,
+      leftover: period.salary + (period.topup ?? 0) - usage.spent,
       running: range.end === null,
       safePerDay: safePerDay(usage.pos, s.today, end),
       daysLeft: Math.max(0, daysBetween(s.today, end) + 1),
@@ -52,7 +52,13 @@ export default async function RencanaPage({ searchParams }: PageProps<"/rencana"
       pos: usage.pos,
       unassigned: usage.unassigned,
       goalNeed: s.goals.reduce((a, g) => a + g.need, 0),
-      details: posDetails(usage.pos.map((p) => p.group), categories, rows, s.goals, t("Setoran goal")),
+      details: posDetails(
+        usage.pos.map((p) => p.group),
+        categories,
+        rows,
+        s.goals,
+        t("Setoran goal"),
+      ),
     };
   }
 
@@ -62,6 +68,7 @@ export default async function RencanaPage({ searchParams }: PageProps<"/rencana"
       salaryProps={{ groups: s.groups, periods: s.periods, wallets, today: s.today, payday: s.payday, salaryWallet: s.salaryWallet }}
       goals={s.goals}
       bills={s.bills}
+      payments={payments}
       wallets={wallets}
       allWallets={allWallets}
       categories={categories}

@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import { TransferForm } from "@/components/wallets/TransferForm";
 import { deleteTransaction } from "@/lib/actions/transactions";
 import type { Category, Tx, Wallet } from "@/lib/types";
+import { touchesStock } from "@/lib/wallet-groups";
 import { TxForm } from "./TxForm";
 
 /** Edit + delete for one history row. allWallets includes archived ones; the form offers active + this row's own. `tiles` = the big blue/red squares of an opened row. */
@@ -33,6 +34,8 @@ export function TxActions({ tx, allWallets, categories, tiles }: { tx: Tx; allWa
     setError(undefined);
     del.show(e);
   };
+  // A buy/sell transfer follows the positions: undoing it by hand would leave the buying power and the portfolio out of step.
+  if (touchesStock(tx, allWallets)) return <p className={`flex items-center text-[12px] text-on-surface-variant ${tiles ? "h-full" : ""}`}>{t("Dikelola lewat Beli/Jual")}</p>;
   return (
     <div className={tiles ? "flex h-full gap-2" : "-mr-2 flex shrink-0"}>
       {tiles ? (

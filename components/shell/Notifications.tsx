@@ -29,7 +29,7 @@ const LOOK: Record<NoticeKind, { icon: string; tile: string }> = {
   "goal-done": { icon: "celebration", tile: "bg-positive-container text-positive" },
 };
 
-type Props = { notices: Notice[]; bills: Bill[]; goals: GoalWithProgress[]; wallets: Wallet[]; owed: OwedItem[] };
+export type Props = { notices: Notice[]; bills: Bill[]; goals: GoalWithProgress[]; wallets: Wallet[]; owed: OwedItem[] };
 
 function List({ notices, bills, goals, wallets, owed, onNavigate, onDismiss }: Props & { onNavigate: () => void; onDismiss: (id: string) => void }) {
   const t = useT();
@@ -82,53 +82,69 @@ function List({ notices, bills, goals, wallets, owed, onNavigate, onDismiss }: P
   );
 }
 
-/** Bell with a count; opens the shared header panel. */
-export function Notifications({ notices, ...rest }: Props) {
-  const t = useT();
+/** Dismissable notices: what is still showing, how many, and the dismiss action (persisted in the background). */
+export function useNotices(notices: Notice[]) {
   const [gone, setGone] = useState<string[]>([]);
   const [, start] = useTransition();
   const visible = notices.filter((n) => !gone.includes(n.id));
-  const count = visible.length;
   const dismiss = (ids: string[]) => {
     setGone((g) => [...g, ...ids]);
     start(() => void dismissNotices(ids));
   };
-  const props = { ...rest, notices: visible };
+  return { visible, count: visible.length, dismiss };
+}
+
+/** The bell with its red count; the caller owns what a press does. */
+export function BellButton({ count, open, onClick }: { count: number; open: boolean; onClick: () => void }) {
+  const t = useT();
+  return (
+    <IconButton aria-label={count ? t("Notifikasi, {n} perlu ditindak", { n: count }) : t("Notifikasi")} aria-expanded={open} onClick={onClick} className="relative">
+      <Icon name="notifications" className="text-[20px]" filled={open} />
+      <AnimatePresence>
+        {count > 0 && (
+          <motion.span
+            key={count}
+            initial={{ scale: 0.5, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.5, opacity: 0 }}
+            className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-negative px-1 text-[11px] font-bold text-white tabular-nums"
+          >
+            {count > 9 ? "9+" : count}
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </IconButton>
+  );
+}
+
+/** The notice list plus "Hapus semua"; shared by the header popup and the profile card's accordion. */
+export function NoticePanel({ visible, dismiss, onNavigate, ...rest }: Props & { notices: Notice[]; visible: Notice[]; dismiss: (ids: string[]) => void; onNavigate: () => void }) {
+  const t = useT();
+  return (
+    <>
+      <List {...rest} notices={visible} onNavigate={onNavigate} onDismiss={(id) => dismiss([id])} />
+      {visible.length > 0 && (
+        <div className="flex justify-end px-3 pt-1 pb-2">
+          <Button variant="ghost" size="sm" onClick={() => dismiss(visible.map((n) => n.id))}>
+            {t("Hapus semua")}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Bell with a count; opens the shared header panel (pages without a profile card). */
+export function Notifications({ notices, ...rest }: Props) {
+  const t = useT();
+  const n = useNotices(notices);
   return (
     <HeaderPanel
       label={t("Notifikasi")}
       title={t("Notifikasi")}
-      trigger={(open, toggle) => (
-        <IconButton aria-label={count ? t("Notifikasi, {n} perlu ditindak", { n: count }) : t("Notifikasi")} aria-expanded={open} onClick={toggle}>
-          <Icon name="notifications" className="text-[20px]" filled={open} />
-          <AnimatePresence>
-            {count > 0 && (
-              <motion.span
-                key={count}
-                initial={{ scale: 0.5, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.5, opacity: 0 }}
-                className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-negative px-1 text-[11px] font-bold text-white tabular-nums"
-              >
-                {count > 9 ? "9+" : count}
-              </motion.span>
-            )}
-          </AnimatePresence>
-        </IconButton>
-      )}
+      trigger={(open, toggle) => <BellButton count={n.count} open={open} onClick={toggle} />}
     >
-      {(close) => (
-        <>
-          <List {...props} onNavigate={close} onDismiss={(id) => dismiss([id])} />
-          {count > 0 && (
-            <div className="flex justify-end px-3 pt-1 pb-2">
-              <Button variant="ghost" size="sm" onClick={() => dismiss(visible.map((n) => n.id))}>
-                {t("Hapus semua")}
-              </Button>
-            </div>
-          )}
-        </>
-      )}
+      {(close) => <NoticePanel notices={notices} visible={n.visible} dismiss={n.dismiss} onNavigate={close} {...rest} />}
     </HeaderPanel>
   );
 }

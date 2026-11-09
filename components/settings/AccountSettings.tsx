@@ -17,6 +17,7 @@ import { changePassword, saveDefaultWallet, saveProfile, saveUsername } from "@/
 import { signOut } from "@/lib/actions/auth";
 import { LANG_COOKIE, type Lang } from "@/lib/i18n";
 import type { Wallet } from "@/lib/types";
+import { canTransact } from "@/lib/wallet-groups";
 
 /** Forms sit inside a grouped card (page.tsx), so no surface of their own. */
 const card = "p-4";
@@ -293,8 +294,9 @@ export function LangPicker({ initial }: { initial: Lang }) {
 }
 
 /** Source wallet preselected in Catat (expense, income, transfer). Saves on pick. */
-export function DefaultWalletPicker({ wallets, initial }: { wallets: Wallet[]; initial: string | null }) {
+export function DefaultWalletPicker({ wallets: allWallets, initial }: { wallets: Wallet[]; initial: string | null }) {
   const t = useT();
+  const wallets = allWallets.filter((w) => canTransact(w.type));
   const [value, setValue] = useState(initial && wallets.some((w) => w.id === initial) ? initial : "");
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();

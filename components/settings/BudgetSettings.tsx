@@ -153,7 +153,7 @@ export function BudgetSettings({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4 rounded-[14px] bg-card px-4 py-3">
+      <div className="flex items-center justify-between gap-4 rounded-[14px] bg-inset px-4 py-3">
         <div>
           <p className="text-[17px]">{t("Tanggal gajian")}</p>
           <p className="text-[13px] text-on-surface-variant">{t("Periode budget dimulai saat gaji dicatat")}</p>
@@ -168,7 +168,7 @@ export function BudgetSettings({
         </div>
       </div>
 
-      <div className="divide-y divide-outline overflow-hidden rounded-[14px] bg-card">
+      <div className="divide-y divide-outline overflow-hidden rounded-[14px] bg-inset">
         <AnimatePresence initial={false}>
           {rows.map((r) => (
             <motion.div
@@ -179,7 +179,7 @@ export function BudgetSettings({
               exit={{ opacity: 0, height: 0 }}
               className="overflow-hidden"
             >
-              <div className="flex flex-wrap items-center gap-2 px-3 py-3 sm:flex-nowrap">
+              <div className="flex flex-wrap items-center gap-2 px-3 py-3">
                 <Popover
                   variant="pill"
                   width={232}
@@ -218,8 +218,8 @@ export function BudgetSettings({
                   />
                   <span className="pl-0.5 text-[15px] text-on-surface-variant">%</span>
                 </PctField>
-                <div className="flex w-full items-center gap-2 sm:w-auto">
-                  <div className="flex-1 sm:flex-none">
+                <div className="flex w-full items-center gap-2">
+                  <div className="flex-1">
                     <MultiSelect
                       label={t("Kategori")}
                       selected={r.category_ids}
@@ -271,7 +271,7 @@ export function BudgetSettings({
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 rounded-[14px] bg-card px-4 py-3">
+      <div className="flex flex-wrap items-center gap-3 rounded-[14px] bg-inset px-4 py-3">
         <div className="mr-auto min-w-0">
           <p className={`text-[17px] font-semibold tabular-nums ${total === 10_000 ? "" : "text-negative"}`}>
             {t("Total {pct}%", { pct: showPct(total, locale) })}

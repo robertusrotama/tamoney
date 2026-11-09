@@ -1,8 +1,10 @@
+import { Scramble } from "./Scramble";
 import { T } from "@/components/I18n";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { resolveBankLogo } from "@/lib/bank-logo-match";
 import type { CardNetwork } from "@/lib/card-network";
+import { pctLabel, plPercent } from "@/lib/portfolio";
 import { WALLET_TYPE_LABEL, type WalletType } from "@/lib/types";
 import { isLoan, loanUsage } from "@/lib/wallet-groups";
 import { BankLogo } from "./BankLogo";
@@ -18,6 +20,8 @@ type Face = {
   pattern?: string | null;
   logo?: string | null;
   credit_limit?: number | null;
+  /** Investasi Aktif: what the positions cost (`balance` is what they are worth now). */
+  invested?: number | null;
 };
 type CardLine = { number: string; expiry?: string; holder?: string };
 
@@ -45,7 +49,7 @@ export function WalletBack({ wallet, card, network, className = "" }: { wallet: 
       <div className="absolute inset-x-4 top-[112px] flex items-end justify-between">
         <div className="space-y-2 text-[16.5px] tracking-[0.14em] tabular-nums">
           {card.holder && <p className="uppercase">{card.holder}</p>}
-          <p>{card.number}</p>
+          <Scramble text={card.number} />
           {card.expiry && <p>{card.expiry}</p>}
         </div>
         {network && <NetworkLogo network={network} dark={ink === "text-black"} className={network === "visa" ? "mb-3" : ""} />}
@@ -61,6 +65,9 @@ export function WalletFace({ wallet, card, network, className = "" }: { wallet: 
   const logo = resolveBankLogo(wallet.logo, wallet.name);
   const loan = isLoan(wallet.type);
   const used = loanUsage(wallet.balance, wallet.credit_limit ?? null).used;
+  // Investasi Aktif with positions: what they cost and the gain or loss against what they are worth now.
+  const invested = wallet.type === "stock" && wallet.invested ? wallet.invested : null;
+  const pl = invested === null ? 0 : wallet.balance - invested;
   return (
     <div style={{ ...cardStyle(wallet), height: CARD_H }} className={`${shell} flex flex-col justify-between p-4 ${ink} ${className}`}>
       <div className="flex items-center justify-between gap-3">
@@ -84,6 +91,17 @@ export function WalletFace({ wallet, card, network, className = "" }: { wallet: 
         </p>
       </div>
       <div className="flex items-end justify-between gap-3">
+        {invested !== null ? (
+          <div className="flex min-w-0 flex-col items-start gap-1.5">
+            <p className="text-[13px] opacity-80">
+              <T k="Modal" /> <Money value={invested} sensitive />
+            </p>
+            <p className={`${pill} flex items-center gap-0.5 text-[14px] tabular-nums ${dark ? "bg-black/10" : "bg-black/25"}`}>
+              <Icon name={pl < 0 ? "arrow_drop_down" : "arrow_drop_up"} className="-ml-1.5 text-[20px]" />
+              <Money value={Math.abs(pl)} sensitive /> <span className="font-medium opacity-80">{pctLabel(Math.abs(plPercent(pl, invested) ?? 0)).replace("+", "")}</span>
+            </p>
+          </div>
+        ) : (
         <p className="min-w-0 truncate text-[16.5px] tracking-[0.14em] tabular-nums">
           {card ? (
             card.number
@@ -101,6 +119,7 @@ export function WalletFace({ wallet, card, network, className = "" }: { wallet: 
             <T k={WALLET_TYPE_LABEL[wallet.type]} />
           )}
         </p>
+        )}
         {network && <NetworkLogo network={network} dark={dark} />}
       </div>
     </div>

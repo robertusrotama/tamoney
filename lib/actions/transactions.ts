@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { ATTACH_EXT, attachmentError } from "@/lib/attachments";
 import { goalTransferError, walletError } from "@/lib/guards";
 import { getActiveWalletIds } from "@/lib/queries";
 import { toOccurredAt } from "@/lib/reports";
@@ -14,7 +15,7 @@ type Supabase = Awaited<ReturnType<typeof requireUser>>["supabase"];
 /** The row being edited (RLS: only the user's own), or null for a new one. */
 async function existing(sb: Supabase, id: FormDataEntryValue | null) {
   if (!id) return null;
-  const { data } = await sb.from("transactions").select("wallet_id,to_wallet_id,occurred_at,kind,goal_id,goal_withdraw").eq("id", String(id)).single();
+  const { data } = await sb.from("transactions").select("wallet_id,to_wallet_id,occurred_at,kind,goal_id,goal_withdraw,attachments").eq("id", String(id)).single();
   return data;
 }
 
@@ -27,11 +28,36 @@ async function write(sb: Supabase, id: FormDataEntryValue | null, row: Record<st
   return { ok: true };
 }
 
+const BUCKET = "tx-attachments";
+
+/** Uploads the new files to "<user>/<uuid>.<ext>"; on failure removes what already went up. */
+async function upload(sb: Supabase, userId: string, files: File[]): Promise<{ paths: string[]; error?: string }> {
+  const paths: string[] = [];
+  for (const f of files) {
+    const path = `${userId}/${crypto.randomUUID()}.${ATTACH_EXT[f.type]}`;
+    const { error } = await sb.storage.from(BUCKET).upload(path, f, { contentType: f.type });
+    if (error) {
+      await sb.storage.from(BUCKET).remove(paths);
+      return { paths: [], error: "Gagal mengunggah lampiran, coba lagi" };
+    }
+    paths.push(path);
+  }
+  return { paths };
+}
+
+/** A short-lived link to open one of the user's own lampiran. */
+export async function attachmentUrl(path: string): Promise<{ url?: string; error?: string }> {
+  const { supabase, user } = await requireUser();
+  if (!path.startsWith(`${user.id}/`)) return { error: "Lampiran tidak ditemukan" };
+  const { data } = await supabase.storage.from(BUCKET).createSignedUrl(path, 300);
+  return data ? { url: data.signedUrl } : { error: "Lampiran tidak ditemukan" };
+}
+
 export async function saveTransaction(_: ActionState, fd: FormData): Promise<ActionState> {
   const parsed = txSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) return { error: firstError(parsed.error) };
   const t = parsed.data;
-  const { supabase } = await requireUser();
+  const { supabase, user } = await requireUser();
 
   const [prev, category] = await Promise.all([
     existing(supabase, fd.get("id")),
@@ -42,7 +68,16 @@ export async function saveTransaction(_: ActionState, fd: FormData): Promise<Act
   const err = walletError([t.wallet_id], await getActiveWalletIds(supabase), prev ? [prev.wallet_id] : []);
   if (err) return { error: err };
 
-  return write(supabase, fd.get("id"), {
+  // Lampiran: the ones kept (only those the row already has) plus the new files.
+  const files = fd.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
+  const kept = fd.getAll("keep").map(String).filter((p) => prev?.attachments?.includes(p));
+  const fileErr = attachmentError(files, kept.length);
+  if (fileErr) return { error: fileErr };
+  const up = await upload(supabase, user.id, files);
+  if (up.error) return { error: up.error };
+
+  const res = await write(supabase, fd.get("id"), {
+    attachments: [...kept, ...up.paths],
     kind: t.kind,
     amount: t.amount,
     wallet_id: t.wallet_id,
@@ -54,6 +89,10 @@ export async function saveTransaction(_: ActionState, fd: FormData): Promise<Act
     // "Masukkan ke budget bulanan": the form sends budget_period (period id, or "" when unticked) only where it offers it.
     ...(fd.has("budget_period") && { budget_period_id: t.kind === "income" && fd.get("budget_period") ? String(fd.get("budget_period")) : null }),
   });
+  // A failed save drops the new files; a good one drops the ones the user removed.
+  const gone = res.ok ? ((prev?.attachments ?? []) as string[]).filter((p) => !kept.includes(p)) : up.paths;
+  if (gone.length) await supabase.storage.from(BUCKET).remove(gone);
+  return res;
 }
 
 export async function saveTransfer(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -92,9 +131,10 @@ export async function saveTransfer(_: ActionState, fd: FormData): Promise<Action
 
 export async function deleteTransaction(id: string): Promise<ActionState> {
   const { supabase } = await requireUser();
-  const { data: row } = await supabase.from("transactions").select("reimburses_id").eq("id", id).maybeSingle();
+  const { data: row } = await supabase.from("transactions").select("reimburses_id,attachments").eq("id", id).maybeSingle();
   const { error } = await supabase.from("transactions").delete().eq("id", id);
   if (error) return { error: "Gagal menghapus, coba lagi" };
+  if (row?.attachments?.length) await supabase.storage.from(BUCKET).remove(row.attachments);
   // Deleting a friend's payback re-opens what they owe (it shows up in notifications again).
   if (row?.reimburses_id) await supabase.from("transactions").update({ owed_settled_at: null }).eq("id", row.reimburses_id);
   revalidatePath("/", "layout");

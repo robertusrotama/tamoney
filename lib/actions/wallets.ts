@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { decryptCard, encryptCard, type CardData } from "@/lib/card-crypto";
+import { stockRetypeError } from "@/lib/guards";
 import { requireUser } from "@/lib/supabase/server";
 import { isLoan, storedBalance } from "@/lib/wallet-groups";
 import { cardSchema, firstError, walletSchema } from "@/lib/validation";
@@ -34,6 +35,28 @@ export async function saveWallet(_: ActionState, fd: FormData): Promise<ActionSt
   if (card && "error" in card) return card;
   const { supabase } = await requireUser();
   const id = fd.get("id");
+
+  if (id) {
+    const [prev, bal, funds] = await Promise.all([
+      supabase.from("wallets").select("type").eq("id", String(id)).maybeSingle(),
+      supabase.from("wallet_balances").select("balance").eq("wallet_id", String(id)).maybeSingle(),
+      supabase.from("wallets").select("id", { count: "exact", head: true }).eq("funding_wallet_id", String(id)),
+    ]);
+    if (prev.data) {
+      const blocked = stockRetypeError({ prevType: prev.data.type, newType: fields.type, balance: Number(bal.data?.balance ?? 0), fundsStock: !!funds.count });
+      if (blocked) return { error: blocked };
+    }
+  }
+
+  // Investasi Aktif: buying power is another of the user's active wallets that holds money (not a loan, not another stock wallet).
+  if (fields.type === "stock") {
+    const { data: f } = await supabase.from("wallets").select("type,archived_at").eq("id", fields.funding_wallet_id!).maybeSingle();
+    if (!f || f.archived_at || f.type === "stock" || isLoan(f.type)) return { error: "Dompet buying power tidak valid" };
+  } else if (id) {
+    // Moving a wallet that still has positions away from Investasi Aktif would orphan them.
+    const { count } = await supabase.from("holdings").select("id", { count: "exact", head: true }).eq("wallet_id", String(id));
+    if (count) return { error: "Hapus saham di dompet ini dulu" };
+  }
 
   if (!id) {
     const { error } = await supabase.from("wallets").insert({ ...fields, ...card, credit_limit: limit, initial_balance: balance });

@@ -11,6 +11,7 @@ import { Picker } from "@/components/ui/Picker";
 import { WALLET_ICON } from "@/components/wallets/style";
 import { AutoHeight } from "@/components/ui/AutoHeight";
 import { Check } from "@/components/ui/Check";
+import { Attachments } from "./Attachments";
 import { PillTabs } from "@/components/ui/PillTabs";
 import { useFormDone } from "@/components/ui/useFormDone";
 import { useDefaultWalletId } from "@/components/wallets/DefaultWallet";
@@ -23,6 +24,7 @@ import { AmountDisplay, Keypad, useAmountPad } from "./AmountPad";
 import { Chips, DateChips, type Saved } from "./QuickPicks";
 import { todayWib, wibDate } from "@/lib/reports";
 import type { Category, Tx, Wallet } from "@/lib/types";
+import { canTransact } from "@/lib/wallet-groups";
 
 type Kind = "expense" | "income" | "transfer";
 
@@ -31,7 +33,7 @@ type Kind = "expense" | "income" | "transfer";
  * wallets = active wallets (plus the edited row's own).
  */
 export function TxForm({
-  wallets,
+  wallets: allWallets,
   categories,
   initial,
   onDone,
@@ -51,6 +53,7 @@ export function TxForm({
   /** Saved by a button outside (the Catat card's Simpan): no save control of its own, and the form gets an id for it. */
   external?: boolean;
 }) {
+  const wallets = allWallets.filter((w) => canTransact(w.type)); // an Investasi Aktif wallet takes no manual transactions
   // Captured at submit, handed to onDone once the save succeeds.
   const last = useRef<Saved>(undefined);
   const done = useCallback(() => onDone?.(last.current), [onDone]);
@@ -75,6 +78,9 @@ export function TxForm({
   const [date, setDate] = useState(prefill?.date ?? (initial ? wibDate(initial.occurred_at) : today));
   // Field defaults from the detected receipt (only the transfer form still reads it).
   const scan = prefill ?? null;
+  // After a save attempt, every required field still empty turns red (and says what to do).
+  const [tried, setTried] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   if (wallets.length === 0) {
     return (
@@ -124,7 +130,16 @@ export function TxForm({
 
   const options = categories.filter((c) => c.kind === kind);
   const category = options.find((c) => c.id === categoryId);
-  const suggestions = kind === "transfer" ? [] : noteSuggestions(category?.icon, kind);
+  const miss = { amount: !total, wallet: !walletId, category: !category };
+  const invalid = miss.amount || miss.wallet || miss.category;
+  const err = (k: keyof typeof miss, msg: string) => (tried && miss[k] ? t(msg) : undefined);
+  // Blocks the save and shows what is missing; the first red field scrolls into view (on a phone the amount opens its keypad).
+  const refuse = () => {
+    setTried(true);
+    if (miss.amount) openPad();
+    requestAnimationFrame(() => formRef.current?.querySelector("[data-invalid]")?.scrollIntoView({ block: "center", behavior: "smooth" }));
+  };
+  const suggestions = kind === "transfer" ? [] : noteSuggestions(category, options, kind);
   // One tab bar for all three kinds (so its pill always slides), and the same crossfade for every switch below it.
   return (
     <div className="space-y-6">
@@ -159,8 +174,13 @@ export function TxForm({
               <form
                 method="post"
                 id={external ? "catat-form" : undefined}
+                ref={formRef}
                 key={version}
                 onSubmit={(e) => {
+                  if (invalid) {
+                    e.preventDefault();
+                    return refuse();
+                  }
                   last.current = { kind, amount: total, label: category?.name ?? t("Tanpa kategori"), icon: category?.icon ?? (kind === "income" ? "south_west" : "north_east"), origin: saveOrigin(e.currentTarget) };
                   onSubmit(e);
                 }}
@@ -169,7 +189,7 @@ export function TxForm({
                 <input type="hidden" name="kind" value={kind} />
                 <input type="hidden" name="amount" value={total ? String(total) : ""} />
 
-                <AmountDisplay expr={expr} onOpen={openPad} onKey={key} typing={typing} tone={kind === "income" ? "text-positive" : undefined} />
+                <AmountDisplay expr={expr} onOpen={openPad} onKey={key} typing={typing} error={err("amount", "Isi nominal")} tone={kind === "income" ? "text-positive" : undefined} />
 
                 <AnimatePresence mode="wait" initial={false}>
                   {pad && <Keypad key="pad" onKey={key} onClose={closePad} />}
@@ -178,7 +198,7 @@ export function TxForm({
                 {/* Hidden (not unmounted) under the keypad, so what's typed below survives opening it. */}
                 <div className={pad ? "hidden" : "mt-6 space-y-5"}>
                   <div className="grid grid-cols-2 gap-3">
-                    <Field label={t("Dompet")}>
+                    <Field label={t("Dompet")} error={err("wallet", "Pilih dompet")}>
                       <Picker
                         name="wallet_id"
                         label={t("Dompet")}
@@ -187,7 +207,7 @@ export function TxForm({
                         options={wallets.map((w) => ({ value: w.id, label: w.name, icon: WALLET_ICON[w.type] }))}
                       />
                     </Field>
-                    <Field label={t("Kategori")}>
+                    <Field label={t("Kategori")} error={err("category", "Pilih kategori")}>
                       <Picker
                         name="category_id"
                         label={t("Kategori")}
@@ -263,10 +283,12 @@ export function TxForm({
                     </>
                   )}
 
+                  <Attachments existing={initial?.attachments} />
+
                   <FormError message={state.error} />
                   {!external && (
                     <div className="pt-4">
-                      <SlideToSave label={pending ? t("Menyimpan…") : t("Geser untuk simpan")} buttonLabel={pending ? t("Menyimpan…") : t("Simpan")} pending={pending} blocked={!total} onBlocked={openPad} />
+                      <SlideToSave label={pending ? t("Menyimpan…") : t("Geser untuk simpan")} buttonLabel={pending ? t("Menyimpan…") : t("Simpan")} pending={pending} blocked={invalid} onBlocked={refuse} />
                     </div>
                   )}
                 </div>

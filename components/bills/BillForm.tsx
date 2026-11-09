@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { AmountInput } from "@/components/ui/AmountInput";
 import { Button, IconButton, type ButtonVariant } from "@/components/ui/Button";
+import { Check } from "@/components/ui/Check";
 import { DateField } from "@/components/ui/DateField";
 import { Dialog, useDialog } from "@/components/ui/Dialog";
 import { Field, FormError, Input } from "@/components/ui/Field";
@@ -27,6 +28,7 @@ export function BillForm({ bill, wallets, categories, onDone, external }: { bill
   const langganan = categories.find((c) => c.name === "Langganan");
   const [category, setCategory] = useState(bill?.category_id ?? langganan?.id ?? "");
   const [cadence, setCadence] = useState<Cadence>(bill?.cadence ?? "monthly");
+  const [autoDebit, setAutoDebit] = useState(bill?.auto_debit ?? false);
   // Icon follows the category until the bill has its own.
   const icon = bill?.icon ?? categories.find((c) => c.id === category)?.icon ?? "receipt_long";
 
@@ -72,6 +74,10 @@ export function BillForm({ bill, wallets, categories, onDone, external }: { bill
           />
         </Field>
       </div>
+      <input type="hidden" name="auto_debit" value={autoDebit ? "1" : "0"} />
+      <Check checked={autoDebit} onChange={setAutoDebit} hint="Pengeluaran dicatat otomatis dari dompet di atas pada hari jatuh tempo.">
+        Auto debet
+      </Check>
       <FormError message={state.error} />
       {!external && (
         <Button type="submit" disabled={pending} className="w-full">

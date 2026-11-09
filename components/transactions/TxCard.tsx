@@ -53,6 +53,7 @@ export function TxCard({
     <div data-open-row={open ? "" : undefined} className="flex items-stretch">
       <div
         role="button"
+        data-cursor="block"
         tabIndex={0}
         aria-expanded={open}
         onClick={onToggle}
@@ -68,7 +69,10 @@ export function TxCard({
           <Icon name={transfer ? "swap_horiz" : (tx.category_icon ?? "receipt")} className="text-[18px]" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-medium">{title}</p>
+          <p className="flex items-center gap-1.5 text-[15px] font-medium">
+            <span className="truncate">{title}</span>
+            {!!tx.attachments?.length && <Icon name="attach_file" className="shrink-0 text-[14px] text-on-surface-variant" />}
+          </p>
           <p className="truncate text-[13px] text-on-surface-variant">{subtitle}</p>
         </div>
         <div className="shrink-0 text-right">

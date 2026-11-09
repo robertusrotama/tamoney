@@ -34,19 +34,16 @@ const kicker = "text-[13px] text-on-surface-variant";
 const big = "text-[32px] leading-[1.1] font-semibold tracking-[-0.03em]";
 
 /**
- * Last month's rekap (the old Wrapped story) as pages of the For You card: money in against out and what was saved,
- * the biggest categories, the comparison with the month before, and a few facts. Nothing when the month has no transactions.
+ * The rekap (the old Wrapped story) of the period picked on the heatmap, as pages of the For You card: money in against out and
+ * what was saved, the biggest categories, the comparison with the period before, and a few facts. `labels` name the period and
+ * the one before it. Nothing when the period has no transactions.
  */
-export function rekapSections(data: Wrapped, t: T, locale: string): ForYouSection[] {
+export function rekapSections(data: Wrapped, t: T, locale: string, labels: { cur: string; prev: string }): ForYouSection[] {
   if (data.txCount === 0) return [];
-  const name = (ym: string, opts: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(locale, { ...opts, timeZone: "UTC" }).format(new Date(`${ym}-01T00:00:00Z`));
   const day = (d: string) =>
     new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
   const pct = (x: number) => `${Math.round(Math.abs(x) * 100)}%`;
-  const [y, m] = data.month.split("-").map(Number);
-  const prev = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
-  const prevName = name(prev, { month: "long" });
+  const prevName = labels.prev;
   const line = "flex items-center justify-between border-t border-outline py-3 text-[14px] last:border-b";
   const top = data.top[0];
 
@@ -57,12 +54,12 @@ export function rekapSections(data: Wrapped, t: T, locale: string): ForYouSectio
       node: (active) => (
         <div className="space-y-5">
           <Show active={active}>
-            <p className={kicker}>{data.saved >= 0 ? t("Kamu berhasil nabung") : t("Bulan ini tekor")}</p>
+            <p className={kicker}>{data.saved >= 0 ? t("Kamu berhasil nabung") : t("Periode ini tekor")}</p>
             <p className={big}>{active ? <CountUp value={Math.abs(data.saved)} /> : formatRupiah(Math.abs(data.saved))}</p>
             <p className="mt-1 text-[14px] text-on-surface-variant">
               {data.saved >= 0
                 ? data.savedRate !== null && t("{x} dari pemasukanmu tidak terpakai. Mantap!", { x: pct(data.savedRate) })
-                : t("Pengeluaran lebih besar dari pemasukan. Bulan depan pasti bisa!")}
+                : t("Pengeluaran lebih besar dari pemasukan. Lain kali pasti bisa!")}
             </p>
           </Show>
           <Show active={active} i={1} className="space-y-4">
@@ -125,7 +122,7 @@ export function rekapSections(data: Wrapped, t: T, locale: string): ForYouSectio
           </Show>
           <Show active={active} i={1} className="space-y-4">
             <Bar label={prevName} value={data.prevExpense} max={Math.max(data.prevExpense, data.expense)} active={active} i={0} />
-            <Bar label={name(data.month, { month: "long" })} value={data.expense} max={Math.max(data.prevExpense, data.expense)} active={active} strong i={1} />
+            <Bar label={labels.cur} value={data.expense} max={Math.max(data.prevExpense, data.expense)} active={active} strong i={1} />
           </Show>
           <Show active={active} i={2}>
             <p className="text-[14px] text-on-surface-variant">

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { addTarget, isActive, isFramed, NAV_ITEMS } from "./active";
 
 describe("NAV_ITEMS", () => {
-  it("is Riwayat, Rencana, Dompet in that order", () => {
-    expect(NAV_ITEMS.map((i) => i.href)).toEqual(["/", "/rencana", "/dompet"]);
+  it("is Riwayat, Rencana, Dompet, Investasi in that order", () => {
+    expect(NAV_ITEMS.map((i) => i.href)).toEqual(["/", "/rencana", "/dompet", "/investasi"]);
   });
 });
 
@@ -12,6 +12,8 @@ describe("isFramed", () => {
     expect(isFramed("/")).toBe(true);
     expect(isFramed("/dompet")).toBe(true);
     expect(isFramed("/rencana")).toBe(true);
+    expect(isFramed("/investasi")).toBe(true);
+    expect(isFramed("/pengaturan")).toBe(true);
     expect(isFramed("/budget/pos-1")).toBe(false);
     expect(isFramed("/analitik/kategori/abc")).toBe(false);
   });
@@ -36,6 +38,12 @@ describe("isActive", () => {
     expect(isActive("/dompet", "/dompet")).toBe(true);
     expect(isActive("/rencana", "/dompet")).toBe(false);
   });
+
+  it("lights Investasi only on /investasi", () => {
+    expect(isActive("/investasi", "/investasi")).toBe(true);
+    expect(isActive("/investasi", "/dompet")).toBe(false);
+    expect(isActive("/dompet", "/investasi")).toBe(false);
+  });
 });
 
 describe("addTarget", () => {
@@ -56,8 +64,9 @@ describe("addTarget", () => {
     expect(addTarget("/analitik", "goals")).toBe("catat");
   });
 
-  it("presses Tambah on Dompet, whatever the tab", () => {
+  it("presses Tambah on Dompet and on Investasi, whatever the tab", () => {
     expect(addTarget("/dompet", null)).toBe("wallet");
     expect(addTarget("/dompet", "loan")).toBe("wallet");
+    expect(addTarget("/investasi", null)).toBe("wallet");
   });
 });

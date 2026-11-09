@@ -51,6 +51,14 @@ Satu catatan per keputusan atau fakta proyek. Keputusan baru → catatan baru di
 - [[tagih-nominal-opsional]] — nominal "Tagih ke teman" boleh kosong (owed_amount = 0)
 - [[username-login]] — username opsional di Pengaturan, bisa dipakai untuk masuk (RPC `login_email`)
 - [[redesign-kartu-bertumpuk]] — redesain Riwayat + Dompet dari Figma (2026-11-06): kanvas abu, kartu bertumpuk, kontainer setinggi layar
+- [[pengaturan-dua-kolom]] — Pengaturan jadi daftar kategori kiri + detail kanan seperti Settings iPad/Mac (2026-11-09)
+- [[kategori-subkategori]] — Pengaturan → Kategori: kategori + subkategori (chip Catatan) bisa diatur sendiri (2026-11-10)
+- [[loading-lottie]] — Lottie celengan: koin keluar untuk loading, menari untuk sukses Catat (2026-11-09)
+- [[detail-tagihan]] — kolom kanan Rencana → Tagihan: detail + riwayat pembayaran (2026-11-09)
+- [[tagihan-auto-debet]] — checklist Auto debet di tagihan; RPC `process_auto_debits` mencatat pengeluaran saat jatuh tempo (2026-11-09)
+- [[lampiran-dan-validasi-catat]] — lampiran struk di Catat (bucket `tx-attachments`) + field wajib merah saat Simpan (2026-11-09)
+- [[dompet-investasi]] — menu Investasi: dompet pasif (RDN) + aktif (saham), beli/jual lewat transfer, harga Yahoo ±15 mnt (2026-11-09)
+- [[kartu-holo-dan-motif-figma]] — kartu Dompet gaya HoloCard (miring, kilau, putar, balik) + 6 motif artwork dari Figma (2026-11-07)
 
 ## Riwayat desain
 - Spec: `docs/superpowers/specs/2026-10-29-tamoney-fase1-2-design.md`

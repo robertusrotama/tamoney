@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { billSchema, budgetSettingsSchema, cardSchema, goalSchema, passwordSchema, profileSchema, payBillSchema, salarySchema, transferSchema, txSchema, usernameSchema, walletSchema } from "./validation";
+import { billSchema, budgetSettingsSchema, buySchema, cardSchema, goalSchema, holdingEditSchema, sellSchema, passwordSchema, profileSchema, payBillSchema, salarySchema, transferSchema, txSchema, usernameSchema, walletSchema } from "./validation";
 
 const A = "6f1c2b9e-3a4d-4c5e-8f70-1a2b3c4d5e6f";
 const B = "7a2d3c0f-4b5e-4d6f-9081-2b3c4d5e6f70";
@@ -50,12 +50,50 @@ describe("walletSchema", () => {
     expect(walletSchema.safeParse({ name: "X", type: "bukan-tipe", balance: "" }).success).toBe(false);
   });
 
+  it("makes an active investment wallet name its buying power wallet", () => {
+    const stock = { name: "Ajaib Saham", type: "stock" };
+    expect(walletSchema.safeParse(stock).success).toBe(false);
+    expect(walletSchema.safeParse(stock).error?.issues[0].message).toBe("Pilih dompet buying power");
+    const ok = walletSchema.safeParse({ ...stock, funding_wallet_id: A });
+    expect(ok.data?.funding_wallet_id).toBe(A);
+    expect(ok.data?.balance).toBe(0);
+  });
+
+  it("drops the buying power wallet on every other type", () => {
+    expect(walletSchema.safeParse({ name: "Tunai", type: "cash", funding_wallet_id: A }).data?.funding_wallet_id).toBeNull();
+  });
+
   it("reads the credit limit: empty = none, formatted rupiah, never negative", () => {
     const base = { name: "Kartu", type: "credit", balance: "" };
     expect(walletSchema.safeParse(base).data?.credit_limit).toBeNull();
     expect(walletSchema.safeParse({ ...base, credit_limit: "" }).data?.credit_limit).toBeNull();
     expect(walletSchema.safeParse({ ...base, credit_limit: "5.000.000" }).data?.credit_limit).toBe(5_000_000);
     expect(walletSchema.safeParse({ ...base, credit_limit: "-1" }).success).toBe(false);
+  });
+});
+
+describe("stock trade schemas", () => {
+  const buy = { wallet_id: A, symbol: " bbca ", lots: "5", price: "9.000", occurred_at: "2026-11-09" };
+
+  it("cleans the code and reads lots and price", () => {
+    const d = buySchema.safeParse(buy).data;
+    expect([d?.symbol, d?.lots, d?.price]).toEqual(["BBCA", 5, 9000]);
+  });
+  it("marks shares held from before (no buying power used) only when ticked", () => {
+    expect(buySchema.safeParse(buy).data?.held).toBeUndefined();
+    expect(buySchema.safeParse({ ...buy, held: "1" }).data?.held).toBe("1");
+  });
+  it("rejects a bad code, lots that are not whole and positive, and a price below 1", () => {
+    for (const bad of [{ symbol: "BB" }, { symbol: "BBCA1" }, { lots: "0" }, { lots: "1.5" }, { lots: "-2" }, { lots: "" }, { price: "0" }, { price: "-5" }])
+      expect(buySchema.safeParse({ ...buy, ...bad }).success).toBe(false);
+  });
+  it("applies the same lots and price rules to selling and to corrections", () => {
+    const sell = { holding_id: A, lots: "3", price: "9.500", occurred_at: "2026-11-09" };
+    expect(sellSchema.safeParse(sell).data).toMatchObject({ lots: 3, price: 9500 });
+    expect(sellSchema.safeParse({ ...sell, lots: "0" }).success).toBe(false);
+    expect(holdingEditSchema.safeParse({ id: A, lots: "10", avg_price: "9.000" }).data).toMatchObject({ lots: 10, avg_price: 9000 });
+    expect(holdingEditSchema.safeParse({ id: A, lots: "0", avg_price: "9.000" }).success).toBe(false);
+    expect(holdingEditSchema.safeParse({ id: A, lots: "10", avg_price: "0" }).success).toBe(false);
   });
 });
 
@@ -96,6 +134,11 @@ describe("budgetSettingsSchema", () => {
 describe("billSchema / payBillSchema", () => {
   const netflix = { name: "Netflix", icon: "subscriptions", amount: "186.000", category_id: A, wallet_id: B, cadence: "monthly", next_due: "2026-11-05", remind_days: "3" };
   it("accepts a monthly bill", () => expect(billSchema.safeParse(netflix).data).toMatchObject({ amount: 186_000, remind_days: 3 }));
+  it("auto debit is off unless sent as 1", () => {
+    expect(billSchema.safeParse(netflix).data?.auto_debit).toBe(false);
+    expect(billSchema.safeParse({ ...netflix, auto_debit: "1" }).data?.auto_debit).toBe(true);
+    expect(billSchema.safeParse({ ...netflix, auto_debit: "x" }).success).toBe(false);
+  });
   it("reminds 0–14 days ahead", () => expect(billSchema.safeParse({ ...netflix, remind_days: "15" }).success).toBe(false));
   it("pay amount must be positive", () =>
     expect(payBillSchema.safeParse({ bill_id: A, due: "2026-11-05", amount: "0", wallet_id: B, occurred_at: "2026-10-29" }).success).toBe(false));

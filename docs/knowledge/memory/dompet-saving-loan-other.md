@@ -5,7 +5,7 @@ type: decision
 updated: 2026-11-04
 ---
 
-Halaman Dompet punya tiga sub-menu: **Saving** (debit/`bank`, e-wallet, tunai), **Loan** (kartu kredit dan **Pay Later**, tipe baru `paylater`), **Other** (investasi, lainnya). Kartu Loan menampilkan **Limit** (kolom `wallets.credit_limit`) dan baris "Terpakai · Tersedia". **Saldo total** hanya Saving + Other; uang Loan tidak ikut.
+Halaman Dompet punya tiga sub-menu: **Saving** (debit/`bank`, e-wallet, tunai), **Loan** (kartu kredit dan **Pay Later**, tipe baru `paylater`), **Other** (lainnya; sejak 2026-11-09 dompet investasi pindah ke menu **Investasi** sendiri — [[dompet-investasi]]). Kartu Loan menampilkan **Limit** (kolom `wallets.credit_limit`) dan baris "Terpakai · Tersedia". **Saldo total** hanya Saving + Other; uang Loan tidak ikut.
 
 **Why:** Kartu kredit dan Pay Later adalah batas pinjaman, bukan uang yang dimiliki; menghitungnya ke saldo total menyesatkan (2026-11-04).
 

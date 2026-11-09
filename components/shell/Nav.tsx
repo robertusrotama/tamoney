@@ -1,22 +1,15 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useT } from "@/components/I18n";
 import { Icon } from "@/components/ui/Icon";
 import { isActive, isFramed, NAV_ITEMS } from "./active";
 import { CatatButton } from "./QuickAdd";
 
 const SPRING = { type: "spring", bounce: 0, duration: 0.4 } as const;
-
-const BellCtx = createContext<ReactNode>(null);
-
-/** The notification bell, placed by the profile card on pages that have one. */
-export function BellSlot() {
-  return useContext(BellCtx);
-}
 
 /**
  * Canvas + one centered column. Riwayat, Rencana and Dompet share one frame that lives here, in the layout, so it is never
@@ -28,10 +21,10 @@ export function BellSlot() {
  * A framed page renders its containers as direct grid children (a fragment): `md:col-start-1 md:row-start-3` for the
  * card under the profile, `row-start-4` for the button below it, and `md:col-start-2 md:row-span-4 md:row-start-1` for the right column.
  */
-export function AppShell({ nav, bell, profile, children }: { nav: ReactNode; bell: ReactNode; profile: ReactNode; children: ReactNode }) {
+export function AppShell({ nav, profile, children }: { nav: ReactNode; profile: ReactNode; children: ReactNode }) {
   const framed = isFramed(usePathname());
   return (
-    <BellCtx.Provider value={bell}>
+    <>
       <div className={`mx-auto w-full max-w-[1120px] px-4 pt-4 pb-32 md:py-6 ${framed ? "md:h-dvh md:overflow-hidden" : ""}`}>
         {!framed && (
           <div className="mb-4 flex items-center gap-3">
@@ -52,12 +45,12 @@ export function AppShell({ nav, bell, profile, children }: { nav: ReactNode; bel
         </div>
       </div>
       <TabBar />
-    </BellCtx.Provider>
+    </>
   );
 }
 
-/** Logo, the three menus (desktop; phones use the tab bar), and the bell + account menu passed in as `actions`. */
-export function NavCard({ bell, actions }: { bell: ReactNode; actions: ReactNode }) {
+/** Logo, the three menus (desktop; phones use the tab bar), and the bell on pages without a profile card. */
+export function NavCard({ bell }: { bell: ReactNode }) {
   const path = usePathname();
   const t = useT();
   return (
@@ -88,16 +81,13 @@ export function NavCard({ bell, actions }: { bell: ReactNode; actions: ReactNode
           );
         })}
       </div>
-      <div className="flex items-center gap-1">
-        {/* framed pages keep the bell in their profile card */}
-        {!isFramed(path) && bell}
-        {actions}
-      </div>
+      {/* framed pages keep the bell in their profile card */}
+      <div className="flex items-center gap-1">{!isFramed(path) && bell}</div>
     </nav>
   );
 }
 
-/** Scrolling down folds the tab bar to just the current menu (like Instagram); scrolling up, or the top of the page, brings it back. */
+/** Scrolling down shrinks the tab bar to a small row of icons in the middle; scrolling up, the top of the page, or a tap on it brings it back. */
 function useCompactOnScroll(path: string) {
   const [compact, setCompact] = useState(false);
   useEffect(() => {
@@ -117,54 +107,60 @@ function useCompactOnScroll(path: string) {
     setSeen(path);
     setCompact(false);
   }
-  return compact;
+  return [compact, setCompact] as const;
 }
 
-/** Phone tab bar: the current menu is a blue pill with its label, the others are icon-only (and fold away while scrolling down). */
+/**
+ * Phone tab bar: the current menu is a blue pill with its label, the others are icon-only. While scrolling down it
+ * shrinks to three small icons centered on screen; tapping it in that state only restores it (no navigation).
+ */
 function TabBar() {
   const path = usePathname();
   const t = useT();
-  const compact = useCompactOnScroll(path);
+  const [compact, setCompact] = useCompactOnScroll(path);
   return (
-    <motion.nav
-      layout
-      transition={SPRING}
-      aria-label={t("Navigasi utama")}
-      className={`fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-4 z-40 flex h-[60px] items-center gap-2 rounded-full bg-card p-2 shadow-pop md:hidden ${
-        compact ? "" : "right-[calc(1rem+60px+0.75rem)]"
+    // the wrapper keeps clear of the + button while open; the bar centers itself when compact
+    <div
+      className={`pointer-events-none fixed inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex justify-center pl-4 md:hidden ${
+        compact ? "pr-4" : "pr-[calc(1rem+60px+0.75rem)]"
       }`}
     >
-      <AnimatePresence initial={false} mode="popLayout">
+      <motion.nav
+        layout
+        transition={SPRING}
+        aria-label={t("Navigasi utama")}
+        onClickCapture={(e) => {
+          if (!compact) return;
+          e.preventDefault();
+          e.stopPropagation();
+          setCompact(false);
+        }}
+        style={{ borderRadius: 9999 }}
+        className={`pointer-events-auto flex items-center bg-card shadow-pop ${compact ? "mb-2 h-11 gap-1 p-1.5" : "h-[60px] w-full gap-2 p-2"}`}
+      >
         {NAV_ITEMS.map((i) => {
           const active = isActive(path, i.href);
-          if (compact && !active) return null;
           return (
-            <motion.div
-              key={i.href}
-              layout
-              transition={SPRING}
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.8 }}
-              className={compact ? "flex-none" : active ? "min-w-0 flex-[2.2]" : "flex-1"}
-            >
+            <motion.div key={i.href} layout transition={SPRING} className={compact ? "flex-none" : active ? "min-w-0 flex-[2.2]" : "flex-1"}>
               <Link
                 href={i.href}
                 prefetch
                 aria-current={active ? "page" : undefined}
                 aria-label={t(i.label)}
-                className={`relative flex h-11 items-center justify-center gap-2 rounded-full bg-inset text-[15px] font-semibold ${compact ? "px-4" : ""}`}
+                className={`relative flex items-center justify-center gap-2 rounded-full bg-inset font-semibold ${
+                  compact ? "size-8 text-[13px]" : "h-11 text-[15px]"
+                }`}
               >
                 {active && <motion.span layoutId="tab-pill" transition={SPRING} className="absolute inset-0 rounded-full bg-primary" />}
                 <span className={`relative flex items-center gap-2 ${active ? "text-on-primary" : "text-on-surface"}`}>
-                  <Icon name={i.icon} filled={active} className="text-[22px]" />
-                  {active && <span className="truncate">{t(i.label)}</span>}
+                  <Icon name={i.icon} filled={active} className={compact ? "text-[18px]" : "text-[22px]"} />
+                  {active && !compact && <span className="truncate">{t(i.label)}</span>}
                 </span>
               </Link>
             </motion.div>
           );
         })}
-      </AnimatePresence>
-    </motion.nav>
+      </motion.nav>
+    </div>
   );
 }

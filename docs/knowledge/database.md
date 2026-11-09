@@ -13,7 +13,8 @@ Migrasi: `supabase/migrations/`. Semua tabel punya `user_id` dan **RLS** `user_i
 | Tabel | Kolom penting |
 |---|---|
 | `profiles` | `id` (= auth.users.id), `display_name`, `currency` default `IDR`, `payday_day` (1–28, default 25), `avatar` (emoji) + `avatar_color`, `username` (opsional, unik, huruf kecil; login via RPC `login_email`, lihat [[username-login]]) |
-| `wallets` | `name` (≤ 50), `type` `cash\|bank\|ewallet\|credit\|paylater\|investment\|other`, `initial_balance bigint`, `credit_limit bigint` (opsional, ≥ 0; hanya untuk `credit`/`paylater`; terpakai = −saldo, tersedia = limit − terpakai; lihat [[dompet-saving-loan-other]]), `archived_at`, `color`/`pattern` (tampilan kartu, opsional, dibatasi check constraint) |
+| `wallets` | `name` (≤ 50), `type` `cash\|bank\|ewallet\|credit\|paylater\|investment\|stock\|other` (`investment` = Investasi Pasif, `stock` = Investasi Aktif), `funding_wallet_id` (hanya `stock`: dompet buying power, FK komposit `(id, user_id)`), `initial_balance bigint`, `credit_limit bigint` (opsional, ≥ 0; hanya untuk `credit`/`paylater`; terpakai = −saldo, tersedia = limit − terpakai; lihat [[dompet-saving-loan-other]]), `archived_at`, `color`/`pattern` (tampilan kartu, opsional, dibatasi check constraint) |
+| `holdings` | Posisi saham dompet `stock`: `wallet_id`, `symbol` (`^[A-Z]{4,5}$`), `shares` (lembar, 1 lot = 100), `avg_price`, `last_price`, `last_price_at`; unik `(wallet_id, symbol)`. Lihat [[dompet-investasi]] |
 | `categories` | `kind` `income\|expense`, `name`, `icon` (Material Symbol); unik `(user_id, kind, name)` |
 | `transactions` | `kind` `income\|expense\|transfer`, `amount bigint` (> 0, ≤ 1e12), `wallet_id`, `to_wallet_id`, `category_id`, `note` (≤ 200), `occurred_at`, `goal_id` (hanya transfer), `bill_id` (hanya expense) |
 | `budget_groups` | Pos budget: `name`, `icon`, `pct_bp` (basis poin, total 10000 dijaga app), `is_savings` (tepat satu per user), `sort`. `categories.budget_group_id` → pos |
@@ -43,6 +44,10 @@ Semua `security invoker` (RLS tetap berlaku), `execute` hanya `authenticated`:
 - `seed_budget(uid)` (definer, tak bisa dipanggil) — kategori Groceries/Kost & Rumah/Langganan + 11 pos default; dipanggil `handle_new_user`.
 
 Lihat [[budget-payday-pos]], [[goals-via-transfers]].
+
+## Investasi (RPC)
+
+Security invoker, execute hanya `authenticated`: `holding_buy(wallet, symbol, lots, price, use_buying_power, occurred_at)` (posisi + harga rata-rata tertimbang; bila `use_buying_power`, transfer buying power → dompet saham) dan `holding_sell(holding, lots, price, occurred_at)` (kurangi posisi, transfer hasil jual → buying power; jual melebihi kepemilikan atau buying power diarsipkan → error). Lihat [[dompet-investasi]].
 
 ## Email bank (auto-catat)
 

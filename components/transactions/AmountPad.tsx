@@ -51,6 +51,7 @@ export function AmountDisplay({
   onKey,
   tone,
   typing,
+  error,
 }: {
   expr: string;
   onOpen: () => void;
@@ -58,6 +59,8 @@ export function AmountDisplay({
   tone?: string;
   /** Desktop: a blinking caret says "just type". */
   typing?: boolean;
+  /** Nothing typed on a save attempt: the figure turns red and says so. */
+  error?: string;
 }) {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
@@ -92,7 +95,7 @@ export function AmountDisplay({
   );
   let digit = 0;
   return (
-    <div ref={root}>
+    <div ref={root} data-invalid={error ? "" : undefined}>
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -105,7 +108,7 @@ export function AmountDisplay({
           </span>
           <span
             ref={box}
-            className={`relative min-w-0 flex-1 truncate leading-none font-bold tracking-[-0.03em] tabular-nums ${size} ${expr ? (tone ?? "text-on-surface") : "text-on-surface-variant/50"}`}
+            className={`relative min-w-0 flex-1 truncate leading-none font-bold tracking-[-0.03em] tabular-nums ${size} ${error ? "text-negative" : expr ? (tone ?? "text-on-surface") : "text-on-surface-variant/50"}`}
           >
             <span
               ref={full}
@@ -179,6 +182,11 @@ export function AmountDisplay({
           </span>
         </button>
       </div>
+      {error && (
+        <p role="alert" className="pt-2 pl-[46px] text-[13px] text-negative">
+          {error}
+        </p>
+      )}
       <AnimatePresence initial={false}>
         {tight && (
           <motion.p

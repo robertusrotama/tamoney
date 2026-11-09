@@ -31,7 +31,7 @@ describe("dueStatus / dueLabel", () => {
 
 describe("monthTotal", () => {
   const bill = (p: Partial<Bill>): Bill => ({
-    id: "x", name: "x", icon: "x", amount: 50_000, category_id: "c", wallet_id: "w", cadence: "monthly", due_day: 2, next_due: "2026-11-02", remind_days: 3, archived_at: null, ...p,
+    id: "x", name: "x", icon: "x", amount: 50_000, category_id: "c", wallet_id: "w", cadence: "monthly", due_day: 2, next_due: "2026-11-02", remind_days: 3, auto_debit: false, archived_at: null, ...p,
   });
   it("counts each weekly occurrence in the month", () => expect(monthTotal([bill({ cadence: "weekly", due_day: null })], "2026-11")).toBe(250_000));
   it("counts monthly once and skips yearly in other months", () => {

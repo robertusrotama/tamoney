@@ -1,11 +1,8 @@
-import { cookies } from "next/headers";
 import { AppShell, NavCard } from "@/components/shell/Nav";
-import { HIDE_BALANCE_COOKIE } from "@/components/shell/prefs";
 import { PrivacyProvider } from "@/components/ui/Privacy";
 import { ProfileCard } from "@/components/shell/ProfileCard";
 import { Notifications } from "@/components/shell/Notifications";
 import { QuickAdd } from "@/components/shell/QuickAdd";
-import { UserMenu } from "@/components/shell/UserMenu";
 import { Warmup } from "@/components/shell/Warmup";
 import { DefaultWalletProvider } from "@/components/wallets/DefaultWallet";
 import { localeOf, makeT } from "@/lib/i18n";
@@ -18,12 +15,13 @@ import { requireUser } from "@/lib/supabase/server";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const { supabase, user } = await requireUser();
-  const [wallets, categories, plan, profile, cookieStore, dismissed, defaultWallet] = await Promise.all([
+  // Auto-debit bills that came due are recorded first, so everything below already includes them.
+  await supabase.rpc("process_auto_debits");
+  const [wallets, categories, plan, profile, dismissed, defaultWallet] = await Promise.all([
     getWallets(supabase),
     getCategories(supabase),
     getPlanningState(supabase),
     getProfile(supabase, user.email),
-    cookies(),
     supabase.from("notification_dismissals").select("notice_id"),
     getDefaultWalletId(supabase),
   ]);
@@ -34,18 +32,19 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     (n) => !hidden.has(n.id),
   );
 
-  // One bell: in the profile card on the framed pages (Riwayat, Rencana, Dompet), in the nav card elsewhere (never both at once).
-  const bell = <Notifications notices={notices} bills={plan.bills} goals={plan.goals} wallets={wallets} owed={plan.owed} />;
+  // One bell: in the profile card on the framed pages (Riwayat, Rencana, Dompet; opens an accordion), in the nav card elsewhere (a popup).
+  const noticeProps = { notices, bills: plan.bills, goals: plan.goals, wallets, owed: plan.owed };
+  const bell = <Notifications {...noticeProps} />;
 
+  // Balances are always shown: the eye toggle is gone from the profile card, so a leftover hide_bal cookie must not mask them.
   return (
-    <PrivacyProvider initial={cookieStore.get(HIDE_BALANCE_COOKIE)?.value === "1"}>
+    <PrivacyProvider initial={false}>
       <Warmup />
       <DefaultWalletProvider id={defaultWallet}>
         <QuickAdd wallets={wallets} categories={categories} budgetPeriod={budgetPeriod}>
           <AppShell
-            bell={bell}
-            nav={<NavCard bell={bell} actions={<UserMenu profile={profile} email={user.email} />} />}
-            profile={<ProfileCard profile={profile} email={user.email} wallets={wallets} />}
+            nav={<NavCard bell={bell} />}
+            profile={<ProfileCard profile={profile} wallets={wallets} notices={noticeProps} />}
           >
             {children}
           </AppShell>

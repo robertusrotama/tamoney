@@ -10,16 +10,15 @@ import { localeOf } from "@/lib/i18n";
 import { getLang, getT } from "@/lib/i18n-server";
 import { isoRange, periodFromParams } from "@/lib/period";
 import { getActivityRows, getCategories, getTransactionsBetween, getWallets } from "@/lib/queries";
-import { shiftMonth, todayWib, wibDate } from "@/lib/reports";
+import { todayWib, wibDate } from "@/lib/reports";
 import { requireUser } from "@/lib/supabase/server";
-import { getWrapped } from "@/lib/wrapped-server";
 
 export const metadata: Metadata = { title: "Analitik · TaMoney" };
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
 /**
- * Home = Riwayat: heatmap, the For You card (this period's summary + last month's rekap), search + filters and the history.
+ * Home = Riwayat: heatmap, the For You card (this period's summary + its rekap), search + filters and the history.
  * The server fetches one period (+ the previous one for comparison); filtering and sorting happen in AnalyticsView.
  */
 export default async function AnalitikPage({ searchParams }: PageProps<"/">) {
@@ -31,13 +30,12 @@ export default async function AnalitikPage({ searchParams }: PageProps<"/">) {
 
   const { supabase } = await requireUser();
   const heat = isoRange(`${monthBlocks(today, HEAT_MONTHS)[0].month}-01`, today);
-  const [wallets, categories, txs, activity, t, wrapped] = await Promise.all([
+  const [wallets, categories, txs, activity, t] = await Promise.all([
     getWallets(supabase, true),
     getCategories(supabase),
     getTransactionsBetween(supabase, start, end),
     getActivityRows(supabase, heat.start, heat.end),
     getT(),
-    getWrapped(supabase, shiftMonth(today.slice(0, 7), -1), today),
   ]);
 
   // A new user has nothing to analyse yet: start with the first wallet instead of an empty heatmap.
@@ -70,7 +68,6 @@ export default async function AnalitikPage({ searchParams }: PageProps<"/">) {
         heat={dailyTotals(activity)}
         initial={{ q: one(sp.q), kategori: one(sp.kategori), dompet: one(sp.dompet), jenis: one(sp.jenis), urut: one(sp.urut), arah: one(sp.arah) }}
         approval={<ApprovalCard supabase={supabase} />}
-        wrapped={wrapped}
       />
     </PeriodProvider>
   );

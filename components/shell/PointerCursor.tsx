@@ -11,7 +11,7 @@ const CLICKABLE =
   'a[href], button:not(:disabled), [role="button"], [role="tab"], [role="radio"], [role="checkbox"], [role="option"], [role="switch"], summary, label:has(input[type="checkbox"]), [data-cursor="block"]';
 const TEXT = 'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([readonly]), textarea, [contenteditable="true"]';
 const DOT = 20;
-const TOO_BIG = { w: 380, h: 140 }; // bigger targets (wallet cards, whole rows) keep the dot instead of lighting up
+const TOO_BIG = { w: 380, h: 140 }; // bigger targets (wallet cards, whole rows) keep the dot instead of lighting up, unless they opt in with data-cursor="block"
 
 type Mode = "dot" | "block" | "text";
 
@@ -79,7 +79,7 @@ export function PointerCursor() {
       }
 
       const box = target?.getBoundingClientRect();
-      if (target && box && box.width <= TOO_BIG.w && box.height <= TOO_BIG.h) {
+      if (target && box && (target.dataset.cursor === "block" || (box.width <= TOO_BIG.w && box.height <= TOO_BIG.h))) {
         const pad = Math.max(6, Math.min(box.width, box.height) * 0.12);
         const radius = parseFloat(getComputedStyle(target).borderTopLeftRadius) || 12;
         // Lean toward the pointer, at most 10% of the element (iPadOS "magnetic" feel).

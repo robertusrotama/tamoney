@@ -20,12 +20,15 @@ import type { CardData } from "@/lib/card-crypto";
 import type { CardNetwork } from "@/lib/card-network";
 import { groupTxs } from "@/lib/drilldown";
 import type { TxWithCategory } from "@/lib/queries";
-import type { Category, Wallet } from "@/lib/types";
-import { defaultTypeForTab, isLoan, shownBalance, walletGroup, walletTab, type WalletGroup } from "@/lib/wallet-groups";
+import { portfolioSummary } from "@/lib/portfolio";
+import type { Category, Holding, Wallet } from "@/lib/types";
+import { defaultTypeForTab, GROUP_TYPES, isLoan, shownBalance, walletGroup, walletTab, type WalletGroup } from "@/lib/wallet-groups";
 import { AddWalletButton } from "./AddWalletButton";
 import { FlipPanel } from "@/components/ui/FlipPanel";
 import { FlipCard } from "./FlipCard";
+import { Portfolio } from "./Portfolio";
 import { WALLET_ICON } from "./style";
+import { useQuotes } from "./useQuotes";
 import { CARD_H, WalletBack, WalletFace } from "./WalletFace";
 import { WalletForm } from "./WalletForm";
 
@@ -45,19 +48,26 @@ function RestoreButton({ id }: { id: string }) {
   );
 }
 
+// Dompet offers every type but the investments, which have their own page (Investasi).
+const DOMPET_TYPES = [...GROUP_TYPES.saving, ...GROUP_TYPES.loan, ...GROUP_TYPES.other];
+
 /**
  * Dompet: a stack of the tab's cards on the left (press one to pick it), the picked card in full on the right.
  * Press the card to turn it over (the details are decrypted on the server only then), and its recent
- * transactions sit below, opening like the ones in Riwayat.
+ * transactions sit below, opening like the ones in Riwayat. `scope="investasi"` is the Investasi page: the same
+ * layout for the passive and active investment wallets (no tabs), and an active wallet shows its stock portfolio.
  */
 export function DompetView({
+  scope = "dompet",
   wallets,
   archived,
   allWallets,
   categories,
   txs,
   networks,
+  holdings = [],
 }: {
+  scope?: "dompet" | "investasi";
   /** active wallets */
   wallets: Wallet[];
   archived: Wallet[];
@@ -66,19 +76,30 @@ export function DompetView({
   categories: Category[];
   txs: TxWithCategory[];
   networks: Record<string, CardNetwork>;
+  /** stock positions (Investasi page) */
+  holdings?: Holding[];
 }) {
   const t = useT();
   const locale = useLocale();
+  const inv = scope === "investasi";
   const tab = walletTab(useSearchParams().get("tab"));
   const setTab = (v: WalletGroup) => {
     const sp = new URLSearchParams(window.location.search);
     sp.set("tab", v);
     window.history.replaceState(null, "", `${window.location.pathname}?${sp}`);
   };
-  const shown = wallets.filter((w) => walletGroup(w.type) === tab);
+  const shown = wallets.filter((w) => walletGroup(w.type) === (inv ? "investasi" : tab));
+  const archivedHere = archived.filter((w) => (walletGroup(w.type) === "investasi") === inv);
+  const formTypes = inv ? GROUP_TYPES.investasi : DOMPET_TYPES;
   const [pick, setPick] = useState<string | null>(null);
-  const current = shown.find((w) => w.id === pick) ?? shown[0] ?? null;
-  const id = current?.id ?? null;
+  const picked = shown.find((w) => w.id === pick) ?? shown[0] ?? null;
+  const id = picked?.id ?? null;
+
+  // An active investment wallet: its positions, priced live while the page is open, decide what the card shows.
+  const positions = picked?.type === "stock" ? holdings.filter((h) => h.wallet_id === picked.id) : [];
+  const live = useQuotes(positions.map((h) => h.symbol));
+  const summary = portfolioSummary(positions, live.quotes);
+  const current = picked && picked.type === "stock" ? { ...picked, balance: summary.value, invested: summary.cost } : picked;
 
   const [flipped, setFlipped] = useState(false);
   const [card, setCard] = useState<CardData | null>(null);
@@ -150,12 +171,14 @@ export function DompetView({
       <FlipPanel
         className="md:col-start-1 md:row-start-3 md:min-h-0"
         flipped={adding}
-        title={t("Tambah Dompet")}
+        title={inv ? t("Tambah Investasi") : t("Tambah Dompet")}
         onClose={() => setAdding(false)}
-        back={opens > 0 && <WalletForm key={opens} external defaultType={defaultTypeForTab(tab)} onDone={() => setAdding(false)} />}
+        back={
+          opens > 0 && <WalletForm key={opens} external wallets={wallets} types={formTypes} defaultType={defaultTypeForTab(inv ? "investasi" : tab)} onDone={() => setAdding(false)} />
+        }
         front={
           <>
-            <div role="tablist" className="flex shrink-0 gap-1">
+            <div role="tablist" className={`flex shrink-0 gap-1 ${inv ? "hidden" : ""}`}>
               {tabs.map((o) => (
                 <motion.button
                   key={o.value}
@@ -179,8 +202,10 @@ export function DompetView({
               ))}
             </div>
             {shown.length === 0 ? (
-              <EmptyState icon="account_balance_wallet" title={t("Belum ada dompet di sini")}>
-                <p className="text-[15px]">{t("Ketuk Tambah untuk membuat dompet dengan jenis di kelompok ini.")}</p>
+              <EmptyState icon={inv ? "show_chart" : "account_balance_wallet"} title={inv ? t("Belum ada dompet investasi") : t("Belum ada dompet di sini")}>
+                <p className="text-[15px]">
+                  {inv ? t("Buat dompet Investasi Pasif untuk buying power, lalu Investasi Aktif untuk sahammu.") : t("Ketuk Tambah untuk membuat dompet dengan jenis di kelompok ini.")}
+                </p>
               </EmptyState>
             ) : (
               // negative margin + padding: room inside the scrolling box for the lifted card and its shadow, so neither is cut off
@@ -226,7 +251,7 @@ export function DompetView({
             t("Simpan")
           ) : (
             <>
-              <Icon name="add" className="text-[18px]" /> {t("Tambah Dompet")}
+              <Icon name="add" className="text-[18px]" /> {inv ? t("Tambah Investasi") : t("Tambah Dompet")}
             </>
           )}
         </motion.button>
@@ -244,9 +269,9 @@ export function DompetView({
               </div>
             ) : (
               <>
-                <h2 className="text-[18px] font-semibold tracking-[-0.01em]">{t("Dompet")}</h2>
+                <h2 className="text-[18px] font-semibold tracking-[-0.01em]">{inv ? t("Investasi") : t("Dompet")}</h2>
                 <div className="flex items-center gap-2">
-                  <AddWalletButton />
+                  <AddWalletButton wallets={wallets} types={formTypes} investasi={inv} />
                   {current && (
                     <Button variant="tonal" size="sm" onClick={() => setEditing(true)} aria-label={t("Ubah {name}", { name: current.name })}>
                       {t("Ubah")}
@@ -265,7 +290,7 @@ export function DompetView({
 
           {current && editing ? (
             <motion.div key="edit" {...enter} className="px-2 pb-2 md:min-h-0 md:flex-1 md:overflow-y-auto">
-              <WalletForm key={current.id} wallet={current} onDone={() => setEditing(false)} />
+              <WalletForm key={current.id} wallet={current} wallets={wallets} types={formTypes} onDone={() => setEditing(false)} />
             </motion.div>
           ) : current ? (
             // [&>*]:shrink-0: the card must keep its height, the box scrolls instead
@@ -280,10 +305,21 @@ export function DompetView({
                   back={<WalletBack wallet={current} card={face} network={networks[current.id]} />}
                 />
               ) : (
-                <WalletFace wallet={current} network={networks[current.id]} />
+                <FlipCard name={current.name} front={<WalletFace wallet={current} network={networks[current.id]} />} />
               )}
               <FormError message={error} />
               {face && <p className="text-center text-[13px] text-on-surface-variant">{t("Ketuk kartu untuk melihat sisi belakang")}</p>}
+              {current.type === "stock" && (
+                <Portfolio
+                  wallet={current}
+                  holdings={positions}
+                  fundingName={walletName(current.funding_wallet_id ?? "")}
+                  quotes={live.quotes}
+                  at={live.at}
+                  status={live.status}
+                  onRefresh={live.refresh}
+                />
+              )}
 
               {mine.length === 0 ? (
                 <p className="px-2 py-6 text-center text-[13px] text-on-surface-variant">{t("Belum ada transaksi.")}</p>
@@ -316,17 +352,19 @@ export function DompetView({
               )}
             </motion.div>
           ) : (
-            <EmptyState icon="account_balance_wallet" title={t("Belum ada dompet")}>
-              <p className="text-[15px]">{t("Buat dompet pertama: tunai, rekening bank, e-wallet, atau kartu kredit.")}</p>
+            <EmptyState icon={inv ? "show_chart" : "account_balance_wallet"} title={inv ? t("Belum ada dompet investasi") : t("Belum ada dompet")}>
+              <p className="text-[15px]">
+                {inv ? t("Buat dompet Investasi Pasif untuk buying power, lalu Investasi Aktif untuk sahammu.") : t("Buat dompet pertama: tunai, rekening bank, e-wallet, atau kartu kredit.")}
+              </p>
             </EmptyState>
           )}
         </section>
 
-        {archived.length > 0 && (
+        {archivedHere.length > 0 && (
           <section className="flex shrink-0 items-center justify-between gap-3 rounded-[28px] bg-card py-3 pr-3 pl-6">
             <p className="flex items-center gap-2 text-[14px] text-on-surface-variant">
               <span aria-hidden className="size-2 shrink-0 rounded-full bg-on-surface-variant" />
-              {t("{n} dompet diarsipkan", { n: archived.length })}
+              {t("{n} dompet diarsipkan", { n: archivedHere.length })}
             </p>
             <button
               type="button"
@@ -342,7 +380,7 @@ export function DompetView({
       <Dialog open={arc.open} origin={arc.origin} onClose={arc.close} title={t("Diarsipkan")}>
         <p className="mb-3 text-[13px] text-on-surface-variant">{t("Tidak muncul di pilihan dan total saldo. Riwayatnya tetap tersimpan.")}</p>
         <ul className="overflow-hidden rounded-[16px] bg-inset">
-          {archived.map((w) => (
+          {archivedHere.map((w) => (
             <li key={w.id} className="flex items-center gap-3 border-b border-outline px-4 py-2.5 last:border-0">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-card text-on-surface-variant">
                 <Icon name={WALLET_ICON[w.type]} className="text-[19px]" />

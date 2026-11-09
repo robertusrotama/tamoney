@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { useT } from "@/components/I18n";
+import { PiggyLoader } from "@/components/lottie/PiggyLoader";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import type { Saved } from "./QuickPicks";
@@ -23,7 +24,11 @@ export function SavedScreen({ result, onMore, onClose }: { result?: Saved; onMor
     const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
     return { x, y, r };
   });
-  const pop = (delay: number) => ({ initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { delay, type: "spring" as const, bounce: 0.2, duration: 0.5 } });
+  const pop = (delay: number) => ({
+    initial: { opacity: 0, y: 14 },
+    animate: { opacity: 1, y: 0 },
+    transition: { delay, type: "spring" as const, bounce: 0.2, duration: 0.5 },
+  });
 
   return (
     <motion.div
@@ -44,6 +49,9 @@ export function SavedScreen({ result, onMore, onClose }: { result?: Saved; onMor
       />
       <div className="relative mx-auto flex h-full w-full max-w-sm flex-col px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
         <div className="flex flex-1 flex-col items-center justify-center text-center">
+          <motion.div {...pop(0.6)}>
+            <PiggyLoader size={176} animation="dancing" />
+          </motion.div>
           <motion.p {...pop(0.7)} className="text-[22px] font-bold tracking-[-0.01em]">
             {t("Transaksi berhasil ditambahkan")}
           </motion.p>
@@ -57,10 +65,20 @@ export function SavedScreen({ result, onMore, onClose }: { result?: Saved; onMor
           )}
         </div>
         <motion.div {...pop(1)} className="space-y-3">
-          <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={onMore} className="flex h-14 w-full items-center justify-center gap-1.5 rounded-full bg-white text-[17px] font-semibold text-primary">
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.97 }}
+            onClick={onMore}
+            className="flex h-14 w-full items-center justify-center gap-1.5 rounded-full bg-white text-[17px] font-semibold text-primary"
+          >
             <Icon name="add" className="text-[20px]" /> {t("Tambah lagi")}
           </motion.button>
-          <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={onClose} className="flex h-14 w-full items-center justify-center rounded-full bg-white/20 text-[17px] font-semibold">
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.97 }}
+            onClick={onClose}
+            className="flex h-14 w-full items-center justify-center rounded-full bg-white/20 text-[17px] font-semibold"
+          >
             {t("Tutup")}
           </motion.button>
         </motion.div>

@@ -13,17 +13,38 @@ import { saveWallet } from "@/lib/actions/wallets";
 import { Icon } from "@/components/ui/Icon";
 import { WALLET_TYPE_LABEL, type Wallet, type WalletType } from "@/lib/types";
 import { balanceCarriesOver, isLoan, shownBalance } from "@/lib/wallet-groups";
-import { CARD_COLORS, CARD_PATTERNS, WALLET_ICON, cardStyle, type CardColor, type CardPattern } from "./style";
+import { CARD_COLORS, MOTIFS, WALLET_ICON, cardStyle, type CardColor } from "./style";
 import { LogoPicker } from "./LogoPicker";
 import { WalletFace } from "./WalletFace";
 
+const ALL_TYPES = Object.keys(WALLET_TYPE_LABEL) as WalletType[];
+
 /** The wallet form. `external` = saved by a button outside it (the Tambah Dompet card's Simpan, `form="wallet-form"`). */
-export function WalletForm({ wallet, defaultType, onDone, external }: { wallet?: Wallet; defaultType?: WalletType; onDone: () => void; external?: boolean }) {
+export function WalletForm({
+  wallet,
+  wallets = [],
+  types = ALL_TYPES,
+  defaultType,
+  onDone,
+  external,
+}: {
+  wallet?: Wallet;
+  /** The user's wallets: an Investasi Aktif wallet picks its buying power from these. */
+  wallets?: Wallet[];
+  /** The wallet types this page offers (Dompet leaves out the investments, Investasi offers only those). */
+  types?: WalletType[];
+  defaultType?: WalletType;
+  onDone: () => void;
+  external?: boolean;
+}) {
   const { state, pending, onSubmit } = useFormDone(saveWallet, onDone);
   const t = useT();
   // Controlled only so the preview card updates live as you type and pick
   const [name, setName] = useState(wallet?.name ?? "");
   const [type, setType] = useState<WalletType>(wallet?.type ?? defaultType ?? "cash");
+  const [funding, setFunding] = useState(wallet?.funding_wallet_id ?? "");
+  const stock = type === "stock";
+  const fundingOptions = wallets.filter((w) => !w.archived_at && w.type !== "stock" && !isLoan(w.type) && w.id !== wallet?.id);
   const [color, setColor] = useState(wallet?.color ?? "");
   const [pattern, setPattern] = useState(wallet?.pattern ?? "");
   const [logo, setLogo] = useState(wallet?.logo ?? "");
@@ -42,7 +63,7 @@ export function WalletForm({ wallet, defaultType, onDone, external }: { wallet?:
       <input type="hidden" name="pattern" value={pattern} />
       <input type="hidden" name="logo" value={logo} />
 
-      <WalletFace wallet={{ ...look, name: name || t("Dompet baru"), balance: wallet?.balance ?? 0, credit_limit: wallet?.credit_limit ?? null }} />
+      <WalletFace wallet={{ ...look, name: name || t("Dompet baru"), balance: wallet?.balance ?? 0, credit_limit: wallet?.credit_limit ?? null, invested: wallet?.invested ?? null }} />
 
       <Field label={t("Nama dompet")}>
         <Input name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={50} required placeholder={t("Contoh: BCA, GoPay, Tunai")} />
@@ -54,12 +75,22 @@ export function WalletForm({ wallet, defaultType, onDone, external }: { wallet?:
             label={t("Jenis")}
             value={type}
             onChange={(v) => setType(v as WalletType)}
-            options={(Object.keys(WALLET_TYPE_LABEL) as WalletType[]).map((v) => ({ value: v, label: WALLET_TYPE_LABEL[v], icon: WALLET_ICON[v] }))}
+            options={types.map((v) => ({ value: v, label: WALLET_TYPE_LABEL[v], icon: WALLET_ICON[v] }))}
           />
         </Field>
         {loan ? (
           <Field label={t("Limit")}>
             <AmountInput key="limit" name="credit_limit" defaultValue={wallet?.credit_limit ?? undefined} required={false} />
+          </Field>
+        ) : stock ? (
+          <Field label={t("Buying power dari")} info={fundingOptions.length === 0 ? t("Buat dompet Investasi Pasif atau rekening dulu untuk buying power") : undefined}>
+            <Picker
+              name="funding_wallet_id"
+              label={t("Buying power dari")}
+              value={funding}
+              onChange={setFunding}
+              options={fundingOptions.map((w) => ({ value: w.id, label: w.name, icon: WALLET_ICON[w.type] }))}
+            />
           </Field>
         ) : keepBalance ? (
           <Field label={t("Saldo saat ini")} info={wallet ? t("Setiap perubahan saldo tercatat di riwayat dompet") : undefined}>
@@ -139,7 +170,7 @@ export function WalletForm({ wallet, defaultType, onDone, external }: { wallet?:
       <fieldset className="space-y-2">
         <legend className="px-1 text-[13px] text-on-surface-variant">{t("Motif")}</legend>
         <div role="radiogroup" aria-label={t("Motif")} className="grid grid-cols-5 gap-2">
-          {(Object.keys(CARD_PATTERNS) as CardPattern[]).map((p) => {
+          {MOTIFS.map(({ key: p, label }) => {
             const selected = (pattern || "plain") === p;
             return (
               <motion.button
@@ -156,7 +187,7 @@ export function WalletForm({ wallet, defaultType, onDone, external }: { wallet?:
                   className={`block h-10 rounded-[8px] ring-offset-2 ring-offset-card ${selected ? "ring-2 ring-primary" : ""}`}
                 />
                 <span className={`block text-[12px] ${selected ? "font-semibold text-on-surface" : "text-on-surface-variant"}`}>
-                  {t(CARD_PATTERNS[p].label)}
+                  {t(label)}
                 </span>
               </motion.button>
             );
@@ -208,6 +239,8 @@ function Swatch({
 /** A button that opens the wallet form in a dialog (add when no wallet, edit otherwise). */
 export function WalletDialog({
   wallet,
+  wallets,
+  types,
   children,
   label,
   variant = "primary",
@@ -216,6 +249,9 @@ export function WalletDialog({
   size,
 }: {
   wallet?: Wallet;
+  /** Needed when the form may create an Investasi Aktif wallet (its buying power picker). */
+  wallets?: Wallet[];
+  types?: WalletType[];
   children: ReactNode;
   label?: string;
   size?: "md" | "sm";
@@ -238,7 +274,7 @@ export function WalletDialog({
         </Button>
       )}
       <Dialog open={d.open} origin={d.origin} onClose={d.close} title={wallet ? t("Ubah Dompet") : t("Tambah Dompet")}>
-        <WalletForm wallet={wallet} defaultType={defaultType} onDone={d.close} />
+        <WalletForm wallet={wallet} wallets={wallets} types={types} defaultType={defaultType} onDone={d.close} />
       </Dialog>
     </>
   );

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { bankLogo } from "./bank-logos";
 import { parseRupiah } from "./money";
+import { SYMBOL_RE } from "./portfolio";
 
 const MAX_AMOUNT = 1_000_000_000_000;
 
@@ -52,9 +53,12 @@ export const transferSchema = z
     path: ["to_wallet_id"],
   });
 
-export const walletSchema = z.object({
+export const walletSchema = z
+  .object({
   name: z.string().trim().min(1, { error: "Nama dompet wajib diisi" }).max(50, { error: "Nama maksimal 50 karakter" }),
-  type: z.enum(["cash", "bank", "ewallet", "credit", "paylater", "investment", "other"]),
+  type: z.enum(["cash", "bank", "ewallet", "credit", "paylater", "investment", "stock", "other"]),
+  /** Active investment wallet only: the wallet holding its buying power (RDN). */
+  funding_wallet_id: z.union([z.literal(""), id]).optional(),
   /** Current balance; new wallets start here, edits log an adjustment (set_wallet_balance). */
   balance: z.union([z.literal("").transform(() => 0), rupiah(0)]).optional().transform((v) => v ?? 0),
   /** Credit limit (credit card / Pay Later); empty or absent = none. */
@@ -65,7 +69,7 @@ export const walletSchema = z.object({
     .optional()
     .transform((v) => v || null),
   pattern: z
-    .enum(["", "plain", "mesh", "lines", "waves", "rings"])
+    .enum(["", "plain", "mesh", "lines", "waves", "rings", "violet", "magenta", "emerald", "sky", "fluid", "lagoon"])
     .optional()
     .transform((v) => v || null),
   /** Key from lib/bank-logos.ts; "" = pick from the wallet name, "none" = no logo */
@@ -74,7 +78,11 @@ export const walletSchema = z.object({
     .refine((v) => v === "" || v === "none" || !!bankLogo(v), { error: "Logo tidak dikenal" })
     .optional()
     .transform((v) => v || null),
-});
+  })
+  .superRefine((w, ctx) => {
+    if (w.type === "stock" && !w.funding_wallet_id) ctx.addIssue({ code: "custom", message: "Pilih dompet buying power", path: ["funding_wallet_id"] });
+  })
+  .transform((w) => ({ ...w, funding_wallet_id: w.type === "stock" ? w.funding_wallet_id || null : null }));
 
 export const salarySchema = z
   .object({
@@ -101,9 +109,26 @@ export const billSchema = z.object({
   cadence: z.enum(["weekly", "monthly", "yearly"]),
   next_due: date,
   remind_days: z.coerce.number().int().min(0, { error: "Pengingat 0–14 hari" }).max(14, { error: "Pengingat 0–14 hari" }).default(3),
+  auto_debit: z
+    .enum(["0", "1"])
+    .optional()
+    .transform((v) => v === "1"),
 });
 
 export const payBillSchema = z.object({ bill_id: id, due: date, amount: rupiah(1), wallet_id: id, occurred_at: date });
+
+const symbol = z.string().trim().toUpperCase().regex(SYMBOL_RE, { error: "Kode saham tidak valid" });
+const lots = z
+  .string()
+  .regex(/^\d+$/, { error: "Jumlah lot tidak valid" })
+  .transform(Number)
+  .refine((n) => n >= 1 && n <= 10_000_000, { error: "Jumlah lot tidak valid" });
+
+/** Add or buy more of a stock. `held` = shares owned before using TaMoney: the buying power wallet is left alone. */
+export const buySchema = z.object({ wallet_id: id, symbol, lots, price: rupiah(1), occurred_at: date, held: z.literal("1").optional() });
+export const sellSchema = z.object({ holding_id: id, lots, price: rupiah(1), occurred_at: date });
+/** A correction of the position itself: no transfer, no change to buying power. */
+export const holdingEditSchema = z.object({ id, lots, avg_price: rupiah(1) });
 
 const optional = <T extends z.ZodType>(schema: T) => z.union([z.literal("").transform(() => null), schema]).optional().transform((v) => v ?? null);
 
@@ -166,6 +191,18 @@ export const budgetSettingsSchema = z
     const all = s.groups.flatMap((g) => g.category_ids);
     return new Set(all).size === all.length;
   }, { error: "Satu kategori hanya boleh di satu pos" });
+
+const label = (what: string) => z.string().trim().min(1, { error: `${what} wajib diisi` }).max(50, { error: "Nama maksimal 50 karakter" });
+
+/** Pengaturan → Kategori: add (no id) or edit a category. The kind is fixed once created. */
+export const categorySchema = z.object({
+  id: id.optional(),
+  kind: z.enum(["expense", "income"]),
+  name: label("Nama kategori"),
+  icon: z.string().regex(/^[a-z0-9_]{1,40}$/, { error: "Ikon tidak valid" }),
+});
+
+export const subcategorySchema = z.object({ category_id: id, name: label("Nama subkategori") });
 
 /** Luhn checksum — catches a mistyped card number. */
 const luhn = (n: string) =>

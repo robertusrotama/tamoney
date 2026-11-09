@@ -9,6 +9,7 @@ export const WALLET_ICON: Record<WalletType, string> = {
   credit: "credit_card",
   paylater: "schedule",
   investment: "trending_up",
+  stock: "show_chart",
   other: "wallet",
 };
 
@@ -27,7 +28,7 @@ export const CARD_COLORS = {
 } as const;
 export type CardColor = keyof typeof CARD_COLORS;
 
-const DEFAULT_COLOR: Record<WalletType, CardColor> = { bank: "blue", ewallet: "green", credit: "indigo", paylater: "teal", investment: "purple", cash: "orange", other: "graphite" };
+const DEFAULT_COLOR: Record<WalletType, CardColor> = { bank: "blue", ewallet: "green", credit: "indigo", paylater: "teal", investment: "purple", stock: "teal", cash: "orange", other: "graphite" };
 
 const svg = (body: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' ${body}</svg>`)}")`;
 
@@ -48,10 +49,31 @@ export const CARD_PATTERNS = {
   },
   rings: { label: "Cincin", layer: "repeating-radial-gradient(circle at 105% -10%, rgb(255 255 255 / 0.1) 0 1.5px, transparent 1.5px 22px)" },
 } as const;
+
+/** Full card artworks (Figma: CD - Cards Design), public/cards/<key>.svg. They bring their own colours, so the card colour is ignored;
+ *  `base` fills the corners the artwork leaves (its own rounded edge). */
+export const CARD_ART = {
+  violet: { label: "Ombak", base: "#5b3fd1" },
+  magenta: { label: "Neon", base: "#b0215a" },
+  emerald: { label: "Zamrud", base: "#1f8a6a" },
+  sky: { label: "Langit", base: "#3a7fd6" },
+  fluid: { label: "Cair", base: "#f0592a" },
+  lagoon: { label: "Laguna", base: "#2a8fb8" },
+} as const;
+export type CardArt = keyof typeof CARD_ART;
+const isArt = (p?: string | null): p is CardArt => !!p && p in CARD_ART;
+
+/** Every motif the form offers: the overlay patterns, then the artworks. */
+export const MOTIFS: { key: CardPattern | CardArt; label: string }[] = [
+  ...(Object.keys(CARD_PATTERNS) as CardPattern[]).map((key) => ({ key, label: CARD_PATTERNS[key].label })),
+  ...(Object.keys(CARD_ART) as CardArt[]).map((key) => ({ key, label: CARD_ART[key].label })),
+];
 export type CardPattern = keyof typeof CARD_PATTERNS;
 
 /** Card face background for a wallet (null color/pattern fall back to the type default, plain). */
 export function cardStyle(w: { type: WalletType; color?: string | null; pattern?: string | null }): CSSProperties {
+  if (isArt(w.pattern))
+    return { backgroundColor: CARD_ART[w.pattern].base, backgroundImage: `url(/cards/${w.pattern}.svg)`, backgroundSize: "cover", backgroundPosition: "center" };
   const [from, to] = CARD_COLORS[(w.color as CardColor) ?? DEFAULT_COLOR[w.type]] ?? CARD_COLORS[DEFAULT_COLOR[w.type]];
   const layer = (CARD_PATTERNS[(w.pattern as CardPattern) ?? "plain"] ?? CARD_PATTERNS.plain).layer;
   return {
@@ -61,4 +83,5 @@ export function cardStyle(w: { type: WalletType; color?: string | null; pattern?
 }
 
 /** Yellow is the one hue where white text fails contrast; it gets dark text. */
-export const cardInk = (w: { type: WalletType; color?: string | null }) => (w.color === "yellow" ? "text-black" : "text-white");
+export const cardInk = (w: { type: WalletType; color?: string | null; pattern?: string | null }) =>
+  w.color === "yellow" && !isArt(w.pattern) ? "text-black" : "text-white";

@@ -14,7 +14,7 @@ Keputusan dari komentar di Figma:
 - **Periode hanya lewat heatmap;** tanpa panel Kibana dan tanpa kontrol urut di Riwayat (tidak ada di Figma).
 - **HP tanpa top bar** di halaman berbingkai: foto profil membuka menu akun.
 - **Bel notifikasi** pindah ke kartu profil (samping ikon mata) di desktop dan HP; di halaman tanpa kartu profil tetap di kartu nav.
-- **Ringkasan = kartu "For You"** (judul, ‹ ›, halaman, pagination pil dengan timer): halaman ringkasan periode (dikemas adaptif) + halaman rekap bulan lalu. Konsep story Wrapped diganti kartu ini: putih polos tanpa gradien, animasi sederhana.
+- **Ringkasan = kartu "For You"** (judul, ‹ ›, halaman, pagination pil dengan timer): halaman ringkasan periode (dikemas adaptif) + halaman rekap periode yang sama (mengikuti pilihan di heatmap, dibandingkan dengan periode sebelumnya). Konsep story Wrapped diganti kartu ini: putih polos tanpa gradien, animasi sederhana.
 - **Filter Riwayat:** Jenis berteks; Kategori, Dompet, Urutkan berupa ikon dropdown sejajar.
 - **Tambah Dompet** di bawah daftar dan membalik kartu daftar jadi form (seperti Catat); tombol ubah di belakang kartu dihapus.
 - **Kontainer setinggi layar** (desktop): halaman tidak scroll, scroll hanya di dalam kartu (*clip content* seperti frame "Dompet Closed"); kotak tetap responsif. HP scroll sebagai halaman.

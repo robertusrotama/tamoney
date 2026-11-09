@@ -1,5 +1,5 @@
 export type TxKind = "income" | "expense" | "transfer";
-export type WalletType = "cash" | "bank" | "ewallet" | "credit" | "paylater" | "investment" | "other";
+export type WalletType = "cash" | "bank" | "ewallet" | "credit" | "paylater" | "investment" | "stock" | "other";
 
 export type Wallet = {
   id: string;
@@ -16,6 +16,21 @@ export type Wallet = {
   card_last4: string | null;
   /** Credit limit of a credit card / Pay Later wallet; null = not filled in (and for every other type). */
   credit_limit: number | null;
+  /** Active investment (stock) wallet: the wallet that holds its buying power; null for every other type. */
+  funding_wallet_id: string | null;
+  /** Active investment wallet: what the positions cost (`balance` is what they are worth); null for every other type. */
+  invested: number | null;
+};
+
+/** One stock position in an active investment wallet. `shares` are lembar (1 lot = 100); prices are per lembar, whole rupiah. */
+export type Holding = {
+  id: string;
+  wallet_id: string;
+  symbol: string;
+  shares: number;
+  avg_price: number;
+  last_price: number | null;
+  last_price_at: string | null;
 };
 
 export type Category = {
@@ -24,7 +39,11 @@ export type Category = {
   name: string;
   icon: string;
   budget_group_id: string | null;
+  /** The words offered as Catatan chips for this category (Pengaturan → Kategori). */
+  subcategories: Subcategory[];
 };
+
+export type Subcategory = { id: string; name: string };
 
 export type Tx = {
   id: string;
@@ -43,6 +62,8 @@ export type Tx = {
   owed_note?: string | null;
   owed_settled_at?: string | null;
   reimburses_id?: string | null;
+  /** Lampiran (struk, bukti): paths in the private bucket tx-attachments. */
+  attachments?: string[];
 };
 
 export type BudgetGroup = { id: string; name: string; icon: string; pct_bp: number; is_savings: boolean; sort: number; archived_at?: string | null };
@@ -60,6 +81,8 @@ export type Bill = {
   due_day: number | null;
   next_due: string;
   remind_days: number;
+  /** On: the expense is recorded from `wallet_id` on the due date (process_auto_debits). */
+  auto_debit: boolean;
   archived_at: string | null;
 };
 export type Goal = {
@@ -83,6 +106,7 @@ export const WALLET_TYPE_LABEL: Record<WalletType, string> = {
   ewallet: "E-Wallet",
   credit: "Kartu Kredit",
   paylater: "Pay Later",
-  investment: "Investasi",
+  investment: "Investasi Pasif",
+  stock: "Investasi Aktif",
   other: "Lainnya",
 };

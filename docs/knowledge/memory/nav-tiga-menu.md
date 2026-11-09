@@ -5,7 +5,7 @@ type: decision
 updated: 2026-11-04
 ---
 
-Menu utama hanya tiga: **Analitik** (`/`), **Rencana** (`/rencana`), **Dompet** (`/dompet`). Budget menjadi tab di Rencana (Budget · Goals · Tagihan), dan Ringkasan digabung ke Analitik (heatmap, cari/filter, Pengeluaran | Pemasukan, Riwayat, Rekap di bawah). Di HP, tombol `+` bulat terpisah di kanan tab bar.
+(Sejak 2026-11-09 ada menu keempat, **Investasi** `/investasi` — [[dompet-investasi]].) Menu utama semula hanya tiga: **Analitik** (`/`), **Rencana** (`/rencana`), **Dompet** (`/dompet`). Budget menjadi tab di Rencana (Budget · Goals · Tagihan), dan Ringkasan digabung ke Analitik (heatmap, cari/filter, Pengeluaran | Pemasukan, Riwayat, Rekap di bawah). Di HP, tombol `+` bulat terpisah di kanan tab bar.
 
 **Why:** User ingin akses cepat ke tanggal/bulan lewat heatmap dan navigasi yang lebih sederhana (2026-11-04).
 
