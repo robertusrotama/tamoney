@@ -42,7 +42,7 @@ export async function PlanCards({ s, wallets }: { s: PlanningState; wallets: Wal
       <PlanCard title={t("Budget periode ini")} href="/budget" icon="pie_chart">
         {cur ? (
           <>
-            <Money value={left} className={`text-[24px] leading-tight font-bold tracking-[-0.02em] ${left < 0 ? "text-negative" : ""}`} />
+            <Money value={left} className={`font-display text-[30px] leading-[1.1] ${left < 0 ? "text-negative" : ""}`} />
             <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-dim">
               <div
                 className={`h-full rounded-full ${left < 0 ? "bg-negative" : cur.usage.spent / spendable >= 0.8 ? "bg-warning" : "bg-primary"}`}
@@ -64,7 +64,7 @@ export async function PlanCards({ s, wallets }: { s: PlanningState; wallets: Wal
                 <li key={b.id} className="flex items-center gap-2">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[15px]">{b.name}</p>
-                    <p className={`text-[12px] ${st.kind === "late" ? "text-negative" : st.kind === "soon" ? "text-warning" : "text-on-surface-variant"}`}>
+                    <p className={`text-[12px] tabular-nums ${st.kind === "late" ? "text-negative" : st.kind === "soon" ? "text-warning" : "text-on-surface-variant"}`}>
                       {st.kind === "later" ? b.next_due.slice(8) + "/" + b.next_due.slice(5, 7) : dueLabel(st, t)} · <Money value={b.amount} />
                     </p>
                   </div>
@@ -88,7 +88,7 @@ export async function PlanCards({ s, wallets }: { s: PlanningState; wallets: Wal
                 </Ring>
                 <div className="min-w-0">
                   <p className="truncate text-[15px]">{g.name}</p>
-                  <p className="text-[12px] text-on-surface-variant">
+                  <p className="text-[12px] text-on-surface-variant tabular-nums">
                     <Money value={g.saved} /> · {Math.round((g.saved / g.target) * 100)}%
                   </p>
                 </div>

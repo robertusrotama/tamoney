@@ -26,7 +26,7 @@ export default async function PintasanPage() {
   const emailEndpoint = `${endpoint}/email`;
   const domains = PARSERS.flatMap((p) => p.domains);
   const scanUrl = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}/#struk=`;
-  const h2 = "mb-2 px-1 text-[20px] font-bold tracking-[-0.01em]";
+  const h2 = "font-display mb-2 px-1 text-[26px] leading-[1.15]";
 
   return (
     <div className="max-w-3xl space-y-8">

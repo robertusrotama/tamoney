@@ -2,46 +2,57 @@
 
 import { motion } from "motion/react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useT } from "@/components/I18n";
 import { Icon } from "@/components/ui/Icon";
-import { isActive, isFramed, NAV_ITEMS } from "./active";
-import { CatatButton } from "./QuickAdd";
+import { isActive, isFramed, NAV_ITEMS, subNavFor } from "./active";
 
 const SPRING = { type: "spring", bounce: 0, duration: 0.4 } as const;
 
 /**
- * Canvas + one centered column. Riwayat, Rencana and Dompet share one frame that lives here, in the layout, so it is never
- * remounted when you switch between them: the nav card and the profile card stay put in the left column and only the page's
- * own containers (placed in the grid below) change. The frame is exactly one screen tall on desktop: the page never
- * scrolls, the cards do. Every other page gets the nav on top, with Catat beside it on desktop, and scrolls as a page.
- * Phones get the bottom tab bar and scroll as a page everywhere.
- *
- * A framed page renders its containers as direct grid children (a fragment): `md:col-start-1 md:row-start-3` for the
- * card under the profile, `row-start-4` for the button below it, and `md:col-start-2 md:row-span-4 md:row-start-1` for the right column.
+ * Canvas + centered desktop workspace (max 1200px) with left/right breathing room over the gradient canvas:
+ * - Top bar (desktop): logo left, route sub-menu pill center, notifications + account pill right.
+ * - Left vertical icon rail (desktop): 4 main menu icons.
+ * - Content area: framed pages share a 3-row 2-column h-dvh grid (row 1 = Saldo card, row 2 = left panel,
+ *   row 3 = bottom CTA; col 2 row-span-3 = right column). Non-framed pages scroll normally.
+ * - Phones (< 768px): bottom TabBar + FAB, ProfileAccordion on framed pages, compact top bar elsewhere.
  */
-export function AppShell({ nav, profile, children }: { nav: ReactNode; profile: ReactNode; children: ReactNode }) {
+export function AppShell({
+  bell,
+  account,
+  profile,
+  children,
+}: {
+  bell: ReactNode;
+  account: ReactNode;
+  profile: ReactNode;
+  children: ReactNode;
+}) {
   const framed = isFramed(usePathname());
   return (
     <>
-      <div className={`mx-auto w-full max-w-[1120px] px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-32 md:py-6 ${framed ? "md:h-dvh md:overflow-hidden" : ""}`}>
-        {!framed && (
-          <div className="mb-4 flex items-center gap-3">
-            <div className="min-w-0 flex-1 md:max-w-[460px] md:flex-none md:basis-[460px]">{nav}</div>
-            <div className="hidden w-48 md:block">
-              <CatatButton className="h-12" />
-            </div>
+      <div
+        className={`mx-auto flex w-full max-w-[1200px] flex-col px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-32 md:px-6 md:py-5 ${
+          framed ? "md:h-dvh md:overflow-hidden" : ""
+        }`}
+      >
+        <DesktopTopBar bell={bell} account={account} />
+
+        {!framed && <MobileTopBar bell={bell} />}
+
+        <div className={framed ? "flex min-h-0 flex-1 gap-4" : "flex flex-1 gap-4"}>
+          <SideRail />
+          <div
+            className={
+              framed
+                ? "grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 md:h-full md:grid-cols-[440px_minmax(0,1fr)] md:grid-rows-[auto_minmax(0,1fr)_auto]"
+                : "min-w-0 flex-1"
+            }
+          >
+            {framed && <div className="md:col-start-1 md:row-start-1">{profile}</div>}
+            {children}
           </div>
-        )}
-        <div
-          className={
-            framed ? "grid grid-cols-[minmax(0,1fr)] gap-4 md:h-full md:grid-cols-[460px_minmax(0,1fr)] md:grid-rows-[auto_auto_minmax(0,1fr)_auto]" : ""
-          }
-        >
-          {framed && <div className="hidden md:col-start-1 md:row-start-1 md:block">{nav}</div>}
-          {framed && <div className="md:col-start-1 md:row-start-2">{profile}</div>}
-          {children}
         </div>
       </div>
       <TabBar />
@@ -49,40 +60,114 @@ export function AppShell({ nav, profile, children }: { nav: ReactNode; profile: 
   );
 }
 
-/** Logo, the three menus (desktop; phones use the tab bar), and the bell on pages without a profile card. */
-export function NavCard({ bell }: { bell: ReactNode }) {
+/** Desktop top header: TaMoney logo on the left, route sub-menu pill in the center, bell + avatar pill on the right. */
+function DesktopTopBar({ bell, account }: { bell: ReactNode; account: ReactNode }) {
+  return (
+    <header className="mb-4 hidden shrink-0 items-center gap-4 md:grid md:grid-cols-[1fr_auto_1fr]">
+      <div className="flex items-center">
+        <Link
+          href="/"
+          aria-label="TaMoney"
+          className="ml-1.5 flex size-11 shrink-0 items-center justify-center rounded-[14px] focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icons/logo.png" alt="" width={34} height={34} className="rounded-[8px]" />
+        </Link>
+      </div>
+
+      <Suspense fallback={<div className="h-12" />}>
+        <SubNav />
+      </Suspense>
+
+      <div className="flex items-center gap-1 justify-self-end rounded-full bg-card p-1.5 shadow-pop">
+        {bell}
+        {account}
+      </div>
+    </header>
+  );
+}
+
+/** Center top pill showing the active route's sub-menus (Budget/Goals/Tagihan, Saving/Credits/Other, Portofolio/Investasi/Insight). */
+function SubNav() {
+  const path = usePathname();
+  const searchParams = useSearchParams();
+  const t = useT();
+  const cfg = subNavFor(path, searchParams.get("tab"));
+  if (!cfg) return <div />;
+
+  const setTab = (value: string) => {
+    const sp = new URLSearchParams(window.location.search);
+    sp.set("tab", value);
+    window.history.replaceState(null, "", `${window.location.pathname}?${sp}`);
+  };
+
+  return (
+    <div role="tablist" aria-label={t("Sub-menu")} className="flex items-center gap-1 rounded-full bg-card p-1.5 shadow-pop">
+      {cfg.tabs.map((o) => {
+        const active = o.value === cfg.active;
+        return (
+          <motion.button
+            key={o.value}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => setTab(o.value)}
+            whileTap={{ scale: 0.96 }}
+            className="relative flex h-9 items-center rounded-full px-4 text-[14px] font-medium focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+          >
+            {active && <motion.span layoutId="subnav-pill" transition={SPRING} className="absolute inset-0 rounded-full bg-on-surface" />}
+            <span className={`relative ${active ? "text-card" : "text-on-surface-variant hover:text-on-surface"}`}>{t(o.label)}</span>
+          </motion.button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Desktop left vertical icon rail for the 4 main navigation menus. */
+function SideRail() {
   const path = usePathname();
   const t = useT();
   return (
-    <nav aria-label={t("Navigasi utama")} className="flex items-center justify-between gap-2 rounded-[28px] bg-card py-2 pr-2 pl-4">
+    <nav
+      aria-label={t("Navigasi utama")}
+      className="hidden shrink-0 flex-col gap-1.5 self-center rounded-[28px] bg-card p-1.5 shadow-pop md:flex"
+    >
+      {NAV_ITEMS.map((i) => {
+        const active = isActive(path, i.href);
+        const label = t(i.label);
+        return (
+          <motion.div key={i.href} whileTap={{ scale: 0.92 }}>
+            <Link
+              href={i.href}
+              prefetch
+              aria-current={active ? "page" : undefined}
+              aria-label={label}
+              title={label}
+              className="relative flex size-11 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
+            >
+              {active && <motion.span layoutId="rail-pill" transition={SPRING} className="absolute inset-0 rounded-full bg-on-surface" />}
+              <span className={`relative flex ${active ? "text-card" : "text-on-surface-variant hover:text-on-surface"}`}>
+                <Icon name={i.icon} filled={active} className="text-[21px]" />
+              </span>
+            </Link>
+          </motion.div>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** Compact mobile top bar used only on non-framed pages (framed pages use ProfileAccordion). */
+function MobileTopBar({ bell }: { bell: ReactNode }) {
+  const t = useT();
+  return (
+    <nav aria-label={t("Navigasi utama")} className="mb-4 flex items-center justify-between gap-2 rounded-[28px] bg-card py-2 pr-2 pl-4 md:hidden">
       <Link href="/" aria-label="TaMoney" className="flex shrink-0 rounded-[8px] focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/icons/logo.png" alt="" width={28} height={28} />
       </Link>
-      {/* like the phone tab bar: the current menu is a blue pill with its label, the others are icon-only */}
-      <div className="hidden items-center gap-1 md:flex">
-        {NAV_ITEMS.map((i) => {
-          const active = isActive(path, i.href);
-          return (
-            <motion.div key={i.href} layout transition={SPRING}>
-              <Link
-                href={i.href}
-                prefetch
-                aria-current={active ? "page" : undefined}
-                aria-label={t(i.label)}
-                className="relative flex h-9 items-center justify-center gap-2 rounded-full bg-inset px-3 text-[14px] font-medium focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
-              >
-                {active && <motion.span layoutId="nav-pill" transition={SPRING} className="absolute inset-0 rounded-full bg-primary" />}
-                <span className={`relative flex items-center gap-2 ${active ? "pr-1 text-on-primary" : "text-on-surface"}`}>
-                  <Icon name={i.icon} filled={active} className="text-[20px]" />
-                  {active && <span>{t(i.label)}</span>}
-                </span>
-              </Link>
-            </motion.div>
-          );
-        })}
-      </div>
-      {/* framed pages keep the bell in their profile card */}
-      <div className="flex items-center gap-1">{!isFramed(path) && bell}</div>
+      <div className="flex items-center gap-1">{bell}</div>
     </nav>
   );
 }
@@ -112,7 +197,7 @@ function useCompactOnScroll(path: string) {
 
 /**
  * Phone tab bar: the current menu is a blue pill with its label, the others are icon-only. While scrolling down it
- * shrinks to three small icons centered on screen; tapping it in that state only restores it (no navigation).
+ * shrinks to four small icons centered on screen; tapping it in that state only restores it (no navigation).
  */
 function TabBar() {
   const path = usePathname();

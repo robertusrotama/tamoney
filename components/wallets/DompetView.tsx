@@ -204,7 +204,7 @@ export function DompetView({
     // The frame (nav, profile) is in the layout: these containers fill its grid.
     <>
       <FlipPanel
-        className="md:col-start-1 md:row-start-3 md:min-h-0"
+        className="md:col-start-1 md:row-start-2 md:min-h-0"
         flipped={adding}
         title={inv ? t("Tambah Investasi") : t("Tambah Dompet")}
         onClose={() => setAdding(false)}
@@ -213,7 +213,7 @@ export function DompetView({
         }
         front={
           <>
-            <div role="tablist" className="flex shrink-0 gap-1">
+            <div role="tablist" className="flex shrink-0 gap-1 md:hidden">
               {tabs.map((o) => (
                 <motion.button
                   key={o.value}
@@ -280,7 +280,7 @@ export function DompetView({
           </>
         }
       />
-      <div className="hidden md:col-start-1 md:row-start-4 md:block">
+      <div className="hidden md:col-start-1 md:row-start-3 md:block">
         <motion.button
           // Two separate buttons: the click that opens the form must not turn into a submit of it (it would save at once).
           key={adding ? "save" : "add"}
@@ -308,7 +308,7 @@ export function DompetView({
         </motion.button>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-4 md:col-start-2 md:row-span-4 md:row-start-1 md:min-h-0">
+      <div className="flex min-w-0 flex-col gap-4 md:col-start-2 md:row-span-3 md:row-start-1 md:min-h-0">
         <section className="flex flex-col gap-3 rounded-[24px] bg-card p-3 md:min-h-0 md:flex-1 md:p-4">
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-2 py-1">
             {editing ? (
@@ -316,11 +316,11 @@ export function DompetView({
                 <IconButton onClick={() => setEditing(false)} aria-label={t("Kembali")}>
                   <Icon name="arrow_back" className="text-[20px]" />
                 </IconButton>
-                <h2 className="text-[18px] font-semibold tracking-[-0.01em]">{t("Ubah Dompet")}</h2>
+                <h2 className="font-display text-[18px] leading-tight">{t("Ubah Dompet")}</h2>
               </div>
             ) : (
               <>
-                <h2 className="text-[18px] font-semibold tracking-[-0.01em]">{insightTab ? t("Insight") : inv ? t("Investasi") : t("Dompet")}</h2>
+                <h2 className="font-display text-[18px] leading-tight">{insightTab ? t("Insight") : inv ? t("Investasi") : t("Dompet")}</h2>
                 <div className="flex items-center gap-2">
                   <AddWalletButton wallets={wallets} types={formTypes} investasi={inv} />
                   {current && (
@@ -392,7 +392,7 @@ export function DompetView({
                 <div className="space-y-2">
                   {groupTxs(mine, "hari", "desc").map((g) => (
                     <div key={g.key} className="space-y-2">
-                      <p className="px-2 pt-3 pb-1 text-[13px] text-on-surface-variant">{dayHeader(g.key, locale)}</p>
+                      <p className="px-2 pt-3 pb-1 text-[13px] text-on-surface-variant tabular-nums">{dayHeader(g.key, locale)}</p>
                       {g.items.map((x) => (
                         <TxCard
                           key={x.id}

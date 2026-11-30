@@ -115,7 +115,7 @@ export function ForYouCard({ sections, title }: { sections: ForYouSection[]; tit
       className="flex h-full min-h-0 flex-col gap-4"
     >
       <div className="flex shrink-0 items-center justify-between gap-3">
-        <h2 className="text-[26px] font-semibold tracking-[-0.02em] md:text-[28px]">{title}</h2>
+        <h2 className="font-display text-[22px] leading-[1.15] md:text-[24px]">{title}</h2>
         <div className="flex gap-2">
           {[
             { icon: "chevron_left", label: t("Sebelumnya"), to: shown - 1 },

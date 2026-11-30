@@ -61,7 +61,7 @@ export function FlipPanel({
           className={`hidden ${face} flex-col overflow-hidden rounded-[24px] bg-card md:flex`}
         >
           <div className="flex shrink-0 items-center justify-between py-4 pr-4 pl-6">
-            <h2 className="text-[18px] font-semibold tracking-[-0.01em]">{title}</h2>
+            <h2 className="font-display text-[24px] leading-[1.15]">{title}</h2>
             <IconButton onClick={onClose} aria-label={t("Tutup")}>
               <Icon name="close" className="text-[20px]" />
             </IconButton>

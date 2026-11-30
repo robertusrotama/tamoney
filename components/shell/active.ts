@@ -1,4 +1,6 @@
+import { homeTab } from "../../lib/home-tab";
 import { planTab } from "../../lib/plan-tab";
+import { investTab, walletTab } from "../../lib/wallet-groups";
 
 // Plain module (no "use client", no "@/" alias) so the shell and the tests share it.
 export const NAV_ITEMS = [
@@ -7,6 +9,41 @@ export const NAV_ITEMS = [
   { href: "/dompet", label: "Dompet", icon: "account_balance_wallet" },
   { href: "/investasi", label: "Investasi", icon: "show_chart" },
 ] as const;
+
+export type SubNavTab = { value: string; label: string };
+export type SubNavConfig = { tabs: readonly SubNavTab[]; active: string };
+
+const ANALITIK_TABS: readonly SubNavTab[] = [
+  { value: "riwayat", label: "Riwayat" },
+  { value: "dashboard", label: "Dashboard" },
+];
+
+const RENCANA_TABS: readonly SubNavTab[] = [
+  { value: "budget", label: "Budget" },
+  { value: "goals", label: "Goals" },
+  { value: "tagihan", label: "Tagihan" },
+];
+
+const DOMPET_TABS: readonly SubNavTab[] = [
+  { value: "saving", label: "Saving" },
+  { value: "loan", label: "Credits" },
+  { value: "other", label: "Other" },
+];
+
+const INVESTASI_TABS: readonly SubNavTab[] = [
+  { value: "portofolio", label: "Portofolio" },
+  { value: "investasi", label: "Investasi" },
+  { value: "insight", label: "Insight" },
+];
+
+/** Top-center sub-menu pills for desktop: only routes with horizontal sub-tabs show them. */
+export function subNavFor(path: string, tab: string | null): SubNavConfig | null {
+  if (path === "/") return { tabs: ANALITIK_TABS, active: homeTab(tab) };
+  if (path === "/rencana") return { tabs: RENCANA_TABS, active: planTab(tab) };
+  if (path === "/dompet") return { tabs: DOMPET_TABS, active: walletTab(tab) };
+  if (path === "/investasi") return { tabs: INVESTASI_TABS, active: investTab(tab) };
+  return null;
+}
 
 const underPlan = (path: string) => path.startsWith("/rencana") || path.startsWith("/budget");
 

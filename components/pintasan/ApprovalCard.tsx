@@ -10,7 +10,7 @@ export async function ApprovalCard({ supabase }: { supabase: Supabase }) {
   if (!items.length) return null;
   return (
     <section aria-label={t("Menunggu persetujuan")} className="space-y-3">
-      <h2 className="px-1 text-[17px] font-semibold">
+      <h2 className="font-display px-1 text-[23px] leading-[1.15] tabular-nums">
         {t("Menunggu persetujuan")} · {items.length}
       </h2>
       <InboxList items={items} wallets={wallets.map((w) => ({ id: w.id, name: w.name }))} categories={categories} />

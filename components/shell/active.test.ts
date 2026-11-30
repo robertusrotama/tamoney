@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addTarget, isActive, isFramed, NAV_ITEMS } from "./active";
+import { addTarget, isActive, isFramed, NAV_ITEMS, subNavFor } from "./active";
 
 describe("NAV_ITEMS", () => {
   it("is Riwayat, Rencana, Dompet, Investasi in that order", () => {
@@ -68,5 +68,44 @@ describe("addTarget", () => {
     expect(addTarget("/dompet", null)).toBe("wallet");
     expect(addTarget("/dompet", "loan")).toBe("wallet");
     expect(addTarget("/investasi", null)).toBe("wallet");
+  });
+});
+
+describe("subNavFor", () => {
+  it("returns Budget, Goals, Tagihan on /rencana with budget as default", () => {
+    const def = subNavFor("/rencana", null);
+    expect(def?.tabs.map((t) => t.value)).toEqual(["budget", "goals", "tagihan"]);
+    expect(def?.active).toBe("budget");
+    expect(subNavFor("/rencana", "goals")?.active).toBe("goals");
+    expect(subNavFor("/rencana", "invalid")?.active).toBe("budget");
+  });
+
+  it("returns Saving, Credits, Other on /dompet with saving as default", () => {
+    const def = subNavFor("/dompet", null);
+    expect(def?.tabs.map((t) => t.value)).toEqual(["saving", "loan", "other"]);
+    expect(def?.active).toBe("saving");
+    expect(subNavFor("/dompet", "loan")?.active).toBe("loan");
+    expect(subNavFor("/dompet", "unknown")?.active).toBe("saving");
+  });
+
+  it("returns Portofolio, Investasi, Insight on /investasi with portofolio as default", () => {
+    const def = subNavFor("/investasi", null);
+    expect(def?.tabs.map((t) => t.value)).toEqual(["portofolio", "investasi", "insight"]);
+    expect(def?.active).toBe("portofolio");
+    expect(subNavFor("/investasi", "insight")?.active).toBe("insight");
+  });
+
+  it("returns Riwayat and Dashboard on / with riwayat as default", () => {
+    const def = subNavFor("/", null);
+    expect(def?.tabs.map((t) => t.value)).toEqual(["riwayat", "dashboard"]);
+    expect(def?.active).toBe("riwayat");
+    expect(subNavFor("/", "dashboard")?.active).toBe("dashboard");
+    expect(subNavFor("/", "invalid")?.active).toBe("riwayat");
+  });
+
+  it("returns null on pages without top sub-nav", () => {
+    expect(subNavFor("/pengaturan", "akun")).toBeNull();
+    expect(subNavFor("/budget/pos-1", null)).toBeNull();
+    expect(subNavFor("/analitik/kategori/abc", null)).toBeNull();
   });
 });

@@ -48,7 +48,7 @@ export function DateField({
         label={
           <>
             <Icon name="calendar_today" className="text-[18px] text-on-surface-variant" />
-            <span className="truncate">{value === today ? `${t("Hari ini")} · ${nice(value)}` : nice(value)}</span>
+            <span className="truncate tabular-nums">{value === today ? `${t("Hari ini")} · ${nice(value)}` : nice(value)}</span>
           </>
         }
       >

@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "@/components/I18n";
@@ -85,14 +85,17 @@ export function CatatFlow({
   onPhase?: (phase: CatatPhase) => void;
 }) {
   const t = useT();
+  const reduce = useReducedMotion();
   const [step, setStep] = useState<Step>(start.step);
   const [draft, setDraft] = useState<ReceiptDraft | null>(null);
   const [busy, setBusy] = useState<string | null>(start.text ? t("Mendeteksi transaksi…") : start.file ? t("Membaca foto…") : null);
   const [error, setError] = useState<string>();
   const [round, setRound] = useState(0); // "Tambah lagi" starts a fresh form
   const [receipt, setReceipt] = useState<{ saved: Saved; phase: "printing" | "done" } | null>(null);
+  const [stageReady, setStageReady] = useState(false);
   const [stageHost, setStageHost] = useState<Element | null>(null);
   const anchor = useRef<HTMLSpanElement>(null);
+  const hasReceipt = Boolean(receipt);
   const phase: CatatPhase = receipt?.phase ?? "idle";
   useEffect(() => {
     onReady?.(step === "form" && !busy);
@@ -100,6 +103,12 @@ export function CatatFlow({
   useEffect(() => {
     onPhase?.(phase);
   }, [phase, onPhase]);
+  // Let the form fade out cleanly before mounting the receipt print stage.
+  useEffect(() => {
+    if (!hasReceipt) return;
+    const id = setTimeout(() => setStageReady(true), reduce ? 0 : 180);
+    return () => clearTimeout(id);
+  }, [hasReceipt, reduce]);
   const gallery = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
 
@@ -135,7 +144,10 @@ export function CatatFlow({
 
   // The receipt prints inside the nearest [data-catat-stage] host (desktop left panel or dialog), never full-screen on PC.
   const saving = useCallback((s: Saved | null) => {
-    if (!s) return setReceipt(null);
+    if (!s) {
+      setStageReady(false);
+      return setReceipt(null);
+    }
     setStageHost(anchor.current?.closest("[data-catat-stage]") ?? document.body);
     setReceipt({ saved: s, phase: "printing" });
   }, []);
@@ -150,6 +162,7 @@ export function CatatFlow({
     setDraft(null);
     setRound((r) => r + 1);
     setStep("form");
+    setStageReady(false);
     setReceipt(null);
   };
   const fade = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -8 }, transition: { duration: 0.2 } };
@@ -199,7 +212,15 @@ export function CatatFlow({
       )}
 
       {step === "form" && (
-        <motion.div key="form" {...fade} inert={!!receipt} className="space-y-3">
+        <motion.div
+          key="form"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: receipt ? 0 : 1, y: receipt ? -4 : 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.18, ease: "easeOut" }}
+          inert={!!receipt}
+          className="space-y-3"
+        >
           <TxForm
             key={round}
             wallets={wallets}
@@ -218,7 +239,7 @@ export function CatatFlow({
       {stageHost &&
         createPortal(
           <AnimatePresence onExitComplete={() => !receipt && setStageHost(null)}>
-            {receipt && (
+            {receipt && stageReady && (
               <SavedScreen
                 key="receipt"
                 result={receipt.saved}

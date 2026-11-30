@@ -147,8 +147,6 @@ export function GoalPhotoCard({
   const t = useT();
   const cover = useGoalCover(goal);
   const hero = HERO[goal.status];
-  const ratio = goal.target > 0 ? Math.min(1, Math.max(0, goal.saved / goal.target)) : 0;
-  const pct = goal.target > 0 ? Math.min(100, Math.max(0, Math.round((goal.saved / goal.target) * 100))) : 0;
 
   return (
     <motion.button
@@ -179,23 +177,10 @@ export function GoalPhotoCard({
       {/* Bottom blurry overlay: title + target + progress */}
       <div className="space-y-1.5">
         <div>
-          <h3 className="line-clamp-2 text-[18px] leading-tight font-bold tracking-[-0.02em] text-white md:text-[19px]">
+          <h3 className="font-display line-clamp-2 text-[17px] leading-tight text-white md:text-[18px]">
             {goal.name}
           </h3>
           <Money value={goal.target} className="mt-0.5 block text-[13px] font-semibold text-white/90" />
-        </div>
-        <div className="flex items-center justify-between gap-2 text-[12px] text-white/85 tabular-nums">
-          <Money value={goal.saved} className="truncate font-semibold text-white" />
-          <span className="shrink-0 font-semibold text-white">{pct}%</span>
-        </div>
-        <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-white/25">
-          <motion.div
-            className="h-full rounded-full bg-white"
-            style={{ originX: 0 }}
-            initial={{ scaleX: 0 }}
-            animate={{ scaleX: ratio }}
-            transition={{ duration: 0.7, ease: EASE }}
-          />
         </div>
       </div>
     </motion.button>
@@ -556,7 +541,7 @@ export function GoalCard({
               >
                 <AmountInput name="monthly_amount" value={monthly} onChange={setMonthly} required={!hasDue} round />
                 {suggest > 0 && (
-                  <p className="px-2 pt-1 text-[12px] text-primary">{t("Saran: Rp {n}/bulan", { n: suggest.toLocaleString(locale) })}</p>
+                  <p className="px-2 pt-1 text-[12px] text-primary tabular-nums">{t("Saran: Rp {n}/bulan", { n: suggest.toLocaleString(locale) })}</p>
                 )}
               </Field>
 
@@ -585,7 +570,7 @@ export function GoalCard({
           <>
             <div>
               <div className="flex items-start justify-between gap-3">
-                <h3 className="text-[26px] leading-[1.15] font-bold tracking-[-0.025em] sm:text-[30px]">{goal.name}</h3>
+                <h3 className="font-display text-[24px] leading-[1.15] sm:text-[28px]">{goal.name}</h3>
                 {onBack && (
                   <span
                     className="mt-1 inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-inset px-2.5 text-[12px] font-semibold"
@@ -597,7 +582,7 @@ export function GoalCard({
                 )}
               </div>
               <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <Money value={goal.saved} className="text-[28px] leading-tight font-bold tracking-[-0.025em] sm:text-[32px]" />
+                <Money value={goal.saved} className="font-display text-[24px] leading-tight sm:text-[28px]" />
                 <span className={`text-[15px] font-semibold tabular-nums ${goal.status === "tercapai" ? "text-positive" : "text-primary"}`}>
                   {pct}%
                 </span>
@@ -704,7 +689,7 @@ export function GoalCard({
                       <Icon name={deposit ? "arrow_downward" : "arrow_upward"} className="text-[18px]" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[15px] font-medium">
+                      <p className="truncate text-[15px] font-medium tabular-nums">
                         {deposit ? t("Setor") : t("Tarik")} · {fmtDate(wibDate(x.occurred_at), locale, { day: "numeric", month: "short", year: "numeric" })}
                       </p>
                       <p className="truncate text-[13px] text-on-surface-variant">

@@ -162,14 +162,17 @@ export function SlideToSave({
         footer &&
         !hidden &&
         createPortal(
-          <div
+          <motion.div
             inert={covered}
             aria-hidden={covered}
+            initial={false}
+            animate={{ opacity: covered ? 0 : 1 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
             className="border-t border-outline bg-card px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
           >
             <FormError message={error} />
             {control}
-          </div>,
+          </motion.div>,
           footer,
         )
       )}

@@ -35,7 +35,7 @@ export function AuthForm({
   return (
     <div className="space-y-8">
       <div className="space-y-2 text-center">
-        <h1 className="text-[clamp(1.75rem,1.4rem+1.4vw,2.25rem)] leading-tight font-semibold tracking-[-0.025em]">{t(title)}</h1>
+        <h1 className="font-display text-[clamp(2.25rem,1.8rem+1.8vw,2.875rem)] leading-[1.08]">{t(title)}</h1>
         <p className="text-[17px] text-on-surface-variant">{t(subtitle)}</p>
       </div>
       {state.ok && successMessage ? (

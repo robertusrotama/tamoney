@@ -13,7 +13,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         >
           <Link
             href="/masuk"
-            className="flex items-center gap-2.5 self-start rounded-full border border-outline py-1.5 pr-5 pl-2 text-[20px] font-semibold tracking-[-0.02em] hover:bg-surface-dim"
+            className="font-display flex items-center gap-2.5 self-start rounded-full border border-outline py-1.5 pr-5 pl-2 text-[24px] leading-none hover:bg-surface-dim"
           >
             <img src="/icons/logo.png" alt="" width={30} height={30} className="shrink-0" />
             TaMoney
@@ -21,7 +21,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           <div className="flex flex-1 items-center justify-center py-10">
             <div className="w-full max-w-[380px]">{children}</div>
           </div>
-          <p className="text-[13px] text-on-surface-variant">© {new Date().getFullYear()} TaMoney · Catat keuangan pribadi</p>
+          <p className="text-[13px] text-on-surface-variant tabular-nums">© {new Date().getFullYear()} TaMoney · Catat keuangan pribadi</p>
         </section>
         <AuthVisual today={todayWib()} />
       </div>

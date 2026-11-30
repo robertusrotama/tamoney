@@ -47,7 +47,7 @@ export function WalletBack({ wallet, card, network, className = "" }: { wallet: 
     <div style={{ ...cardStyle(wallet), height: CARD_H }} className={`${shell} p-4 ${ink} ${className}`}>
       <div aria-hidden className="absolute inset-x-0 top-[55px] h-11 bg-[#212121]" />
       <div className="absolute inset-x-4 top-[112px] flex items-end justify-between">
-        <div className="space-y-2 text-[16.5px] tracking-[0.14em] tabular-nums">
+        <div className="space-y-2 font-mono text-[16.5px] tracking-[0.14em] tabular-nums">
           {card.holder && <p className="uppercase">{card.holder}</p>}
           <Scramble text={card.number} />
           {card.expiry && <p>{card.expiry}</p>}
@@ -79,7 +79,7 @@ export function WalletFace({ wallet, card, network, className = "" }: { wallet: 
               <Icon name={WALLET_ICON[wallet.type]} className="text-[18px]" filled />
             </span>
           )}
-          <p className="truncate text-[18.5px] font-semibold tracking-[-0.01em]">{wallet.name}</p>
+          <p className="truncate text-[15px] font-semibold tracking-[-0.01em]">{wallet.name}</p>
         </div>
         <p className={`${pill} shrink-0 ${dark ? "bg-black/10" : "bg-black/25"}`}>
           {loan && (
@@ -102,7 +102,7 @@ export function WalletFace({ wallet, card, network, className = "" }: { wallet: 
             </p>
           </div>
         ) : (
-        <p className="min-w-0 truncate text-[16.5px] tracking-[0.14em] tabular-nums">
+        <p className="min-w-0 truncate font-mono text-[16.5px] tracking-[0.14em] tabular-nums">
           {card ? (
             card.number
           ) : loan ? (

@@ -133,14 +133,14 @@ export function SavedScreen({
   const paperAnimate = reduce
     ? { opacity: 1, y: 0 }
     : printing
-      ? { opacity: 1, y: ["94%", "78%", "64%", "52%", "42%"] }
+      ? { opacity: 1, y: "22%" }
       : { opacity: 1, y: "0%" };
 
   const paperTransition = reduce
     ? { duration: 0.15 }
     : printing
-      ? { duration: 1.15, delay: 0.04, times: [0, 0.2, 0.45, 0.72, 1], ease: "easeOut" as const }
-      : { duration: 0.36, ease: PRINT_EASE };
+      ? { type: "spring" as const, bounce: 0, duration: 0.9 }
+      : { type: "spring" as const, bounce: 0, duration: 0.48 };
 
   const extraMetaCount = Number(!transfer && !!result.wallet) + Number(!!date) + Number(!!result.attachments) + Number(result.owedBy !== undefined);
 
@@ -156,23 +156,24 @@ export function SavedScreen({
     >
       <span className="sr-only">{printing ? t("Mencetak struk…") : t("Transaksi tercatat!")}</span>
 
-      {/* Print viewport: clips the receipt cleanly at the bottom slot until it finishes emerging */}
+      {/* Print viewport: receipt emerges softly through a blurred bottom edge */}
       <div
-        className={`flex min-h-0 flex-1 flex-col px-4 pb-3 md:px-5 ${
-          inline ? "pt-4" : "pt-[calc(1rem+env(safe-area-inset-top))] md:pt-5"
+        className={`flex min-h-0 flex-1 flex-col px-4 pb-2 md:px-5 ${
+          inline ? "pt-4 pb-4" : "pt-[calc(1rem+env(safe-area-inset-top))] md:pt-5"
         }`}
       >
-        <div className={`relative min-h-0 flex-1 ${developed ? "overflow-y-auto overscroll-contain" : "overflow-hidden"}`}>
-          <div className="mx-auto flex min-h-full w-full max-w-[380px] flex-col justify-end py-1">
+        <div className="relative min-h-0 flex-1">
+          <div className={`h-full ${developed ? "overflow-y-auto overscroll-contain" : "overflow-hidden"}`}>
+            <div className="mx-auto flex min-h-full w-full max-w-[380px] flex-col justify-end py-1">
             <motion.article
-              initial={reduce ? { opacity: 0 } : { opacity: 1, y: "104%" }}
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: "100%" }}
               animate={paperAnimate}
-              exit={reduce ? { opacity: 0 } : { y: "104%", opacity: 0, transition: { duration: 0.25, ease: "easeIn" } }}
+              exit={reduce ? { opacity: 0 } : { y: "100%", opacity: 0, transition: { duration: 0.22, ease: "easeIn" } }}
               transition={paperTransition}
               onAnimationComplete={() => {
                 if (!printing) setSettled(true);
               }}
-              className="my-auto w-full overflow-hidden rounded-[20px] bg-card text-on-surface"
+              className="my-auto w-full overflow-hidden rounded-[20px] bg-card text-on-surface will-change-transform"
             >
               {/* Band 1: Brand header + receipt stamp + status headline */}
               <PolaroidBand
@@ -199,9 +200,9 @@ export function SavedScreen({
                 <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3.5">
                   <div className="flex items-center gap-2">
                     <img src="/icons/logo.png" alt="" width={24} height={24} className="rounded-[6px]" />
-                    <span className="text-[15px] font-bold tracking-[-0.015em]">TaMoney</span>
+                    <span className="font-display text-[20px] leading-none">TaMoney</span>
                   </div>
-                  <div className="text-right text-[11px] leading-[1.35] text-on-surface-variant tabular-nums">
+                  <div className="text-right font-mono text-[11px] leading-[1.35] text-on-surface-variant tabular-nums">
                     <p>
                       {t("Struk")} #{meta.code}
                     </p>
@@ -209,7 +210,7 @@ export function SavedScreen({
                   </div>
                 </div>
                 <div className="px-5 pb-3.5">
-                  <h3 className="text-[19px] leading-tight font-bold tracking-[-0.02em]">{t("Transaksi tercatat!")}</h3>
+                  <h3 className="font-display text-[25px] leading-[1.1]">{t("Transaksi tercatat!")}</h3>
                   <p className="mt-1 text-[13px] leading-snug text-on-surface-variant">{t(SUBTITLE[result.kind])}</p>
                 </div>
               </PolaroidBand>
@@ -318,7 +319,7 @@ export function SavedScreen({
                     <span className="text-[15px] font-bold">{t("Total")}</span>
                     <Money
                       value={result.amount}
-                      className={`text-[21px] leading-tight font-bold tracking-[-0.02em] ${
+                      className={`font-display text-[28px] leading-[1.1] ${
                         result.kind === "income" ? "text-positive" : "text-on-surface"
                       }`}
                     />
@@ -331,7 +332,7 @@ export function SavedScreen({
                         <span className="truncate">{result.wallet.name}</span>
                       </MetaRow>
                     )}
-                    {date && <MetaRow k={t("Tanggal")}>{date}</MetaRow>}
+                    {date && <MetaRow k={t("Tanggal")}><span className="tabular-nums">{date}</span></MetaRow>}
                     {!!result.attachments && <MetaRow k={t("Lampiran")}>{t("{n} file", { n: result.attachments })}</MetaRow>}
                     {result.owedBy !== undefined && <MetaRow k={t("Reimburse")}>{result.owedBy || t("Ditagih")}</MetaRow>}
                   </div>
@@ -356,21 +357,21 @@ export function SavedScreen({
                     <rect key={i} x={b.x} y={0} width={b.w} height={32} rx={0.4} fill="currentColor" />
                   ))}
                 </svg>
-                <p className="mt-1.5 text-[11px] tracking-[0.14em] text-on-surface-variant tabular-nums">{meta.serial}</p>
+                <p className="mt-1.5 font-mono text-[11px] tracking-[0.14em] text-on-surface-variant tabular-nums">{meta.serial}</p>
               </PolaroidBand>
             </motion.article>
+            </div>
           </div>
-        </div>
 
-        {/* Printer slot lip at the bottom edge of the paper viewport */}
-        <motion.div
-          aria-hidden
-          animate={{ opacity: printing ? 1 : 0.35 }}
-          transition={{ duration: 0.35 }}
-          className="mx-auto mt-1.5 h-2.5 w-full max-w-[396px] shrink-0 rounded-full bg-on-surface/10 p-[3px]"
-        >
-          <div className="h-full w-full rounded-full bg-on-surface/22" />
-        </motion.div>
+          {/* Soft blurry bottom fade while the receipt emerges (no hard slot line) */}
+          <motion.div
+            aria-hidden
+            initial={false}
+            animate={{ opacity: developed ? 0 : 1 }}
+            transition={{ duration: 0.4, ease: PRINT_EASE }}
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-surface via-surface/75 to-transparent backdrop-blur-[4px] [mask-image:linear-gradient(to_top,black_30%,transparent)]"
+          />
+        </div>
       </div>
 
       {/* Footer actions for mobile sheet and non-Riwayat desktop dialog */}

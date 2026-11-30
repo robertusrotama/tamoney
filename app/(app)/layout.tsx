@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
-import { AppShell, NavCard } from "@/components/shell/Nav";
+import { AccountMenu } from "@/components/shell/AccountMenu";
+import { AppShell } from "@/components/shell/Nav";
 import { PrivacyProvider } from "@/components/ui/Privacy";
 import { ProfileCard } from "@/components/shell/ProfileCard";
 import { HIDE_BALANCE_COOKIE } from "@/components/shell/prefs";
@@ -49,7 +50,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <DefaultWalletProvider id={defaultWallet}>
         <QuickAdd wallets={wallets} categories={categories} budgetPeriod={budgetPeriod}>
           <AppShell
-            nav={<NavCard bell={bell} />}
+            bell={bell}
+            account={<AccountMenu profile={profile} />}
             profile={<ProfileCard profile={profile} wallets={wallets} notices={noticeProps} />}
           >
             {children}

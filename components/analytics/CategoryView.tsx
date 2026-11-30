@@ -96,7 +96,7 @@ export function CategoryView({
   const kind = category.kind === "expense" ? t("pengeluaran") : t("pemasukan");
   const expense = category.kind === "expense";
   const tone = expense ? "var(--c-negative)" : "var(--c-positive)";
-  const h2 = "text-[20px] font-bold tracking-[-0.01em]";
+  const h2 = "font-display text-[26px] leading-[1.15]";
 
   return (
     <div className="space-y-6">
@@ -131,15 +131,15 @@ export function CategoryView({
         <section className="grid overflow-hidden rounded-[14px] bg-card sm:grid-cols-4">
           <div className="border-b border-outline p-4 sm:col-span-2 sm:border-r sm:border-b-0">
             <Label>{t("Total {kind}", { kind })}</Label>
-            <Money value={total} className="block text-[32px] leading-tight font-bold tracking-[-0.025em]" />
-            <p className="text-[13px] text-on-surface-variant">
+            <Money value={total} className="font-display block text-[36px] leading-[1.08]" />
+            <p className="text-[13px] text-on-surface-variant tabular-nums">
               {t("{pct}% dari semua {kind}", { pct: kindTotal ? Math.round((total / kindTotal) * 100) : 0, kind })} · <Delta value={delta} invert={expense} />{" "}
               {t("vs periode sebelumnya")}
             </p>
           </div>
           <div className="border-b border-outline p-4 sm:border-r sm:border-b-0">
             <Label>{t("Transaksi · rata-rata")}</Label>
-            <p className="text-[24px] font-bold tracking-[-0.02em] tabular-nums">{mine.length}</p>
+            <p className="font-display text-[30px] leading-[1.1] tabular-nums">{mine.length}</p>
             <p className="text-[13px] text-on-surface-variant">
               <Money value={mine.length ? Math.round(total / mine.length) : 0} /> {t("/ transaksi")}
             </p>
@@ -148,11 +148,11 @@ export function CategoryView({
             <Label>{t("Terbesar")}</Label>
             {biggest ? (
               <a href={`#tx-${biggest.id}`} className="block rounded-[8px] hover:opacity-80">
-                <Money value={biggest.amount} className="block text-[24px] font-bold tracking-[-0.02em]" />
+                <Money value={biggest.amount} className="font-display block text-[30px] leading-[1.1]" />
                 <p className="truncate text-[13px] text-primary">{biggest.note || t("Lihat transaksi")}</p>
               </a>
             ) : (
-              <p className="text-[24px] font-bold">—</p>
+              <p className="font-display text-[30px] leading-[1.1]">—</p>
             )}
           </div>
         </section>
@@ -181,7 +181,7 @@ export function CategoryView({
       <section>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 px-1 sm:mb-2">
           <h2 className={h2}>
-            {t("Transaksi")} <span className="text-[15px] font-medium text-on-surface-variant tabular-nums">{mine.length}</span>
+            {t("Transaksi")} <span className="font-sans text-[15px] font-medium tracking-normal text-on-surface-variant tabular-nums">{mine.length}</span>
           </h2>
           <div className="w-full sm:w-80">
             <SortControl by={by} dir={dir} onChange={(urut, arah) => set({ urut, arah })} />
@@ -199,7 +199,7 @@ export function CategoryView({
               <motion.div key={g.key} id={`g-${g.key}`} layout="position" className="scroll-mt-20">
                 {grouping !== "semua" && (
                   <div className="mb-1.5 flex items-baseline justify-between px-1">
-                    <p className="text-[13px] font-semibold text-on-surface-variant uppercase">{groupTitle(g.key, grouping, locale, t)}</p>
+                    <p className="text-[13px] font-semibold text-on-surface-variant uppercase tabular-nums">{groupTitle(g.key, grouping, locale, t)}</p>
                     <Money value={g.total} className="text-[13px] font-semibold text-on-surface-variant" />
                   </div>
                 )}

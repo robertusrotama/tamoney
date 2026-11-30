@@ -62,7 +62,7 @@ export function AuthVisual({ today }: { today: string }) {
             <p className="text-[13px] font-medium text-[#64748b]">{tr("Saldo total")}</p>
             <span className="size-2 rounded-full bg-[#0a84ff]" />
           </div>
-          <p className="mt-1 text-[26px] font-bold tracking-[-0.02em] tabular-nums">Rp 48.750.000</p>
+          <p className="font-display mt-1 text-[32px] leading-[1.1] tabular-nums">Rp 48.750.000</p>
         </div>
       </Float>
 
@@ -80,7 +80,7 @@ export function AuthVisual({ today }: { today: string }) {
               <span className="text-[17px] font-semibold tabular-nums">Rp 32.500.000</span>
             </span>
           </div>
-          <span className="text-[13px] tracking-[0.2em] text-white/80">•••• 8821</span>
+          <span className="font-mono text-[13px] tracking-[0.2em] text-white/80 tabular-nums">•••• 8821</span>
         </div>
       </Float>
 
@@ -103,7 +103,7 @@ export function AuthVisual({ today }: { today: string }) {
           <div className="flex items-start justify-between">
             <div>
               <p className="text-[15px] font-semibold">{tr("Makan siang")}</p>
-              <p className="text-[13px] text-[#64748b]">12:30 · GoPay</p>
+              <p className="text-[13px] text-[#64748b] tabular-nums">12:30 · GoPay</p>
             </div>
             <p className="text-[15px] font-semibold text-[#d70015] tabular-nums">−Rp 25.000</p>
           </div>

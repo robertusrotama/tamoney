@@ -62,18 +62,18 @@ export function LoadingLines({
       {hero ? (
         <>
           <PiggyLoader />
-          <p className="mt-2 text-[22px] font-semibold tracking-[-0.01em] text-on-surface">{title}</p>
+          <p className="font-display mt-2 text-[28px] leading-[1.15] text-on-surface">{title}</p>
         </>
       ) : (
         <div className="flex items-center gap-3">
           <PiggyLoader size={56} />
-          <p className="text-[22px] font-semibold tracking-[-0.01em] text-on-surface">{title}</p>
+          <p className="font-display text-[28px] leading-[1.15] text-on-surface">{title}</p>
         </div>
       )}
       {/* Fixed room for 3 lines, and the leaving line pops out of the flow: the block never changes height,
           so the title (centered with it) stays put as lines come and go. */}
       <ol
-        className={`relative mt-6 flex h-[5.75rem] flex-col justify-start gap-3 font-[ui-monospace,_SFMono-Regular,_Menlo,_monospace] text-[15px] leading-[1.45] ${hero ? "w-full" : ""}`}
+        className={`relative mt-6 flex h-[5.75rem] flex-col justify-start gap-3 font-mono text-[15px] leading-[1.45] ${hero ? "w-full" : ""}`}
       >
         <AnimatePresence initial={false} mode="popLayout">
           {shown.map(({ line, n }, i) => {

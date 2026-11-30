@@ -183,7 +183,7 @@ function Header({ title, onClose }: { title: string; onClose: () => void }) {
   const t = useT();
   return (
     <div className="flex items-center justify-between px-5 pt-3 pb-3 md:px-6 md:pt-5">
-      <h2 className="text-[20px] font-bold tracking-[-0.01em]">{title}</h2>
+      <h2 className="font-display text-[26px] leading-[1.15]">{title}</h2>
       <IconButton onClick={onClose} aria-label={t("Tutup")} className="bg-surface-dim">
         <Icon name="close" className="text-[18px]" />
       </IconButton>

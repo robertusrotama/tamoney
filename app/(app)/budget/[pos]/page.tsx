@@ -71,7 +71,7 @@ export default async function PosPage({ params, searchParams }: PageProps<"/budg
           <Icon name="chevron_left" className="text-[20px]" /> Budget
         </Link>
         <h1 className="large-title">{group.name}</h1>
-        <p className="text-[15px] text-on-surface-variant">
+        <p className="text-[15px] text-on-surface-variant tabular-nums">
           {tr("Gaji {month} · {range}", { month: monthLabel(view.period.month, locale), range: rangeLabel(view.range.start, end, locale) })}
         </p>
       </div>
@@ -82,7 +82,7 @@ export default async function PosPage({ params, searchParams }: PageProps<"/budg
 
       {breakdown.length > 0 && (
         <section>
-          <h2 className="mb-2 px-1 text-[20px] font-bold tracking-[-0.01em]">{tr("Dipakai untuk")}</h2>
+          <h2 className="font-display mb-2 px-1 text-[26px] leading-[1.15]">{tr("Dipakai untuk")}</h2>
           <div className="divide-y divide-outline overflow-hidden rounded-[14px] bg-card">
             {breakdown.map((c) => (
               <div key={c.name} className="flex items-center gap-3 px-4 py-2.5">
@@ -104,7 +104,7 @@ export default async function PosPage({ params, searchParams }: PageProps<"/budg
       )}
 
       <section>
-        <h2 className="mb-2 px-1 text-[20px] font-bold tracking-[-0.01em]">{tr("Transaksi")}</h2>
+        <h2 className="font-display mb-2 px-1 text-[26px] leading-[1.15]">{tr("Transaksi")}</h2>
         {rows.length === 0 ? (
           <Card>
             <EmptyState icon="receipt_long" title={tr("Belum ada transaksi di pos ini")}>

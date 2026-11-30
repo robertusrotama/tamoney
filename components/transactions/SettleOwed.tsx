@@ -1,8 +1,10 @@
 "use client";
 
+import { useTransition } from "react";
 import { useT } from "@/components/I18n";
 import { AmountInput } from "@/components/ui/AmountInput";
 import { Button } from "@/components/ui/Button";
+import { useConfirm } from "@/components/ui/Confirm";
 import { DateField } from "@/components/ui/DateField";
 import { Dialog, useDialog } from "@/components/ui/Dialog";
 import { Field, FormError } from "@/components/ui/Field";
@@ -10,7 +12,7 @@ import { Money } from "@/components/ui/Money";
 import { Picker } from "@/components/ui/Picker";
 import { useFormDone } from "@/components/ui/useFormDone";
 import { WALLET_ICON } from "@/components/wallets/style";
-import { settleOwed } from "@/lib/actions/transactions";
+import { dismissOwed, settleOwed } from "@/lib/actions/transactions";
 import { todayWib } from "@/lib/reports";
 import type { Wallet } from "@/lib/types";
 
@@ -66,6 +68,32 @@ export function SettleOwedButton({ owed, wallets, size = "sm" }: { owed: Owed; w
       <Dialog open={d.open} origin={d.origin} onClose={d.close} title={t("Uang sudah kembali")}>
         <SettleForm owed={owed} wallets={wallets} onDone={d.close} />
       </Dialog>
+    </>
+  );
+}
+
+/** "Abaikan" for an owed item: clears the owed tag without recording income, keeping the original expense. */
+export function DismissOwedButton({ txId, label }: { txId: string; label: string }) {
+  const t = useT();
+  const [confirm, dialog] = useConfirm();
+  const [pending, start] = useTransition();
+
+  const onDismiss = async () => {
+    const ok = await confirm({
+      title: t("Abaikan tagihan ini?"),
+      message: t("Tagihan ke teman untuk {name} akan dihapus tanpa mencatat pemasukan. Transaksi aslinya tetap tersimpan.", { name: label }),
+      confirmLabel: t("Abaikan"),
+      destructive: true,
+    });
+    if (ok) start(() => void dismissOwed(txId));
+  };
+
+  return (
+    <>
+      {dialog}
+      <Button variant="ghost" size="sm" disabled={pending} onClick={() => void onDismiss()}>
+        {t("Abaikan")}
+      </Button>
     </>
   );
 }

@@ -28,9 +28,9 @@ export function InvestInsight({ insight, wallets }: { insight: Insight | null; w
     <div className="space-y-4 px-2 pb-2 md:min-h-0 md:flex-1 md:overflow-y-auto">
       <section className="rounded-[20px] bg-inset p-4">
         <p className="text-[13px] text-on-surface-variant">{t("Total investasimu")}</p>
-        <Money value={insight.total} sensitive className="block text-[32px] leading-[1.1] font-semibold tracking-[-0.03em]" />
+        <Money value={insight.total} sensitive className="font-display block text-[38px] leading-[1.08] sm:text-[42px]" />
         {stocks.cost > 0 && (
-          <p className={`mt-2 flex items-center gap-1 text-[14px] ${tone(stocks.pl)}`}>
+          <p className={`mt-2 flex items-center gap-1 text-[14px] tabular-nums ${tone(stocks.pl)}`}>
             <Icon name={stocks.pl < 0 ? "arrow_drop_down" : "arrow_drop_up"} className="text-[20px]" />
             <Money value={Math.abs(stocks.pl)} sensitive /> <span className="opacity-80">{pctLabel(stocks.plPct === null ? null : Math.abs(stocks.plPct)).replace("+", "")}</span>
             <span className="text-on-surface-variant">· {stocks.pl < 0 ? t("rugi di saham") : t("untung di saham")}</span>
@@ -55,7 +55,7 @@ export function InvestInsight({ insight, wallets }: { insight: Insight | null; w
                 </span>
                 <span className="shrink-0 text-right">
                   <Money value={w.balance} sensitive className="block font-medium" />
-                  <span className="block text-[12px] text-on-surface-variant">{Math.round((w.balance / insight.total) * 100)}%</span>
+                  <span className="block text-[12px] text-on-surface-variant tabular-nums">{Math.round((w.balance / insight.total) * 100)}%</span>
                 </span>
               </li>
             ))}
@@ -79,7 +79,7 @@ export function InvestInsight({ insight, wallets }: { insight: Insight | null; w
                   </span>
                   <span className={`text-right ${tone(m.pl)}`}>
                     <Money value={m.pl} sign="auto" sensitive className="block font-medium" />
-                    <span className="text-[13px]">{pctLabel(m.plPct)}</span>
+                    <span className="text-[13px] tabular-nums">{pctLabel(m.plPct)}</span>
                   </span>
                 </p>
               ),

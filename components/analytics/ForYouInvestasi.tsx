@@ -9,7 +9,7 @@ import { Show, type ForYouSection } from "./ForYouCard";
 type T = ReturnType<typeof useT>;
 
 const kicker = "text-[13px] text-on-surface-variant";
-const big = "text-[32px] leading-[1.1] font-semibold tracking-[-0.03em]";
+const big = "font-display text-[38px] leading-[1.08] tabular-nums";
 const line = "flex items-center justify-between border-t border-outline py-3 text-[14px] last:border-b";
 const tone = (n: number) => (n > 0 ? "text-positive" : n < 0 ? "text-negative" : "");
 const signed = (n: number) => `${n > 0 ? "+" : ""}${formatRupiah(n)}`;
@@ -31,7 +31,7 @@ export function investasiSections(insight: InvestInsight | null, t: T): ForYouSe
           <Show active={active}>
             <p className={kicker}>{t("Total investasimu")}</p>
             <p className={big}>{active ? <CountUp value={insight.total} /> : formatRupiah(insight.total)}</p>
-            {insight.passive > 0 && <p className="mt-1 text-[14px] text-on-surface-variant">{t("{x} di investasi pasif", { x: formatRupiah(insight.passive) })}</p>}
+            {insight.passive > 0 && <p className="mt-1 text-[14px] text-on-surface-variant tabular-nums">{t("{x} di investasi pasif", { x: formatRupiah(insight.passive) })}</p>}
           </Show>
           {stocks.cost > 0 && (
             <Show active={active} i={1}>
@@ -65,7 +65,7 @@ export function investasiSections(insight: InvestInsight | null, t: T): ForYouSe
           <Show active={active}>
             <p className={kicker}>{t("Saham paling kuat")}</p>
             <p className={big}>{best.symbol}</p>
-            <p className={`mt-1 text-[14px] ${tone(best.pl)}`}>
+            <p className={`mt-1 text-[14px] tabular-nums ${tone(best.pl)}`}>
               {signed(best.pl)} ({pctLabel(best.plPct)})
             </p>
           </Show>

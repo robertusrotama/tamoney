@@ -52,6 +52,14 @@
   --c-glass-edge: rgb(0 0 0 / 0.06);
   --c-glass-lens: rgb(0 0 0 / 0.06);
   --c-glass-thick: rgb(250 250 252 / 0.86);
+
+  /* Soft pastel mesh canvas behind stacked cards (light mode). */
+  --c-canvas-bg:
+    radial-gradient(58% 52% at 0% 0%, rgb(255 206 184 / 0.58), transparent 72%),
+    radial-gradient(62% 58% at 100% 0%, rgb(176 220 255 / 0.62), transparent 72%),
+    radial-gradient(52% 52% at 92% 96%, rgb(212 198 255 / 0.5), transparent 72%),
+    radial-gradient(48% 48% at 8% 100%, rgb(236 224 255 / 0.4), transparent 70%),
+    linear-gradient(135deg, #f3f1f5 0%, #eef2f8 52%, #f1f0f7 100%);
 }
 
 /* Theme: follows the system unless Pengaturan forces one (<html data-theme>, from the "theme" cookie). */
@@ -92,6 +100,12 @@
     --c-glass-edge: rgb(255 255 255 / 0.08);
     --c-glass-lens: rgb(255 255 255 / 0.12);
     --c-glass-thick: rgb(36 36 38 / 0.86);
+
+    --c-canvas-bg:
+      radial-gradient(55% 50% at 0% 0%, rgb(92 54 74 / 0.28), transparent 72%),
+      radial-gradient(60% 55% at 100% 0%, rgb(24 72 132 / 0.34), transparent 72%),
+      radial-gradient(50% 50% at 92% 96%, rgb(68 48 128 / 0.24), transparent 72%),
+      linear-gradient(135deg, #060608 0%, #05070c 55%, #07060a 100%);
   }
 }
 
@@ -128,6 +142,12 @@
   --c-glass-edge: rgb(255 255 255 / 0.08);
   --c-glass-lens: rgb(255 255 255 / 0.12);
   --c-glass-thick: rgb(36 36 38 / 0.86);
+
+  --c-canvas-bg:
+    radial-gradient(55% 50% at 0% 0%, rgb(92 54 74 / 0.28), transparent 72%),
+    radial-gradient(60% 55% at 100% 0%, rgb(24 72 132 / 0.34), transparent 72%),
+    radial-gradient(50% 50% at 92% 96%, rgb(68 48 128 / 0.24), transparent 72%),
+    linear-gradient(135deg, #060608 0%, #05070c 55%, #07060a 100%);
 }
 
 @theme inline {
@@ -166,9 +186,10 @@
   --shadow-dialog: 0 25px 60px -12px rgb(0 0 0 / 0.35); /* dialogs, sheets */
   --shadow-cta: 0 10px 24px -8px rgb(0 122 255 / 0.6); /* the one primary action that floats */
 
-  /* System font: SF Pro on Apple devices, with built-in optical sizing */
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: var(--font-sans);
+  /* Modern Precision (Mercury / Linear / Revolut): Manrope (display) + Geist (UI) + Geist Mono (detail numbers/cards/tables) */
+  --font-display: var(--font-display), sans-serif;
+  --font-sans: var(--font-sans), sans-serif;
+  --font-mono: var(--font-mono), monospace;
 }
 
 html {
@@ -176,7 +197,9 @@ html {
 }
 
 body {
-  background: var(--c-surface);
+  background-color: var(--c-surface);
+  background-image: var(--c-canvas-bg);
+  background-attachment: fixed;
   color: var(--c-label);
   font-optical-sizing: auto;
 }
@@ -270,18 +293,31 @@ body {
 }
 
 @media (prefers-contrast: more) {
+  body {
+    background-image: none;
+  }
   .material {
     background: var(--c-card);
     border-color: var(--c-label);
   }
 }
 
-/* Large title: tight leading, negative tracking as size grows */
+/* Display & Hero Balance: Manrope — tight, dense numerals and sharp headings. */
+@utility font-display {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+/* Large title: Manrope display face */
 .large-title {
-  font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.125rem);
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem);
   line-height: 1.1;
   font-weight: 700;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 
 /* Everything clickable shows a hand (Tailwind's preflight leaves buttons on the arrow). */

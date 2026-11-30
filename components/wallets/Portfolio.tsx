@@ -104,7 +104,7 @@ export function Portfolio({
                 >
                   <span className="min-w-0">
                     <span className="block text-[17px] font-semibold">
-                      {h.symbol} <span className="text-[13px] font-normal text-on-surface-variant">{t("{n} lot", { n: h.shares / LOT })}</span>
+                      {h.symbol} <span className="text-[13px] font-normal text-on-surface-variant tabular-nums">{t("{n} lot", { n: h.shares / LOT })}</span>
                     </span>
                     <span className="block text-[12px] text-on-surface-variant tabular-nums">
                       <Money value={h.avg_price} sensitive /> → <Money value={price} sensitive />
@@ -144,7 +144,7 @@ export function Portfolio({
       )}
 
       <div className="flex items-center justify-between gap-2 px-1">
-        <p suppressHydrationWarning className={`text-[12px] ${status === "stale" ? "text-negative" : "text-on-surface-variant"}`}>
+        <p suppressHydrationWarning className={`text-[12px] tabular-nums ${status === "stale" ? "text-negative" : "text-on-surface-variant"}`}>
           {note}
         </p>
         <IconButton onClick={onRefresh} aria-label={t("Segarkan harga")}>

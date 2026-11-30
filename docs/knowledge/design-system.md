@@ -52,22 +52,24 @@ Elevasi: kartu datar (tanpa bayangan). Bayangan hanya untuk yang melayang di ata
 
 ## Tipografi
 
-- Font sistem (`system-ui` → SF Pro di Apple) dengan `font-optical-sizing: auto`. Tidak ada webfont teks.
+- Gaya **Modern Precision (Mercury / Linear / Revolut)** (`[[tipografi-editorial-wealth]]`): kombinasi tiga Google Fonts via `next/font/google` di `app/layout.tsx`:
+  - **Heading & Saldo Hero (`--font-display`):** `Manrope` (variabel, bobot 700 di `.font-display` dan `.large-title`). Bentuk angka padat dan rapi sehingga nominal jutaan tidak memakan banyak lebar layar HP.
+  - **UI & Body (`--font-sans`):** `Geist` (variabel). Dipasang di `<body>` (`font-sans antialiased`).
+  - **Angka Detail / Kartu / Tabel (`--font-mono`):** `Geist_Mono` (variabel). Dipakai untuk nomor kartu, kode/serial struk, dan baris angka teknis.
+- Kelas & token di `app/globals.css`: `@theme inline` memetakan `--font-display`, `--font-sans`, `--font-mono`; `@utility font-display` mengatur `font-family: var(--font-display), sans-serif; font-weight: 700; letter-spacing: -0.025em; text-wrap: balance;`. `.large-title` memakai `--font-display` bobot 700.
+- Hierarki: `font-display` dipakai untuk wordmark TaMoney, `h1` halaman, judul section utama (`h2`/`h3` hero kartu), dan nominal saldo hero. `font-sans` dipakai untuk seluruh label, tombol, form input, navigasi, paragraf, dan daftar transaksi.
 - Ikon: **Lucide** (`lucide-react`), dipilih lewat `components/ui/Icon.tsx`. Nama ikon di kode/database masih nama Material Symbols (mis. `account_balance_wallet`) dan dipetakan ke Lucide di sana; `filled` untuk status aktif. Alasan memilih Lucide (bukan Feather/Material) belum dicatat: tulis di sini. Jangan tambah glyph generik "AI" (sparkle, bintang, petir) tanpa alasan.
-- Skala: large title 34px bold `-0.022em` (`.large-title`), judul seksi 20px bold, body 17px, subjudul/label 13px secondaryLabel.
-- Tracking per ukuran: angka besar negatif (`-0.02`–`-0.03em`), body 0.
-- Semua uang `tabular-nums`.
+- Semua nominal Rupiah, persentase, tanggal, dan nomor rekening/kartu memakai `tabular-nums` agar angka sejajar rapi secara vertikal.
 - Huruf kapital + tracking hanya untuk judul grup gaya iOS Settings (Pengaturan, header grup di Picker/Filter, header hari). Label di atas angka besar (Saldo total, Total terkumpul, Tagihan tersisa, Gaji bulan ini) memakai huruf biasa.
 - Tanpa emoji di teks UI. Pengecualian: emoji avatar pilihan pengguna dan `😾` di ucapan kucing (persona maskot).
 
 ## Layout
 
-Gaya **kartu bertumpuk** (redesign 2026-11-06, lihat [[redesign-kartu-bertumpuk]]): kanvas abu `surface`, kartu putih `card` di atasnya, tanpa border dan tanpa bayangan.
+Gaya **kartu bertumpuk** di atas kanvas **mesh gradient pastel lembut** (`--c-canvas-bg` di `app/globals.css`, versi gelap halus di dark mode, solid saat `prefers-contrast: more`), kartu putih `card` di atasnya, tanpa border dan tanpa bayangan (lihat [[redesign-kartu-bertumpuk]] dan [[redesign-navigasi-rail]]).
 
-- **Kolom tengah** maks 1120px (margin kiri-kanan ikut lebar layar). Halaman berbingkai (Riwayat, Dompet) memakai dua kolom: kiri 460px, kanan sisa, jarak 16px.
-- **Radius:** kartu besar 24, pil nav/bar bawah 28, baris dan chip di dalam kartu 16 / pil penuh, ubin ikon 10.
-- **Kartu nav** (`NavCard`, `components/shell/Nav.tsx`): logo, tiga tab pil (aktif biru), bel + akun. Halaman berbingkai menaruhnya di kolom kirinya lewat `<NavSlot/>`; halaman lain mendapat nav di atas, dengan tombol Catat di sebelahnya (desktop).
-- **Kartu profil** (`ProfileCard`): avatar kotak membulat 100px, nama, saldo total 40px, lonceng + panah rata kanan. Pinjaman tidak ikut total.
+- **Kolom tengah** maks 1200px (margin kiri-kanan ikut lebar layar). Desktop memiliki top bar 3 kolom (logo kiri, pil `SubNav` sub-menu tengah, pil notifikasi + `AccountMenu` kanan) dan rail ikon vertikal 4 menu utama di sisi kiri (`SideRail`). Halaman berbingkai memakai grid 2 kolom × 3 baris (`440px` kiri, sisa kanan, jarak 16px).
+- **Radius:** kartu besar 24, pil nav/rail/bar bawah 28, baris dan chip di dalam kartu 16 / pil penuh, ubin ikon 10.
+- **Kartu saldo (desktop) / Kartu profil (HP)** (`ProfileCard`): di desktop (`BalanceCard`) hanya menampilkan label "Saldo total", nominal hero, dan tombol mata; avatar + menu Pengaturan/Keluar (`AccountMenu`) dan bel notifikasi berada di pojok kanan atas. Di HP tetap memakai `ProfileAccordion` lengkap. Pinjaman tidak ikut total.
 - **Desktop (≥ 768px), Riwayat & Dompet:** kontainer setinggi layar (`h-dvh`) dan **halaman tidak pernah scroll**; kartu mengisi tinggi itu (responsif) dan bagian yang panjang scroll **di dalam kartunya** (ringkasan, daftar transaksi, tumpukan kartu, detail dompet), seperti *clip content* di Figma. Halaman lain (Rencana, Pengaturan) tetap scroll sebagai halaman.
 - **HP:** satu kolom, halaman scroll biasa; **tanpa top bar** di halaman berbingkai (kartu profil membuka accordion: panah = Pengaturan + Keluar, lonceng = notifikasi (`ProfileAccordion`; tanpa tombol mata)), halaman lain tetap memakai kartu nav ringkas di atas; tab bar kapsul bawah (menu aktif = pil biru dengan label; saat scroll ke bawah mengecil jadi tiga ikon di tengah, tap = kembali normal) + tombol `+` bulat.
 - **Baris** (`TxCard`): kartu `inset` radius 16, ubin ikon putih 40px, judul 15 medium, nominal 15 semibold (pemasukan hijau, pengeluaran warna teks). Tekan baris → **terbuka**: baris menyempit dan muncul kotak edit (biru) + hapus (merah) 64px; satu baris terbuka sekaligus, tutup dengan klik di luar atau Esc.

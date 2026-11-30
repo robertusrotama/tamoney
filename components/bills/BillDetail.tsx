@@ -425,7 +425,7 @@ export function BillDetail({
           <>
             <div>
               <div className="flex items-start justify-between gap-3">
-                <h3 className="text-[26px] leading-[1.15] font-bold tracking-[-0.025em] sm:text-[30px]">{bill.name}</h3>
+                <h3 className="font-display text-[24px] leading-[1.15] sm:text-[28px]">{bill.name}</h3>
                 {onBack && (
                   <span
                     className="mt-1 inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-inset px-2.5 text-[12px] font-semibold"
@@ -436,8 +436,8 @@ export function BillDetail({
                   </span>
                 )}
               </div>
-              <Money value={bill.amount} className="mt-2 block text-[28px] leading-tight font-bold tracking-[-0.025em] sm:text-[32px]" />
-              <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-[13px] text-on-surface-variant">
+              <Money value={bill.amount} className="font-display mt-2 block text-[24px] leading-tight sm:text-[28px]" />
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-[13px] text-on-surface-variant tabular-nums">
                 <span>{t(CADENCE_LABEL[bill.cadence])}</span>
                 <span aria-hidden="true">·</span>
                 <span>{every(bill, locale)}</span>
@@ -456,7 +456,7 @@ export function BillDetail({
               {info.map(([k, v]) => (
                 <div key={k} className="rounded-[16px] bg-inset px-4 py-3">
                   <dt className="text-[12px] text-on-surface-variant">{k}</dt>
-                  <dd className="mt-1 truncate text-[14px] font-semibold">{v}</dd>
+                  <dd className="mt-1 truncate text-[14px] font-semibold tabular-nums">{v}</dd>
                 </div>
               ))}
             </dl>
@@ -483,7 +483,7 @@ export function BillDetail({
                     <Icon name="check" className="text-[18px]" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[15px] font-medium">
+                    <p className="text-[15px] font-medium tabular-nums">
                       {fmt(locale, wibDate(p.occurred_at), { weekday: "short", day: "numeric", month: "long", year: "numeric" })}
                     </p>
                     <p className="truncate text-[13px] text-on-surface-variant">{walletName(p.wallet_id)}</p>

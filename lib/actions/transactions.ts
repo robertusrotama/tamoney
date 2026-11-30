@@ -160,3 +160,17 @@ export async function settleOwed(_: ActionState, fd: FormData): Promise<ActionSt
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+/** "Abaikan": clears the owed tag on an expense without recording a payback transaction. */
+export async function dismissOwed(txId: string): Promise<ActionState> {
+  if (!txId || !/^[0-9a-f-]{36}$/i.test(txId)) return { error: "Transaksi tidak valid" };
+  const { supabase } = await requireUser();
+  const { error } = await supabase
+    .from("transactions")
+    .update({ owed_amount: null, owed_note: null, owed_settled_at: null })
+    .eq("id", txId)
+    .is("owed_settled_at", null);
+  if (error) return { error: "Gagal menyimpan, coba lagi" };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

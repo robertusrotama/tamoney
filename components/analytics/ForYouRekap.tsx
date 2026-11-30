@@ -31,7 +31,7 @@ function Bar({ label, value, max, active, strong, i }: { label: string; value: n
 }
 
 const kicker = "text-[13px] text-on-surface-variant";
-const big = "text-[32px] leading-[1.1] font-semibold tracking-[-0.03em]";
+const big = "font-display text-[38px] leading-[1.08] tabular-nums";
 
 /**
  * The rekap (the old Wrapped story) of the period picked on the heatmap, as pages of the For You card: money in against out and
@@ -56,7 +56,7 @@ export function rekapSections(data: Wrapped, t: T, locale: string, labels: { cur
           <Show active={active}>
             <p className={kicker}>{data.saved >= 0 ? t("Kamu berhasil nabung") : t("Periode ini tekor")}</p>
             <p className={big}>{active ? <CountUp value={Math.abs(data.saved)} /> : formatRupiah(Math.abs(data.saved))}</p>
-            <p className="mt-1 text-[14px] text-on-surface-variant">
+            <p className="mt-1 text-[14px] text-on-surface-variant tabular-nums">
               {data.saved >= 0
                 ? data.savedRate !== null && t("{x} dari pemasukanmu tidak terpakai. Mantap!", { x: pct(data.savedRate) })
                 : t("Pengeluaran lebih besar dari pemasukan. Lain kali pasti bisa!")}
@@ -95,7 +95,7 @@ export function rekapSections(data: Wrapped, t: T, locale: string, labels: { cur
           <Show active={active}>
             <p className={kicker}>{t("Kategori paling boros")}</p>
             <p className={`${big} truncate`}>{top.name}</p>
-            <p className="mt-1 text-[14px] text-on-surface-variant">{t("{x} dari pengeluaran", { x: pct(top.share) })}</p>
+            <p className="mt-1 text-[14px] text-on-surface-variant tabular-nums">{t("{x} dari pengeluaran", { x: pct(top.share) })}</p>
           </Show>
           <Show active={active} i={1} className="space-y-4">
             {data.top.map((c, i) => (
@@ -125,7 +125,7 @@ export function rekapSections(data: Wrapped, t: T, locale: string, labels: { cur
             <Bar label={labels.cur} value={data.expense} max={Math.max(data.prevExpense, data.expense)} active={active} strong i={1} />
           </Show>
           <Show active={active} i={2}>
-            <p className="text-[14px] text-on-surface-variant">
+            <p className="text-[14px] text-on-surface-variant tabular-nums">
               {up
                 ? t("Pengeluaranmu naik dari {from} jadi {to}.", { from: formatRupiah(data.prevExpense), to: formatRupiah(data.expense) })
                 : t("Pengeluaranmu turun dari {from} jadi {to}. Keren!", { from: formatRupiah(data.prevExpense), to: formatRupiah(data.expense) })}
@@ -149,7 +149,7 @@ export function rekapSections(data: Wrapped, t: T, locale: string, labels: { cur
           <Show active={active} i={1}>
             <p className={line}>
               <span className="text-on-surface-variant">{t("Hari paling boros")}</span>
-              <span className="text-right font-medium">
+              <span className="text-right font-medium tabular-nums">
                 {day(data.topDay.date)}
                 <span className="block text-[13px] font-normal text-on-surface-variant tabular-nums">{formatRupiah(data.topDay.amount)}</span>
               </span>

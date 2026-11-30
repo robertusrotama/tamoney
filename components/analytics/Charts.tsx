@@ -13,6 +13,7 @@ const tooltip = {
     borderRadius: 12,
     border: "none",
     fontSize: 13,
+    fontVariantNumeric: "tabular-nums",
     background: "var(--c-card)",
     color: "var(--c-label)",
     boxShadow: "0 10px 30px -8px rgb(0 0 0 / 0.3)",
@@ -20,8 +21,16 @@ const tooltip = {
   labelStyle: { color: "var(--c-label-2)" },
 };
 
-/** links[i] opens slice i's category deep dive. */
-export function CategoryDonut({ data, links }: { data: { name: string; amount: number }[]; links?: string[] }) {
+/** `onSelect(i)` handles slice clicks inline; otherwise `links[i]` navigates. */
+export function CategoryDonut({
+  data,
+  links,
+  onSelect,
+}: {
+  data: { name: string; amount: number }[];
+  links?: string[];
+  onSelect?: (index: number) => void;
+}) {
   const router = useRouter();
   return (
     <ResponsiveContainer width="100%" height={190}>
@@ -36,8 +45,8 @@ export function CategoryDonut({ data, links }: { data: { name: string; amount: n
           cornerRadius={4}
           stroke="none"
           animationDuration={600}
-          cursor={links ? "pointer" : undefined}
-          onClick={(_, i) => links?.[i] && router.push(links[i])}
+          cursor={onSelect || links ? "pointer" : undefined}
+          onClick={(_, i) => (onSelect ? onSelect(i) : links?.[i] && router.push(links[i]))}
         >
           {data.map((_, i) => (
             <Cell key={i} fill={CATEGORY_COLORS[i % CATEGORY_COLORS.length]} />

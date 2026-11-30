@@ -55,6 +55,7 @@ export function DrillChart({ data, color }: { data: { key: string; label: string
             borderRadius: 12,
             border: "none",
             fontSize: 13,
+            fontVariantNumeric: "tabular-nums",
             background: "var(--c-card)",
             color: "var(--c-label)",
             boxShadow: "0 10px 30px -8px rgb(0 0 0 / 0.3)",

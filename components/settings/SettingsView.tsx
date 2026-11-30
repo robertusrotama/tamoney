@@ -44,7 +44,7 @@ export function SettingsView({ panes }: { panes: Record<SettingsTab, ReactNode> 
   return (
     // The frame (nav, profile) is in the layout: these containers fill its grid.
     <>
-      <section className={`flex-col rounded-[24px] bg-card p-2 md:col-start-1 md:row-start-3 md:min-h-0 md:flex md:overflow-y-auto ${open ? "hidden" : "flex"}`}>
+      <section className={`flex-col rounded-[24px] bg-card p-2 md:col-start-1 md:row-start-2 md:min-h-0 md:flex md:overflow-y-auto ${open ? "hidden" : "flex"}`}>
         <div role="tablist" aria-orientation="vertical" className="flex flex-col gap-1">
           {TABS.map((x) => {
             const on = x.id === current.id;
@@ -75,16 +75,16 @@ export function SettingsView({ panes }: { panes: Record<SettingsTab, ReactNode> 
           })}
         </div>
       </section>
-      <div className={`md:col-start-1 md:row-start-4 md:block ${open ? "hidden" : ""}`}>
+      <div className={`md:col-start-1 md:row-start-3 md:block ${open ? "hidden" : ""}`}>
         <SignOutButton />
       </div>
 
-      <section className={`min-w-0 flex-col gap-3 rounded-[24px] bg-card p-3 md:col-start-2 md:row-span-4 md:row-start-1 md:flex md:min-h-0 md:p-4 ${open ? "flex" : "hidden"}`}>
+      <section className={`min-w-0 flex-col gap-3 rounded-[24px] bg-card p-3 md:col-start-2 md:row-span-3 md:row-start-1 md:flex md:min-h-0 md:p-4 ${open ? "flex" : "hidden"}`}>
         <div className="flex shrink-0 items-center gap-2 px-2 py-1 md:px-4 md:pt-3">
           <IconButton onClick={() => go(null)} aria-label={t("Kembali")} className="md:hidden">
             <Icon name="arrow_back" className="text-[20px]" />
           </IconButton>
-          <h1 className="text-[22px] leading-tight font-bold tracking-[-0.02em] md:text-[28px]">{t(current.label)}</h1>
+          <h1 className="font-display text-[28px] leading-[1.1] md:text-[34px]">{t(current.label)}</h1>
         </div>
         <motion.div key={current.id} {...enter} role="tabpanel" className="px-2 pb-2 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-4 md:pb-4">
           {panes[current.id]}

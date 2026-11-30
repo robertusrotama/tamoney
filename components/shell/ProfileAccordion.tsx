@@ -64,9 +64,9 @@ export function ProfileAccordion({
           {avatar}
         </motion.button>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[15px] leading-tight tracking-[-0.03em]">{name}</h1>
+          <h1 className="font-display truncate text-[16px] leading-tight">{name}</h1>
           <p className="sr-only">{t("Saldo total")}</p>
-          <Money value={balance} sensitive className="block text-[13px] leading-tight tracking-[-0.03em] whitespace-nowrap text-on-surface-variant" />
+          <Money value={balance} sensitive className="block text-[13px] leading-tight tracking-[-0.01em] whitespace-nowrap text-on-surface-variant" />
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <BalanceEye className="text-on-surface-variant hover:bg-surface-dim" />
@@ -113,6 +113,20 @@ export function ProfileAccordion({
           </motion.div>
         )}
       </AnimatePresence>
+    </section>
+  );
+}
+
+/** Desktop left-column balance card: total balance + privacy eye (profile & bell now live in the top-right header). */
+export function BalanceCard({ balance }: { balance: number }) {
+  const t = useT();
+  return (
+    <section className="flex items-center justify-between gap-3 rounded-[24px] bg-card px-5 py-4">
+      <div className="min-w-0">
+        <p className="text-[13px] text-on-surface-variant">{t("Saldo total")}</p>
+        <Money value={balance} sensitive className="font-display mt-0.5 block text-[26px] leading-tight tracking-[-0.02em] whitespace-nowrap" />
+      </div>
+      <BalanceEye className="text-on-surface-variant hover:bg-surface-dim" />
     </section>
   );
 }

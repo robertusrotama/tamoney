@@ -37,8 +37,8 @@ function Rise({ i = 0, children, className = "" }: { i?: number; children: React
 }
 
 const kicker = "text-[15px] font-semibold tracking-[0.08em] text-white/75 uppercase";
-const huge = "block text-[clamp(2.6rem,9vw,4.5rem)] leading-[1.02] font-black tracking-[-0.04em]";
-const big = "text-[clamp(1.9rem,6vw,2.75rem)] leading-tight font-extrabold tracking-[-0.03em]";
+const huge = "font-display block text-[clamp(3rem,10vw,5rem)] leading-[1.02] tabular-nums";
+const big = "font-display text-[clamp(2.2rem,6.5vw,3.2rem)] leading-[1.08] tabular-nums";
 
 /**
  * Rekap bulanan as full-screen stories: tap right / → for next, left / ← for back, auto-advances,
@@ -155,7 +155,7 @@ export function WrappedStory({ data, months }: { data: Wrapped; months: string[]
               <Rise i={4} className="mt-6 rounded-[20px] bg-black/20 p-4">
                 <p className="text-[15px] text-white/75">{t("Paling naik")}</p>
                 <p className={big}>{data.biggestRise.name}</p>
-                <p className="text-[17px] font-medium">+{formatRupiah(data.biggestRise.diff)}</p>
+                <p className="text-[17px] font-medium tabular-nums">+{formatRupiah(data.biggestRise.diff)}</p>
               </Rise>
             )}
           </>
@@ -221,7 +221,7 @@ export function WrappedStory({ data, months }: { data: Wrapped; months: string[]
               key={m}
               type="button"
               onClick={() => router.replace(`/rekap?bulan=${m}`)}
-              className={`rounded-full px-4 py-2 text-[15px] font-semibold ${m === data.month ? "bg-white text-black" : "bg-white/15 text-white hover:bg-white/25"}`}
+              className={`rounded-full px-4 py-2 text-[15px] font-semibold tabular-nums ${m === data.month ? "bg-white text-black" : "bg-white/15 text-white hover:bg-white/25"}`}
             >
               {monthName(m, { month: "short", year: "2-digit" })}
             </button>
@@ -289,7 +289,7 @@ export function WrappedStory({ data, months }: { data: Wrapped; months: string[]
           ))}
         </div>
         <div className="mt-3 flex items-center justify-between">
-          <p className="text-[15px] font-bold">TaMoney</p>
+          <p className="font-display text-[22px] leading-none">TaMoney</p>
           <button
             type="button"
             aria-label={t("Tutup")}

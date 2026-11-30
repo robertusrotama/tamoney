@@ -199,7 +199,7 @@ export function PosHero({ p, hue, note }: { p: PosUsage; hue: number; note?: str
 
       <motion.div ref={content} className="flex min-h-[200px] flex-col justify-between gap-6">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="min-w-0 text-[28px] leading-[1.1] font-bold tracking-[-0.02em] sm:text-[32px]">{p.group.name}</h3>
+          <h3 className="font-display min-w-0 text-[24px] leading-[1.12] sm:text-[28px]">{p.group.name}</h3>
           <span
             className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-white px-2.5 text-[13px] font-semibold"
             style={{ color: STATUS[p.level].color }}
@@ -211,7 +211,7 @@ export function PosHero({ p, hue, note }: { p: PosUsage; hue: number; note?: str
 
         <div className="max-w-[calc(100%-6.5rem)] sm:max-w-[60%]">
           <p className="text-[13px] text-white/80">{t("Terpakai")}</p>
-          <Money value={Math.max(0, p.used)} className="block text-[28px] leading-tight font-bold tracking-[-0.02em]" />
+          <Money value={Math.max(0, p.used)} className="font-display block text-[24px] leading-tight sm:text-[28px]" />
           <p className="mt-3 flex flex-wrap items-center gap-x-1.5 text-[13px] text-white/85 tabular-nums">
             <span>{t("dari")}</span>
             <Money value={p.limit} />
@@ -220,7 +220,7 @@ export function PosHero({ p, hue, note }: { p: PosUsage; hue: number; note?: str
               {p.left >= 0 ? t("Sisa") : t("Lebih")} <Money value={Math.abs(p.left)} />
             </span>
           </p>
-          {note && <p className="mt-1 text-[12px] leading-snug text-white/80">{note}</p>}
+          {note && <p className="mt-1 text-[12px] leading-snug text-white/80 tabular-nums">{note}</p>}
         </div>
       </motion.div>
 
