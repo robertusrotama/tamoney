@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Pengaturan · TaMoney" };
 
 /** The settings of one category: a grouped list on the inset surface of the right-hand card. */
 function Group({ children }: { children: ReactNode }) {
-  return <div className="divide-y divide-outline overflow-hidden rounded-[16px] bg-inset">{children}</div>;
+  return <div className="divide-y divide-outline overflow-hidden rounded-[14px] bg-inset">{children}</div>;
 }
 
 /** A setting: label + hint on the left, its control on the right (below on phones). */
@@ -36,7 +36,7 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
 
 function LinkRow({ href, icon, title, hint }: { href: string; icon: string; title: string; hint: string }) {
   return (
-    <Link href={href} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-dim">
+    <Link href={href} data-cursor="block" className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-on-surface/5 active:bg-on-surface/10 focus-visible:bg-on-surface/5 focus-visible:outline-none">
       <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-primary-container text-primary">
         <Icon name={icon} className="text-[20px]" filled />
       </span>

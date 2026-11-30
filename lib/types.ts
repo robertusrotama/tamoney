@@ -74,6 +74,8 @@ export type Bill = {
   id: string;
   name: string;
   icon: string;
+  logo_url: string | null;
+  cover_url: string | null;
   amount: number;
   category_id: string;
   wallet_id: string;
@@ -89,6 +91,7 @@ export type Goal = {
   id: string;
   name: string;
   icon: string;
+  cover_url: string | null;
   target: number;
   initial_amount: number;
   due_date: string | null;

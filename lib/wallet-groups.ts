@@ -23,6 +23,10 @@ export const walletGroup = (type: WalletType): WalletGroup =>
         : type === "cash" || type === "other"
           ? "other"
           : "saving";
+const GROUP_ORDER: WalletGroup[] = ["saving", "loan", "other", "investasi", "portofolio"];
+
+/** The order Dompet shows wallets in: tab by tab (Saving, Credits, Other, then the investments); inside a tab the order the user dragged them to is kept. */
+export const inDompetOrder = <T extends { type: WalletType }>(wallets: T[]): T[] => [...wallets].sort((a, b) => GROUP_ORDER.indexOf(walletGroup(a.type)) - GROUP_ORDER.indexOf(walletGroup(b.type)));
 export const isLoan = (type: WalletType) => walletGroup(type) === "loan";
 
 /** An Investasi Aktif wallet is worth its positions, so income, expense and transfers on it would change no balance: it is left out of Catat. */
@@ -43,8 +47,8 @@ export const walletTab = (v: string | null | undefined): WalletGroup => (v === "
 
 export type InvestTab = "investasi" | "portofolio" | "insight";
 
-/** ?tab= on Investasi: anything unknown opens Investasi. */
-export const investTab = (v: string | null | undefined): InvestTab => (v === "portofolio" || v === "insight" ? v : "investasi");
+/** ?tab= on Investasi: anything unknown opens Portofolio (the page's first tab). */
+export const investTab = (v: string | null | undefined): InvestTab => (v === "investasi" || v === "insight" ? v : "portofolio");
 
 /** Money you have: loans (credit limit, Pay Later) are not part of it. */
 export const totalBalance = (wallets: { type: WalletType; balance: number }[]) => wallets.reduce((s, w) => (isLoan(w.type) ? s : s + w.balance), 0);

@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { bankLogo } from "./bank-logos";
+import { isBrandLogoUrl } from "./brand-logo";
 import { parseRupiah } from "./money";
 import { SYMBOL_RE } from "./portfolio";
+import { isUnsplashUrl } from "./unsplash";
 
 const MAX_AMOUNT = 1_000_000_000_000;
 
@@ -97,12 +99,16 @@ export const salarySchema = z
     path: ["alloc"],
   });
 
+const optional = <T extends z.ZodType>(schema: T) => z.union([z.literal("").transform(() => null), schema]).optional().transform((v) => v ?? null);
+
 const name = (max: number, what: string) =>
   z.string().trim().min(1, { error: `Nama ${what} wajib diisi` }).max(max, { error: `Nama maksimal ${max} karakter` });
 
 export const billSchema = z.object({
   name: name(50, "tagihan"),
   icon: z.string().min(1).max(40),
+  logo_url: optional(z.string().trim().max(300).refine(isBrandLogoUrl, { error: "URL logo tidak valid" })),
+  cover_url: optional(z.string().trim().max(500).refine(isUnsplashUrl, { error: "URL foto tidak valid" })),
   amount: rupiah(1),
   category_id: id,
   wallet_id: id,
@@ -130,12 +136,11 @@ export const sellSchema = z.object({ holding_id: id, lots, price: rupiah(1), occ
 /** A correction of the position itself: no transfer, no change to buying power. */
 export const holdingEditSchema = z.object({ id, lots, avg_price: rupiah(1) });
 
-const optional = <T extends z.ZodType>(schema: T) => z.union([z.literal("").transform(() => null), schema]).optional().transform((v) => v ?? null);
-
 export const goalSchema = z
   .object({
     name: name(50, "goal"),
     icon: z.string().min(1).max(40),
+    cover_url: optional(z.string().trim().max(500).refine(isUnsplashUrl, { error: "URL foto tidak valid" })),
     target: rupiah(1),
     initial_amount: z.union([z.literal("").transform(() => 0), rupiah(0)]).default(0),
     due_date: optional(date),

@@ -51,6 +51,7 @@ export function FlipPanel({
           {front}
         </motion.div>
         <motion.div
+          data-catat-stage
           inert={!flipped}
           aria-hidden={!flipped}
           initial={false}

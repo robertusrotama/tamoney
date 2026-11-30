@@ -38,6 +38,8 @@ export type PlanningState = {
   current: PeriodView | null;
   bills: Bill[];
   goals: GoalWithProgress[];
+  /** Transfers tagged with a goal_id, newest first. */
+  goalTxs: GoalTx[];
   /** Expenses others still owe you ("Tagih ke teman"), oldest first. */
   owed: OwedItem[];
 };
@@ -78,12 +80,16 @@ export const getPlanningState = cache(async (sb: Supabase): Promise<PlanningStat
       .from("budget_periods")
       .select("id,month,start_date,salary,income_tx_id,budget_allocations(group_id,amount),transactions!budget_periods_income_tx_id_user_id_fkey(wallet_id)")
       .order("start_date"),
-    sb.from("bills").select("id,name,icon,amount,category_id,wallet_id,cadence,due_day,next_due,remind_days,auto_debit,archived_at").order("next_due"),
+    sb.from("bills").select("id,name,icon,logo_url,cover_url,amount,category_id,wallet_id,cadence,due_day,next_due,remind_days,auto_debit,archived_at").order("next_due"),
     sb
       .from("goals")
-      .select("id,name,icon,target,initial_amount,due_date,monthly_amount,wallet_id,source_wallet_id,achieved_at,archived_at,created_at")
+      .select("id,name,icon,cover_url,target,initial_amount,due_date,monthly_amount,wallet_id,source_wallet_id,achieved_at,archived_at,created_at")
       .order("created_at"),
-    sb.from("transactions").select("goal_id,kind,amount,wallet_id,to_wallet_id,goal_withdraw,occurred_at").not("goal_id", "is", null),
+    sb
+      .from("transactions")
+      .select("id,goal_id,kind,amount,wallet_id,to_wallet_id,goal_withdraw,note,occurred_at")
+      .not("goal_id", "is", null)
+      .order("occurred_at", { ascending: false }),
     sb.from("transactions").select("budget_period_id,amount").not("budget_period_id", "is", null),
     sb
       .from("transactions")
@@ -133,6 +139,7 @@ export const getPlanningState = cache(async (sb: Supabase): Promise<PlanningStat
     salaryWallet: rows.at(-1)?.transactions?.wallet_id ?? null,
     bills: (must(billRows) as Bill[]).map((b) => ({ ...b, amount: Number(b.amount) })),
     goals,
+    goalTxs,
     owed,
   };
   const current = last >= 0 ? await loadPeriodView(sb, base, last) : null;

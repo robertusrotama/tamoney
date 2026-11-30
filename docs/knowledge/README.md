@@ -42,6 +42,7 @@ Satu catatan per keputusan atau fakta proyek. Keputusan baru → catatan baru di
 - [[notif-push-autocatat]]
 - [[nav-tiga-menu]]
 - [[dompet-saving-loan-other]]
+- [[wallet-sort-order]]
 - [[liquid-glass-quick-liquid]]
 - [[audit-antislop-ui]] — audit design system vs skill antislop-ui (2026-11-05), daftar kerja P1–P3
 - [[performance-region]]
@@ -59,6 +60,8 @@ Satu catatan per keputusan atau fakta proyek. Keputusan baru → catatan baru di
 - [[lampiran-dan-validasi-catat]] — lampiran struk di Catat (bucket `tx-attachments`) + field wajib merah saat Simpan (2026-11-09)
 - [[dompet-investasi]] — menu Investasi: dompet pasif (RDN) + aktif (saham), beli/jual lewat transfer, harga Yahoo ±15 mnt (2026-11-09)
 - [[kartu-holo-dan-motif-figma]] — kartu Dompet gaya HoloCard (miring, kilau, putar, balik) + 6 motif artwork dari Figma (2026-11-07)
+- [[goals-kartu-foto-unsplash]] — Rencana → Goals: hapus Total terkumpul, kartu foto penuh + hero detail blur progresif dengan foto asli Unsplash (2026-11-30)
+- [[struk-cetak-catat]] — konfirmasi sukses Catat jadi struk tercetak keluar dari bawah ke atas (ikut tema, inline di panel kiri PC) (2026-11-30)
 
 ## Riwayat desain
 - Spec: `docs/superpowers/specs/2026-10-29-tamoney-fase1-2-design.md`

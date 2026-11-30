@@ -6,6 +6,8 @@ import { useRef, useState, type ReactNode } from "react";
 import { useT } from "@/components/I18n";
 import { useConfirm } from "@/components/ui/Confirm";
 import { Icon } from "@/components/ui/Icon";
+import { Money } from "@/components/ui/Money";
+import { BalanceEye } from "@/components/ui/Privacy";
 import { signOut } from "@/lib/actions/auth";
 import { BellButton, NoticePanel, useNotices, type Props as NoticeProps } from "./Notifications";
 
@@ -14,10 +16,19 @@ const item = "flex h-12 w-full items-center gap-3 rounded-[12px] px-3 text-[17px
 
 /**
  * The profile card as an accordion: the photo or the chevron opens Pengaturan and Keluar, the bell opens the notifications,
- * both right under the card (no popup, phone and desktop alike); one panel at a time. `avatar` and `children` (name, balance)
- * are server-rendered by ProfileCard.
+ * both right under the card (no popup, phone and desktop alike); one panel at a time. The card is always the slim row (small photo, name, total).
  */
-export function ProfileAccordion({ name, avatar, notices, children }: { name: string; avatar: ReactNode; notices: NoticeProps; children: ReactNode }) {
+export function ProfileAccordion({
+  name,
+  balance,
+  avatar,
+  notices,
+}: {
+  name: string;
+  balance: number;
+  avatar: ReactNode;
+  notices: NoticeProps;
+}) {
   const t = useT();
   const [panel, setPanel] = useState<"account" | "notices" | null>(null);
   const open = panel === "account";
@@ -41,19 +52,24 @@ export function ProfileAccordion({ name, avatar, notices, children }: { name: st
   return (
     <section className="rounded-[24px] bg-card">
       {dialog}
-      <div className="flex items-center gap-4 p-5 md:p-6">
+      <div className="flex items-center gap-3 p-3">
         <motion.button
           type="button"
           onClick={toggle}
           aria-expanded={open}
           aria-label={label}
           whileTap={{ scale: 0.94 }}
-          className="flex shrink-0 rounded-[24px] focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+          className="flex shrink-0 rounded-full focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
         >
           {avatar}
         </motion.button>
-        <div className="min-w-0 flex-1">{children}</div>
-        <div className="flex shrink-0 items-center gap-1 self-start">
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-[15px] leading-tight tracking-[-0.03em]">{name}</h1>
+          <p className="sr-only">{t("Saldo total")}</p>
+          <Money value={balance} sensitive className="block text-[13px] leading-tight tracking-[-0.03em] whitespace-nowrap text-on-surface-variant" />
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <BalanceEye className="text-on-surface-variant hover:bg-surface-dim" />
           <BellButton count={count} open={panel === "notices"} onClick={() => setPanel((p) => (p === "notices" ? null : "notices"))} />
           <button
             type="button"

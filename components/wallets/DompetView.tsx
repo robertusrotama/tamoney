@@ -3,19 +3,18 @@
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { dayHeader } from "@/components/analytics/AnalyticsView";
 import { useLocale, useT } from "@/components/I18n";
 import { TxActions } from "@/components/transactions/TxActions";
 import { TxCard, useOpenRow } from "@/components/transactions/TxCard";
 import { Button, IconButton } from "@/components/ui/Button";
-import { useConfirm } from "@/components/ui/Confirm";
 import { Dialog, useDialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FormError } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
-import { revealCard, setWalletArchived } from "@/lib/actions/wallets";
+import { deleteWallet, reorderWallets, revealCard, setWalletArchived } from "@/lib/actions/wallets";
 import type { CardData } from "@/lib/card-crypto";
 import type { CardNetwork } from "@/lib/card-network";
 import { groupTxs } from "@/lib/drilldown";
@@ -28,11 +27,16 @@ import { FlipPanel } from "@/components/ui/FlipPanel";
 import { FlipCard } from "./FlipCard";
 import { InvestInsight } from "./InvestInsight";
 import { Portfolio } from "./Portfolio";
+import { useMedia } from "@/components/ui/useMedia";
+import { SortableCard } from "./SortableCard";
 import { WALLET_ICON } from "./style";
 import { useQuotes } from "./useQuotes";
 import { CARD_H, WalletBack, WalletFace } from "./WalletFace";
 import { WalletForm } from "./WalletForm";
 
+const MINI = 0.62; // phone: the cards are scaled down to this and laid out in a row
+const MINI_W = 200; // px, width of one small card
+const MINI_STEP = 76; // phone: how much of each card behind the front one shows, side by side
 const STRIP = 52; // how much of each card behind the front one shows in the stack
 const enter = { initial: { opacity: 0, y: 14, scale: 0.98 }, animate: { opacity: 1, y: 0, scale: 1 }, transition: { type: "spring", bounce: 0, duration: 0.4 } } as const;
 const RECENT = 30; // transactions listed under the open card
@@ -84,7 +88,7 @@ export function DompetView({
   const locale = useLocale();
   const inv = scope === "investasi";
   const param = useSearchParams().get("tab");
-  // Dompet: ?tab= is saving | loan | other. Investasi: investasi | portofolio | insight (insight lists every investment wallet and shows no card).
+  // Dompet: ?tab= is saving | loan | other. Investasi: portofolio | investasi | insight (insight lists every investment wallet and shows no card).
   const tab: string = inv ? investTab(param) : walletTab(param);
   const insightTab = inv && tab === "insight";
   const setTab = (v: string) => {
@@ -94,12 +98,21 @@ export function DompetView({
   };
   const isInvest = (w: Wallet) => walletGroup(w.type) === "investasi" || walletGroup(w.type) === "portofolio";
   const shown = wallets.filter((w) => (insightTab ? isInvest(w) : walletGroup(w.type) === tab));
+  // Drag-to-sort: the order dragged so far shows at once; the server keeps it (a wallet not in it stays after, in the server's order).
+  const phone = useMedia("(max-width: 767px)");
+  const [order, setOrder] = useState<string[]>([]);
+  const latest = useRef<string[]>([]);
+  const rank = (wid: string) => {
+    const i = order.indexOf(wid);
+    return i < 0 ? 1e9 : i;
+  };
+  const list = [...shown].sort((a, b) => rank(a.id) - rank(b.id));
   const archivedHere = archived.filter((w) => isInvest(w) === inv);
   const formTypes = inv ? [...GROUP_TYPES.investasi, ...GROUP_TYPES.portofolio] : DOMPET_TYPES;
   const addTab = (insightTab ? "investasi" : tab) as WalletGroup;
   const insight = inv ? investmentInsight(wallets, holdings) : null;
   const [pick, setPick] = useState<string | null>(null);
-  const picked = insightTab ? null : (shown.find((w) => w.id === pick) ?? shown[0] ?? null);
+  const picked = insightTab ? null : (list.find((w) => w.id === pick) ?? list[0] ?? null);
   const id = picked?.id ?? null;
 
   // An active investment wallet: its positions, priced live while the page is open, decide what the card shows.
@@ -114,6 +127,13 @@ export function DompetView({
   const [seen, setSeen] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [, start] = useTransition();
+  const move = (wid: string, to: number) => {
+    const ids = list.map((w) => w.id).filter((x) => x !== wid);
+    ids.splice(to, 0, wid);
+    latest.current = ids;
+    setOrder(ids);
+  };
+  const saveOrder = () => start(() => void reorderWallets(latest.current));
   // Another card is open: forget the previous one's turned state and revealed details (adjusted during render).
   if (id !== seen) {
     setSeen(id);
@@ -145,15 +165,17 @@ export function DompetView({
     return () => document.removeEventListener("keydown", onKey);
   }, [adding]);
 
-  const [confirm, confirmDialog] = useConfirm();
-  const archive = async () => {
+  const [removing, setRemoving] = useState(false);
+  const archive = () => {
     if (!current) return;
-    const ok = await confirm({
-      title: t("Arsipkan {name}?", { name: current.name }),
-      message: t("Dompet disembunyikan dari pilihan dan total saldo. Riwayat transaksinya tetap tersimpan dan bisa dipulihkan kapan saja."),
-      confirmLabel: t("Arsipkan"),
-    });
-    if (ok) start(() => void setWalletArchived(current.id, true));
+    setRemoving(false);
+    start(() => void setWalletArchived(current.id, true));
+  };
+  const remove = async () => {
+    if (!current) return;
+    setRemoving(false);
+    const res = await deleteWallet(current.id);
+    setError(res.error);
   };
 
   const row = useOpenRow();
@@ -168,8 +190,8 @@ export function DompetView({
     : null;
   const tabs: { value: string; label: string }[] = inv
     ? [
-        { value: "investasi", label: t("Investasi") },
         { value: "portofolio", label: t("Portofolio") },
+        { value: "investasi", label: t("Investasi") },
         { value: "insight", label: t("Insight") },
       ]
     : [
@@ -222,27 +244,37 @@ export function DompetView({
               </EmptyState>
             ) : (
               // negative margin + padding: room inside the scrolling box for the lifted card and its shadow, so neither is cut off
-              <div className="-mx-5 -mt-3 -mb-8 flex flex-col px-5 pt-3 pb-8 md:min-h-0 md:flex-1 md:overflow-y-auto [&>*]:shrink-0">
-                {shown.map((w, i) => (
-                  <motion.button
-                    key={w.id}
-                    type="button"
-                    onClick={() => {
-                      setPick(w.id);
-                      if (insightTab) setTab(walletGroup(w.type)); // from the Insight tab, a card opens in its own tab
-                    }}
-                    aria-pressed={w.id === id}
-                    aria-label={t("Buka kartu {name}", { name: w.name })}
-                    animate={{ y: w.id === id ? -8 : 0 }}
-                    whileHover={{ y: -8 }}
-                    whileTap={{ scale: 0.98 }}
-                    transition={{ type: "spring", bounce: 0, duration: 0.3 }}
-                    style={{ zIndex: i + 1, marginBottom: i < shown.length - 1 ? STRIP - CARD_H : 0 }}
-                    className="relative w-full rounded-[16px] text-left outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  >
-                    <WalletFace wallet={w} card={masked(w)} network={networks[w.id]} />
-                  </motion.button>
-                ))}
+              <div className="-mx-5 -mt-3 -mb-8 flex flex-col overflow-x-auto px-5 pt-3 pb-8 md:overflow-x-visible md:min-h-0 md:flex-1 md:overflow-y-auto [&>*]:shrink-0">
+                <div className={phone ? "flex w-max flex-row pr-5" : "flex flex-col"}>
+                  {list.map((w, i) => (
+                    <SortableCard key={w.id} id={w.id} index={i} count={list.length} step={phone ? MINI_STEP : STRIP} axis={phone ? "x" : "y"} onMove={move} onDrop={saveOrder} style={phone ? { zIndex: i + 1, width: MINI_W, flexShrink: 0, marginRight: i < list.length - 1 ? MINI_STEP - MINI_W : 0 } : { zIndex: i + 1, marginBottom: i < list.length - 1 ? STRIP - CARD_H : 0 }}>
+                      <motion.button
+                        type="button"
+                        onClick={() => {
+                          setPick(w.id);
+                          if (insightTab) setTab(walletGroup(w.type)); // from the Insight tab, a card opens in its own tab
+                        }}
+                        aria-pressed={w.id === id}
+                        aria-label={t("Buka kartu {name}", { name: w.name })}
+                        animate={{ y: w.id === id ? -8 : 0 }}
+                        whileHover={{ y: -8 }}
+                        whileTap={{ scale: 0.98 }}
+                        transition={{ type: "spring", bounce: 0, duration: 0.3 }}
+                        className="relative block w-full rounded-[16px] text-left outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      >
+                        {phone ? (
+                          <div style={{ height: CARD_H * MINI }}>
+                            <div style={{ width: MINI_W / MINI, transform: `scale(${MINI})`, transformOrigin: "top left" }}>
+                              <WalletFace wallet={w} card={masked(w)} network={networks[w.id]} />
+                            </div>
+                          </div>
+                        ) : (
+                          <WalletFace wallet={w} card={masked(w)} network={networks[w.id]} />
+                        )}
+                      </motion.button>
+                    </SortableCard>
+                  ))}
+                </div>
               </div>
             )}
           </>
@@ -250,12 +282,15 @@ export function DompetView({
       />
       <div className="hidden md:col-start-1 md:row-start-4 md:block">
         <motion.button
+          // Two separate buttons: the click that opens the form must not turn into a submit of it (it would save at once).
+          key={adding ? "save" : "add"}
           // while the card is turned over this saves the form inside it (the form has no button of its own)
           {...(adding
             ? { type: "submit" as const, form: "wallet-form" }
             : {
                 type: "button" as const,
-                onClick: () => {
+                onClick: (e: React.MouseEvent) => {
+                  e.preventDefault();
                   setOpens((n) => n + 1);
                   setAdding(true);
                 },
@@ -294,15 +329,27 @@ export function DompetView({
                     </Button>
                   )}
                   {current && (
-                    <Button size="sm" onClick={archive} aria-label={t("Arsipkan {name}", { name: current.name })}>
-                      {t("Arsipkan")}
+                    <Button size="sm" onClick={() => setRemoving(true)} aria-label={t("Hapus {name}", { name: current.name })}>
+                      {t("Hapus")}
                     </Button>
                   )}
                 </div>
               </>
             )}
           </div>
-          {confirmDialog}
+          <Dialog open={removing} onClose={() => setRemoving(false)} title={t("Hapus {name}?", { name: current?.name ?? "" })}>
+            <p className="mb-5 text-[14px] text-on-surface-variant">
+              {t("Arsipkan menyembunyikan dompet dan menyimpan riwayatnya (bisa dipulihkan). Hapus permanen tidak bisa dibatalkan dan hanya bisa untuk dompet yang belum punya transaksi.")}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="tonal" onClick={archive}>
+                {t("Arsipkan")}
+              </Button>
+              <Button variant="destructive" onClick={remove}>
+                {t("Hapus permanen")}
+              </Button>
+            </div>
+          </Dialog>
 
           {insightTab ? (
             <InvestInsight insight={insight} wallets={wallets} />

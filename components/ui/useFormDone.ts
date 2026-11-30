@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useState, type FormEvent } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import type { ActionState } from "@/lib/actions/state";
 
 /**
@@ -15,9 +15,13 @@ export function useFormDone(action: (prev: ActionState, fd: FormData) => Promise
     setSeen(state);
     if (state.ok) setVersion((v) => v + 1);
   }
+  // onDone often is a fresh closure on every parent render; keying the effect on it would re-run a finished save's
+  // callback (closing the form again) on every re-render and on reopening a form that stayed mounted.
+  const done = useRef(onDone);
+  done.current = onDone;
   useEffect(() => {
-    if (state.ok) onDone?.();
-  }, [state, onDone]);
+    if (state.ok) done.current?.();
+  }, [state]);
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

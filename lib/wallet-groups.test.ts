@@ -49,8 +49,8 @@ describe("investTab", () => {
   it("accepts the three Investasi tabs", () => {
     expect([investTab("investasi"), investTab("portofolio"), investTab("insight")]).toEqual(["investasi", "portofolio", "insight"]);
   });
-  it("falls back to Investasi", () => {
-    expect([investTab(undefined), investTab(null), investTab(""), investTab("saving")]).toEqual(["investasi", "investasi", "investasi", "investasi"]);
+  it("falls back to Portofolio", () => {
+    expect([investTab(undefined), investTab(null), investTab(""), investTab("saving")]).toEqual(["portofolio", "portofolio", "portofolio", "portofolio"]);
   });
 });
 

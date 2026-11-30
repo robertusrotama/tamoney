@@ -17,17 +17,17 @@ export const fieldClass =
 export const inputClass = fieldClass;
 
 /** `info` = help text behind an ⓘ tooltip next to the label. `error` = what is missing: red outline round the control and the message under it. */
-export function Field({ label, children, hint, info, error }: { label: string; children: ReactNode; hint?: string; info?: string; error?: string }) {
+export function Field({ label, children, hint, info, error, bare }: { label: string; children: ReactNode; hint?: string; info?: string; error?: string; /** no label row (the control says what it is itself); `label` still names it for screen readers */ bare?: boolean }) {
   return (
     <label className="block space-y-1.5" data-invalid={error ? "" : undefined}>
-      <span className={`flex items-baseline justify-between px-1 text-[13px] font-medium ${error ? "text-negative" : "text-on-surface-variant"}`}>
+      <span className={bare ? "sr-only" : `flex items-baseline justify-between px-1 text-[13px] font-medium ${error ? "text-negative" : "text-on-surface-variant"}`}>
         <span className="flex items-center gap-1">
           {label}
           {info && <InfoTip text={info} />}
         </span>
         {hint && <span className="font-normal">{hint}</span>}
       </span>
-      <span className={error ? "block rounded-[14px] ring-2 ring-negative" : "contents"}>{children}</span>
+      <span className={error ? `block ${bare ? "rounded-full" : "rounded-[14px]"} ring-2 ring-negative` : "contents"}>{children}</span>
       {error && (
         <span role="alert" className="block px-1 text-[13px] text-negative">
           {error}

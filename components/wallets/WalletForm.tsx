@@ -141,7 +141,10 @@ export function WalletForm({
               </Field>
               <div className="grid grid-cols-2 gap-3">
                 <Field label={t("Berlaku hingga")}>
-                  <Input name="card_expiry" inputMode="numeric" autoComplete="off" placeholder="BB/TT" maxLength={5} />
+                  <Input name="card_expiry" inputMode="numeric" autoComplete="off" placeholder="BB/TT" maxLength={5} onChange={(e) => {
+                    const d = e.target.value.replace(/\D/g, "").slice(0, 4);
+                    e.target.value = d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
+                  }} />
                 </Field>
                 <Field label={t("Nama di kartu")}>
                   <Input name="card_holder" autoComplete="off" maxLength={40} placeholder={t("Opsional")} />

@@ -17,6 +17,7 @@ export function DateField({
   today,
   label,
   max,
+  round,
   onChange,
 }: {
   name: string;
@@ -24,6 +25,7 @@ export function DateField({
   today: string;
   label?: string;
   max?: string | null;
+  round?: boolean;
   onChange?: (d: string) => void;
 }) {
   const t = useT();
@@ -40,6 +42,7 @@ export function DateField({
       <input type="hidden" name={name} value={value} />
       <Popover
         variant="field"
+        round={round}
         width={300}
         ariaLabel={label ? `${label}: ${nice(value)}` : undefined}
         label={

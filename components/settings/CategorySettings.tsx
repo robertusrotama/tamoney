@@ -56,7 +56,7 @@ function CategoryRow({ c, open, onToggle }: { c: Category; open: boolean; onTogg
   return (
     <div>
       {dialog}
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-dim focus-visible:bg-surface-dim focus-visible:outline-none">
+      <button type="button" onClick={onToggle} aria-expanded={open} data-cursor="block" className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-on-surface/5 active:bg-on-surface/10 focus-visible:bg-on-surface/5 focus-visible:outline-none">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-primary-container text-primary">
           <Icon name={c.icon} className="text-[20px]" />
         </span>

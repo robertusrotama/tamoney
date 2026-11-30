@@ -7,6 +7,7 @@ import { portfolioSummary } from "./portfolio";
 import type { Supabase } from "./supabase/server";
 import type { Profile } from "@/components/ui/Avatar";
 import type { Category, Holding, Tx, Wallet } from "./types";
+import { inDompetOrder } from "./wallet-groups";
 
 export type TxWithCategory = Tx & { category_name: string | null; category_icon: string | null };
 
@@ -27,11 +28,11 @@ export const getHoldings = cache(async (sb: Supabase): Promise<Holding[]> =>
 
 // cache(): layout and page ask for the same data in one request; arguments must be primitives/same refs.
 export const getWallets = cache(async (sb: Supabase, includeArchived = false): Promise<Wallet[]> => {
-  let q = sb.from("wallets").select("id,name,type,initial_balance,archived_at,color,pattern,logo,card_last4,credit_limit,funding_wallet_id").order("created_at");
+  let q = sb.from("wallets").select("id,name,type,initial_balance,archived_at,color,pattern,logo,card_last4,credit_limit,funding_wallet_id").order("sort_order").order("created_at");
   if (!includeArchived) q = q.is("archived_at", null);
   const [wallets, balances, holdings] = await Promise.all([q, sb.from("wallet_balances").select("wallet_id,balance"), getHoldings(sb)]);
   const byId = new Map(must(balances).map((b) => [b.wallet_id as string, Number(b.balance)]));
-  return must(wallets).map((w) => {
+  return inDompetOrder(must(wallets)).map((w) => {
     // An Investasi Aktif wallet is worth its positions (last known prices), not what the transfers into it add up to.
     const stock = w.type === "stock" ? portfolioSummary(holdings.filter((h) => h.wallet_id === w.id)) : null;
     return {

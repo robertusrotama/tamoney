@@ -59,13 +59,14 @@ export async function saveTransaction(_: ActionState, fd: FormData): Promise<Act
   const t = parsed.data;
   const { supabase, user } = await requireUser();
 
-  const [prev, category] = await Promise.all([
+  const [prev, category, activeWallets] = await Promise.all([
     existing(supabase, fd.get("id")),
     supabase.from("categories").select("kind").eq("id", t.category_id).maybeSingle(),
+    getActiveWalletIds(supabase),
   ]);
   if (fd.get("id") && (!prev || prev.kind === "transfer")) return { error: "Transaksi tidak ditemukan" };
   if (category.data?.kind !== t.kind) return { error: "Kategori tidak sesuai jenis transaksi" };
-  const err = walletError([t.wallet_id], await getActiveWalletIds(supabase), prev ? [prev.wallet_id] : []);
+  const err = walletError([t.wallet_id], activeWallets, prev ? [prev.wallet_id] : []);
   if (err) return { error: err };
 
   // Lampiran: the ones kept (only those the row already has) plus the new files.
@@ -97,7 +98,7 @@ export async function saveTransaction(_: ActionState, fd: FormData): Promise<Act
 
 export async function saveTransfer(_: ActionState, fd: FormData): Promise<ActionState> {
   const { supabase } = await requireUser();
-  const prev = await existing(supabase, fd.get("id"));
+  const [prev, activeWallets] = await Promise.all([existing(supabase, fd.get("id")), getActiveWalletIds(supabase)]);
   // An edited goal transfer stays tagged with its goal (the edit form doesn't post goal_id).
   const goalId = fd.get("goal_id") ? String(fd.get("goal_id")) : (prev?.goal_id ?? null);
   const parsed = transferSchema.safeParse({ ...Object.fromEntries(fd), goal_id: goalId ?? undefined });
@@ -105,7 +106,7 @@ export async function saveTransfer(_: ActionState, fd: FormData): Promise<Action
   const t = parsed.data;
 
   if (fd.get("id") && prev?.kind !== "transfer") return { error: "Transaksi tidak ditemukan" };
-  const err = walletError([t.wallet_id, t.to_wallet_id], await getActiveWalletIds(supabase), prev ? [prev.wallet_id, prev.to_wallet_id] : []);
+  const err = walletError([t.wallet_id, t.to_wallet_id], activeWallets, prev ? [prev.wallet_id, prev.to_wallet_id] : []);
   if (err) return { error: err };
 
   // Setor/Tarik on a goal: the transfer must touch the goal's own wallet.

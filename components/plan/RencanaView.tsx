@@ -1,26 +1,26 @@
 "use client";
 
 import { motion } from "motion/react";
+import { CARD_COLORS } from "@/components/wallets/style";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { dayHeader } from "@/components/analytics/AnalyticsView";
-import { Alert } from "@/components/ui/Alert";
 import { BillDetail } from "@/components/bills/BillDetail";
 import { BillDialog, BillForm } from "@/components/bills/BillForm";
-import { PeriodPicker, PosRow } from "@/components/budget/PosRow";
+import { PosHero, POS_TONES } from "@/components/plan/PosHero";
 import {
   DeleteSalaryButton,
   nextSalaryMonth,
   SalaryButton,
   SalaryForm,
 } from "@/components/budget/SalaryForm";
-import { GoalCard, Ring } from "@/components/goals/GoalList";
+import { GoalCard, GoalPhotoCard } from "@/components/goals/GoalList";
 import { GoalDialog, GoalForm } from "@/components/goals/GoalForm";
 import { useLocale, useT } from "@/components/I18n";
 import { TxActions } from "@/components/transactions/TxActions";
 import { TxCard, useOpenRow } from "@/components/transactions/TxCard";
-import { Button } from "@/components/ui/Button";
+import { Button, IconButton } from "@/components/ui/Button";
 import { Dialog, useDialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FlipPanel } from "@/components/ui/FlipPanel";
@@ -28,10 +28,10 @@ import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { setBillArchived } from "@/lib/actions/bills";
 import { setGoalArchived } from "@/lib/actions/goals";
-import { dueLabel, dueStatus } from "@/lib/bills";
+import { dueLabel, dueStatus, monthTotal } from "@/lib/bills";
 import type { PosUsage } from "@/lib/budget";
 import { groupTxs } from "@/lib/drilldown";
-import type { GoalWithProgress } from "@/lib/goals";
+import type { GoalTx, GoalWithProgress } from "@/lib/goals";
 import { formatRupiah } from "@/lib/money";
 import { planTab, type PlanTab } from "@/lib/plan-tab";
 import type { PosDetail } from "@/lib/pos-detail";
@@ -75,12 +75,6 @@ export type BudgetData = {
   details: Record<string, PosDetail>;
 };
 
-const days = (a: string, b: string) =>
-  Math.round(
-    (new Date(`${b}T00:00:00Z`).getTime() -
-      new Date(`${a}T00:00:00Z`).getTime()) /
-      86_400_000,
-  );
 const shortDate = (d: string, locale: string) =>
   new Intl.DateTimeFormat(locale, {
     day: "numeric",
@@ -89,46 +83,112 @@ const shortDate = (d: string, locale: string) =>
   }).format(new Date(`${d}T00:00:00Z`));
 const RECENT = 40; // transactions listed under a pos
 
-/** A list row you press to open its detail on the right; the open one is tinted. */
-function Pick({
-  on,
-  label,
-  onPick,
-  children,
-}: {
-  on: boolean;
-  label: string;
-  onPick: () => void;
-  children: ReactNode;
-}) {
+/** Each pos gets its own hue (by position, so it stays the same between visits); over the limit the water turns red. */
+const POS_HUES = ["blue", "green", "orange", "purple", "pink", "teal", "indigo", "red"] as const;
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+/** The period at a glance, small: what is left, what is safe per day, and used of salary. */
+function BudgetSummary({ budget, actions }: { budget: BudgetData; actions: ReactNode }) {
+  const t = useT();
+  const router = useRouter();
+  // periodOptions run newest first: the next index is the month before.
+  const at = budget.periodOptions.findIndex((o) => o.value === budget.month);
+  const go = (i: number) => router.push(`/rencana?tab=budget&periode=${budget.periodOptions[i].value}`);
   return (
-    <motion.button
-      type="button"
-      onClick={onPick}
-      aria-pressed={on}
-      aria-label={label}
-      whileTap={{ scale: 0.98 }}
-      transition={{ type: "spring", bounce: 0, duration: 0.3 }}
-      className={`w-full overflow-hidden rounded-[16px] text-left outline-none focus-visible:ring-2 focus-visible:ring-primary ${on ? "bg-primary-container" : "bg-inset"}`}
-    >
-      {children}
-    </motion.button>
+    <div className="rounded-[16px] bg-inset px-4 py-3">
+      <div className="flex items-center gap-1">
+        <h3 className="shrink-0 pr-1 text-[17px] font-semibold whitespace-nowrap">{budget.monthLabel}</h3>
+        <IconButton className="size-7!" aria-label={t("Bulan sebelumnya")} disabled={at < 0 || at >= budget.periodOptions.length - 1} onClick={() => go(at + 1)}>
+          <Icon name="chevron_left" className="text-[18px]" />
+        </IconButton>
+        <IconButton className="size-7!" aria-label={t("Bulan berikutnya")} disabled={at <= 0} onClick={() => go(at - 1)}>
+          <Icon name="chevron_right" className="text-[18px]" />
+        </IconButton>
+        <div className="ml-auto flex shrink-0 items-center gap-1">{actions}</div>
+      </div>
+      <div className="mt-2 flex items-baseline justify-between gap-3">
+        <span className="text-[13px] text-on-surface-variant">{t("Sisa")}</span>
+        <Money
+          value={budget.leftover}
+          className={`text-[22px] leading-tight font-bold tracking-[-0.02em] ${budget.leftover < 0 ? "text-negative" : ""}`}
+        />
+      </div>
+      <dl className="mt-2 space-y-1 text-[13px]">
+        <div className="flex justify-between gap-3">
+          <dt className="text-on-surface-variant">{t("Terpakai")}</dt>
+          <dd className="font-medium tabular-nums">
+            <Money value={budget.spent} /> <span className="text-on-surface-variant">/ <Money value={budget.salary + budget.topup} /></span>
+          </dd>
+        </div>
+        {budget.running ? (
+          <div className="flex justify-between gap-3">
+            <dt className="text-on-surface-variant">{t("Aman per hari")}</dt>
+            <dd className="font-medium tabular-nums">
+              <Money value={budget.safePerDay} /> <span className="text-on-surface-variant">· {t("{n} hari", { n: budget.daysLeft })}</span>
+            </dd>
+          </div>
+        ) : (
+          <div className="flex justify-between gap-3">
+            <dt className="text-on-surface-variant">{t("Ditabung")}</dt>
+            <dd className="font-medium tabular-nums">
+              <Money value={budget.saved} />
+            </dd>
+          </div>
+        )}
+      </dl>
+      {!budget.running && budget.leftover > 0 && (
+        <Link href="/rencana?tab=goals" className="mt-2 flex items-center gap-1.5 rounded-[10px] bg-positive-container px-3 py-2 text-[13px] font-medium text-positive">
+          <span className="flex-1">{t("pindahkan ke goal")}</span>
+          <Icon name="chevron_right" className="text-[16px]" />
+        </Link>
+      )}
+    </div>
   );
 }
 
-const TILE = {
-  ok: "bg-primary-container text-primary",
-  warn: "bg-warning-container text-warning",
-  over: "bg-negative-container text-negative",
-  saved: "bg-positive-container text-positive",
-};
+/** Recurring bills at a glance (left column, matching BudgetSummary): remaining total this month and urgent count. */
+function BillsSummary({ bills, today }: { bills: Bill[]; today: string }) {
+  const t = useT();
+  const monthCost = monthTotal(bills, today.slice(0, 7));
+  const late = bills.filter((b) => dueStatus(b, today).kind === "late").length;
+  const soon = bills.filter((b) => dueStatus(b, today).kind === "soon").length;
 
-/** A budget pos as a square: its logo over its name. A row of squares you scroll sideways on phones, a 3-column grid on desktop. */
-function PosTile({
+  return (
+    <div className="shrink-0 rounded-[16px] bg-inset px-4 py-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-[13px] text-on-surface-variant">{t("Tagihan bulan ini")}</span>
+        <Money value={monthCost} className="text-[22px] leading-tight font-bold tracking-[-0.02em]" />
+      </div>
+      <dl className="mt-2 space-y-1 text-[13px]">
+        <div className="flex justify-between gap-3">
+          <dt className="text-on-surface-variant">{t("Tagihan aktif")}</dt>
+          <dd className="font-medium tabular-nums">{t("{n} tagihan", { n: bills.length })}</dd>
+        </div>
+        {(late > 0 || soon > 0) && (
+          <div className="flex justify-between gap-3">
+            <dt className="text-on-surface-variant">{t("Perlu perhatian")}</dt>
+            <dd className="flex items-center gap-2 font-medium tabular-nums">
+              {late > 0 && <span className="text-negative">{t("{n} terlambat", { n: late })}</span>}
+              {soon > 0 && <span className="text-warning">{t("{n} segera", { n: soon })}</span>}
+            </dd>
+          </div>
+        )}
+      </dl>
+    </div>
+  );
+}
+
+/**
+ * A budget pos as a small chip in its own color: logo, name, percent. The chip is a bar of water that fills left to right
+ * to the share of the limit used (eases in once, then follows the number). Over the limit it is full and red.
+ */
+function PosChip({
   on = false,
   label,
   icon,
   level,
+  pct,
+  hue = 0,
   onPick,
   href,
 }: {
@@ -136,24 +196,47 @@ function PosTile({
   label: string;
   icon: string;
   level?: PosUsage["level"];
+  /** share of the pos limit used, in percent */
+  pct?: number;
+  /** index into POS_HUES */
+  hue?: number;
   onPick?: () => void;
   href?: string;
 }) {
-  const cls = `flex aspect-square w-[92px] snap-start flex-col items-center justify-center gap-2 rounded-[16px] p-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-primary md:w-auto ${on ? "bg-primary-container" : "bg-inset"}`;
+  const [from, to] = CARD_COLORS[POS_HUES[hue % POS_HUES.length]];
+  const fill = Math.min(100, pct ?? 0);
+  // Like the pills in Catat: pastel with a deep text, the picked one solid with white text.
+  const style = level
+    ? on
+      ? { background: to, color: "#fff" }
+      : { background: `color-mix(in srgb, ${from} 14%, var(--c-card))`, color: to }
+    : undefined;
+  const water = on ? "rgb(255 255 255 / 0.28)" : `color-mix(in srgb, ${level === "over" ? "#ff453a" : from} 34%, transparent)`;
+  const cls = `relative isolate flex h-9 shrink-0 snap-start items-center gap-1.5 overflow-hidden rounded-full px-4 text-[15px] font-semibold whitespace-nowrap outline-none max-md:h-11 max-md:w-16 max-md:justify-center max-md:px-0 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card ${level ? "" : "bg-primary-container text-primary"}`;
   const body = (
     <>
-      <span
-        className={`flex size-10 shrink-0 items-center justify-center rounded-[12px] ${level ? TILE[level] : "bg-surface-dim text-on-surface-variant"}`}
-      >
-        <Icon name={icon} className="text-[22px]" filled />
-      </span>
-      <span className="line-clamp-2 w-full text-[13px] leading-tight break-words">
-        {label}
-      </span>
+      {level && (
+        <motion.span
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 left-0 -z-10 rounded-r-full"
+          style={{ background: water }}
+          initial={{ width: "0%" }}
+          animate={{ width: `${fill}%` }}
+          transition={{ duration: 0.9, ease: EASE }}
+        />
+      )}
+      <Icon name={icon} className="text-[17px] max-md:text-[22px]" filled />
+      <span className="max-md:hidden">{label}</span>
+      {level && pct !== undefined && (
+        <span className="flex items-center gap-0.5 text-[12px] font-medium tabular-nums opacity-80 max-md:hidden">
+          {level === "over" && <Icon name="warning" className="text-[12px]" filled />}
+          {pct}%
+        </span>
+      )}
     </>
   );
   return href ? (
-    <Link href={href} className={`${cls} hover:bg-surface-dim`}>
+    <Link href={href} aria-label={label} className={cls}>
       {body}
     </Link>
   ) : (
@@ -162,9 +245,10 @@ function PosTile({
       onClick={onPick}
       aria-pressed={on}
       aria-label={label}
-      whileTap={{ scale: 0.96 }}
-      transition={{ type: "spring", bounce: 0, duration: 0.3 }}
-      className={cls}
+      whileTap={{ scale: 0.94 }}
+      data-cursor="block"
+      className={`${cls} hover:brightness-95 dark:hover:brightness-125`}
+      style={style}
     >
       {body}
     </motion.button>
@@ -240,6 +324,7 @@ export function RencanaView({
   budget,
   salaryProps,
   goals,
+  goalTxs = [],
   bills,
   payments,
   wallets,
@@ -252,6 +337,7 @@ export function RencanaView({
   budget: BudgetData | null;
   salaryProps: SalaryProps;
   goals: GoalWithProgress[];
+  goalTxs?: GoalTx[];
   bills: Bill[];
   payments: BillPayment[];
   /** active wallets */
@@ -271,7 +357,17 @@ export function RencanaView({
     window.history.replaceState(null, "", `${window.location.pathname}?${sp}`);
   };
   const [pick, setPick] = useState<Partial<Record<PlanTab, string>>>({});
+  const [mobileGoalId, setMobileGoalId] = useState<string | null>(null);
+  const [mobileBillId, setMobileBillId] = useState<string | null>(null);
   const choose = (id: string) => setPick((p) => ({ ...p, [tab]: id }));
+  const openGoal = (id: string) => {
+    choose(id);
+    if (!window.matchMedia("(min-width: 48rem)").matches) setMobileGoalId(id);
+  };
+  const openBill = (id: string) => {
+    choose(id);
+    if (!window.matchMedia("(min-width: 48rem)").matches) setMobileBillId(id);
+  };
   const row = useOpenRow();
 
   // The add button turns the list card over into the form (desktop); `opens` gives every opening a fresh form.
@@ -294,13 +390,16 @@ export function RencanaView({
     .sort((a, b) => a.next_due.localeCompare(b.next_due));
   const goal =
     activeGoals.find((g) => g.id === pick.goals) ?? activeGoals[0] ?? null;
+  const mobileGoal = mobileGoalId ? activeGoals.find((g) => g.id === mobileGoalId) ?? null : null;
   const bill =
     activeBills.find((b) => b.id === pick.tagihan) ?? activeBills[0] ?? null;
+  const mobileBill = mobileBillId ? activeBills.find((b) => b.id === mobileBillId) ?? null : null;
   const pos =
     budget?.pos.find((p) => p.group.id === pick.budget) ??
     budget?.pos[0] ??
     null;
   const detail = pos && budget ? budget.details[pos.group.id] : null;
+  const posTone = POS_TONES[Math.max(0, budget?.pos.findIndex((x) => x.group.id === pos?.group.id) ?? 0) % POS_TONES.length];
   const walletName = (id: string) =>
     allWallets.find((w) => w.id === id)?.name ?? t("Diarsipkan");
 
@@ -338,6 +437,18 @@ export function RencanaView({
         ? t("Buat goal")
         : t("Tambah tagihan");
   const done = () => setAdding(false);
+  // Desktop turns the list card over into the form; on phones the hidden dialog button (data-add) opens it.
+  const startAdd = () => {
+    if (window.matchMedia("(min-width: 48rem)").matches) {
+      setOpens((n) => n + 1);
+      setAdding(true);
+    } else document.querySelector<HTMLElement>("[data-add]")?.click();
+  };
+  const addAction = (
+    <Button size="sm" onClick={startAdd} className="mt-3">
+      <Icon name="add" className="text-[18px]" /> {addLabel}
+    </Button>
+  );
   const back =
     opens === 0 ? null : tab === "budget" ? (
       <SalaryForm
@@ -366,70 +477,18 @@ export function RencanaView({
       />
     ) : null;
 
-  // Pos that went past their limit, warned about above the headline.
-  const over = budget?.pos.filter((p) => p.level === "over") ?? [];
-  const alert = over.length > 0 && (
-    <div className="mb-3">
-      <Alert
-        summary={
-          <>
-            {t("{n} pos melewati batas", { n: over.length })} · <Money value={over.reduce((a, p) => a + p.used - p.limit, 0)} />
-          </>
-        }
-      >
-        {over.map((p) => (
-          <p key={p.group.id}>
-            {t("Pos {name} melewati batas sebesar", { name: p.group.name })} <Money value={p.used - p.limit} />
-          </p>
-        ))}
-      </Alert>
-    </div>
-  );
-
   const summary = budget && (
-    <div className="rounded-[16px] bg-inset p-4 md:hidden">
-      {alert}
-      <p className="text-[13px] font-semibold text-on-surface-variant">
-        {budget.caption}
-      </p>
-      <Money
-        value={budget.leftover}
-        className={`block text-[clamp(2rem,1.5rem+2.5vw,2.75rem)] leading-tight font-bold tracking-[-0.03em] ${budget.leftover < 0 ? "text-negative" : ""}`}
-      />
-      <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          [
-            budget.topup ? t("Gaji + pemasukan") : t("Gaji"),
-            <Money key="g" value={budget.salary + budget.topup} />,
-          ],
-          [t("Terpakai"), <Money key="t" value={budget.spent} />],
-          budget.running
-            ? [t("Aman per hari"), <Money key="a" value={budget.safePerDay} />]
-            : [t("Periode"), t("Selesai")],
-          budget.running
-            ? [t("Hari tersisa"), t("{n} hari", { n: budget.daysLeft })]
-            : [t("Ditabung"), <Money key="d" value={budget.saved} />],
-        ].map(([k, v]) => (
-          <div key={k as string} className="rounded-[12px] bg-card px-3 py-2">
-            <dt className="text-[13px] text-on-surface-variant">{k}</dt>
-            <dd className="text-[17px] font-semibold tabular-nums">{v}</dd>
-          </div>
-        ))}
-      </dl>
-      {!budget.running && budget.leftover > 0 && (
-        <Link
-          href="/rencana?tab=goals"
-          className="mt-3 flex items-center gap-2 rounded-[12px] bg-positive-container px-3 py-2.5 text-[15px] font-medium text-positive"
-        >
-          <Icon name="savings" className="text-[20px]" filled />
-          <span className="flex-1">
-            {t("Sisa")} <Money value={budget.leftover} /> —{" "}
-            {t("pindahkan ke goal")}
-          </span>
-          <Icon name="chevron_right" className="text-[20px]" />
-        </Link>
-      )}
-    </div>
+    <BudgetSummary
+            budget={budget}
+            actions={
+              <>
+                <SalaryButton {...salaryProps} month={budget.month} variant="icon" label={t("Ubah gaji")}>
+                  <Icon name="edit" className="text-[20px]" />
+                </SalaryButton>
+                <DeleteSalaryButton periodId={budget.periodId} label={budget.monthLabel} />
+              </>
+            }
+          />
   );
 
   const list =
@@ -443,20 +502,22 @@ export function RencanaView({
       ) : (
         <>
           {summary}
-          <PeriodPicker value={budget.month} options={budget.periodOptions} />
-          <div className="-m-2 flex snap-x scroll-px-2 gap-2 overflow-x-auto p-2 md:grid md:min-h-0 md:flex-1 md:grid-cols-3 md:content-start md:overflow-x-visible md:overflow-y-auto [&>*]:shrink-0">
-            {budget.pos.map((p) => (
-              <PosTile
+          {/* phones: logos only, one row you slide sideways (the water fills each one left to right); desktop: pills that wrap */}
+          <div className="-m-1 flex snap-x scroll-px-1 content-start gap-2 overflow-x-auto p-1 pr-8 [mask-image:linear-gradient(to_right,black_calc(100%-32px),transparent)] md:min-h-0 md:flex-1 md:snap-none md:flex-wrap md:overflow-x-visible md:overflow-y-auto md:pr-1 md:[mask-image:none]">
+            {budget.pos.map((p, i) => (
+              <PosChip
                 key={p.group.id}
+                hue={i}
                 on={p.group.id === pos?.group.id}
                 label={p.group.name}
                 icon={p.group.icon}
                 level={p.level}
+                pct={p.pct}
                 onPick={() => choose(p.group.id)}
               />
             ))}
             {budget.unassigned > 0 && (
-              <PosTile
+              <PosChip
                 href="/pengaturan?tab=budget"
                 label={t("Belum masuk pos")}
                 icon="help"
@@ -473,30 +534,15 @@ export function RencanaView({
           </p>
         </EmptyState>
       ) : (
-        <div className="-m-2 flex flex-col gap-2 p-2 md:min-h-0 md:flex-1 md:overflow-y-auto [&>*]:shrink-0">
+        <div className="-m-2 grid grid-cols-2 content-start items-start gap-3 p-2 pb-12 md:min-h-0 md:flex-1 md:overflow-y-auto">
           {activeGoals.map((g) => (
-            <Pick
-              key={g.id}
-              on={g.id === goal?.id}
-              label={g.name}
-              onPick={() => choose(g.id)}
-            >
-              <span className="flex items-center gap-3 px-4 py-3">
-                <Ring value={g.saved / g.target} size={44}>
-                  <Icon
-                    name={g.icon}
-                    className="text-[18px] text-primary"
-                    filled
-                  />
-                </Ring>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[17px]">{g.name}</span>
-                  <span className="text-[13px] text-on-surface-variant tabular-nums">
-                    <Money value={g.saved} /> / <Money value={g.target} />
-                  </span>
-                </span>
-              </span>
-            </Pick>
+            <div key={g.id} className="shrink-0 even:translate-y-10">
+              <GoalPhotoCard
+                goal={g}
+                active={g.id === goal?.id}
+                onPick={() => openGoal(g.id)}
+              />
+            </div>
           ))}
         </div>
       )
@@ -507,38 +553,73 @@ export function RencanaView({
         </p>
       </EmptyState>
     ) : (
-      <div className="-m-2 flex flex-col gap-2 p-2 md:min-h-0 md:flex-1 md:overflow-y-auto [&>*]:shrink-0">
-        {activeBills.map((b) => {
-          const s = dueStatus(b, today);
-          return (
-            <Pick
-              key={b.id}
-              on={b.id === bill?.id}
-              label={b.name}
-              onPick={() => choose(b.id)}
-            >
-              <span className="flex items-center gap-3 px-4 py-3">
-                <span
-                  className={`flex size-9 shrink-0 items-center justify-center rounded-[10px] ${s.kind === "late" ? "bg-negative-container text-negative" : "bg-card text-primary"}`}
-                >
-                  <Icon name={b.icon} className="text-[20px]" filled />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[17px]">{b.name}</span>
-                  <span
-                    className={`text-[13px] ${s.kind === "late" ? "font-semibold text-negative" : "text-on-surface-variant"}`}
+      <>
+        <BillsSummary bills={activeBills} today={today} />
+        <div className="-m-2 grid grid-cols-2 content-start gap-2.5 p-2 md:min-h-0 md:flex-1 md:overflow-y-auto">
+          {activeBills.map((b) => {
+            const s = dueStatus(b, today);
+            const active = b.id === bill?.id;
+            return (
+              <motion.button
+                key={b.id}
+                type="button"
+                onClick={() => openBill(b.id)}
+                aria-pressed={active}
+                aria-label={b.name}
+                whileTap={{ scale: 0.97 }}
+                transition={{ type: "spring", bounce: 0, duration: 0.3 }}
+                data-cursor="block"
+                className={`flex min-h-[126px] flex-col justify-between rounded-[20px] p-3.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  active
+                    ? "bg-inset md:bg-primary-container md:ring-2 md:ring-primary/30"
+                    : "bg-inset hover:brightness-95 dark:hover:brightness-125"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  {b.logo_url ? (
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-white p-1.5 shadow-xs">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={b.logo_url} alt="" className="size-full object-contain" />
+                    </span>
+                  ) : (
+                    <span
+                      className={`flex size-9 shrink-0 items-center justify-center rounded-[12px] ${
+                        s.kind === "late"
+                          ? "bg-negative-container text-negative"
+                          : s.kind === "soon"
+                            ? "bg-warning-container text-warning"
+                            : "bg-card text-primary"
+                      }`}
+                    >
+                      <Icon name={b.icon} className="text-[19px]" filled />
+                    </span>
+                  )}
+                  {b.auto_debit && (
+                    <span className="rounded-full bg-card px-2 py-0.5 text-[11px] font-semibold text-primary">
+                      {t("Auto")}
+                    </span>
+                  )}
+                </div>
+                <div className="mt-3 min-w-0">
+                  <p className="truncate text-[15px] font-semibold">{b.name}</p>
+                  <p
+                    className={`mt-0.5 truncate text-[12px] ${
+                      s.kind === "late"
+                        ? "font-semibold text-negative"
+                        : s.kind === "soon"
+                          ? "font-semibold text-warning"
+                          : "text-on-surface-variant"
+                    }`}
                   >
-                    {s.kind === "later"
-                      ? shortDate(b.next_due, locale)
-                      : dueLabel(s)}
-                  </span>
-                </span>
-                <Money value={b.amount} className="text-[15px] font-semibold" />
-              </span>
-            </Pick>
-          );
-        })}
-      </div>
+                    {s.kind === "later" ? shortDate(b.next_due, locale) : dueLabel(s, t)}
+                  </p>
+                  <Money value={b.amount} className="mt-1 block text-[15px] font-bold" />
+                </div>
+              </motion.button>
+            );
+          })}
+        </div>
+      </>
     );
 
   const archivedGoals = goals.filter((g) => g.archived_at);
@@ -564,7 +645,7 @@ export function RencanaView({
                   aria-selected={o.value === tab}
                   onClick={() => setTab(o.value)}
                   whileTap={{ scale: 0.96 }}
-                  className="relative flex h-9 items-center rounded-full bg-inset px-4 text-[14px] font-medium focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                  className="relative flex h-9 items-center rounded-full bg-inset px-4 text-[14px] font-medium hover:brightness-95 dark:hover:brightness-125 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
                 >
                   {/* one blue pill that slides to the picked tab */}
                   {o.value === tab && (
@@ -590,18 +671,22 @@ export function RencanaView({
       <div className="sr-only md:hidden">{add}</div>
       <div className="hidden md:col-start-1 md:row-start-4 md:block">
         <motion.button
+          // Two separate buttons, not one that changes type: the click that opens the form must not become a submit of it
+          // (React re-renders inside the click, and the browser would then submit the just-opened, prefilled form: it saved at once).
+          key={adding ? "save" : "add"}
           // while the card is turned over this saves the form inside it (the form has no button of its own)
           {...(adding
             ? { type: "submit" as const, form: "plan-form" }
             : {
                 type: "button" as const,
-                onClick: () => {
+                onClick: (e: React.MouseEvent) => {
+                  e.preventDefault();
                   setOpens((n) => n + 1);
                   setAdding(true);
                 },
               })}
           whileTap={{ scale: 0.97 }}
-          className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-[15px] font-semibold text-on-primary"
+          className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-[15px] font-semibold text-on-primary hover:brightness-110"
         >
           {adding ? (
             t("Simpan")
@@ -614,126 +699,53 @@ export function RencanaView({
       </div>
 
       <div className="flex min-w-0 flex-col gap-4 md:col-start-2 md:row-span-4 md:row-start-1 md:min-h-0">
-        <section className="flex flex-col gap-3 rounded-[24px] bg-card p-3 md:min-h-0 md:flex-1 md:p-4">
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-2 py-1">
-            <h2 className="text-[18px] font-semibold tracking-[-0.01em]">
-              {tabs.find((o) => o.value === tab)!.label}
-            </h2>
-            {tab === "budget" && budget && (
-              <div className="flex items-center gap-2">
-                <SalaryButton
-                  {...salaryProps}
-                  month={budget.month}
-                  variant="tonal"
-                  size="sm"
-                >
-                  {t("Ubah gaji")}
-                </SalaryButton>
-                <DeleteSalaryButton
-                  periodId={budget.periodId}
-                  label={budget.monthLabel}
-                />
-              </div>
-            )}
-          </div>
+        <section
+          className={`flex flex-col overflow-hidden rounded-[24px] bg-card md:min-h-0 md:flex-1 ${
+            (tab === "goals" && goal) || (tab === "tagihan" && bill) ? "" : "gap-3 p-3 md:p-4"
+          } ${tab === "goals" || tab === "tagihan" ? "max-md:hidden" : ""}`}
+        >
+          {!((tab === "goals" && goal) || (tab === "tagihan" && bill)) && (
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-2 py-1">
+              <h2 className="text-[18px] font-semibold tracking-[-0.01em]">
+                {tabs.find((o) => o.value === tab)!.label}
+              </h2>
+            </div>
+          )}
 
           <div className="flex flex-col gap-3 md:min-h-0 md:flex-1 md:overflow-y-auto [&>*]:shrink-0">
             {tab === "budget" &&
               (budget && pos && detail ? (
                 <>
-                  <div className="rounded-[16px] bg-inset p-4 max-md:hidden">
-                    {alert}
-                    <p className="text-[13px] font-semibold text-on-surface-variant">
-                      {budget.caption}
-                    </p>
-                    <Money
-                      value={budget.leftover}
-                      className={`block text-[clamp(2rem,1.5rem+2.5vw,2.75rem)] leading-tight font-bold tracking-[-0.03em] ${budget.leftover < 0 ? "text-negative" : ""}`}
-                    />
-                    <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                      {[
-                        [
-                          budget.topup ? t("Gaji + pemasukan") : t("Gaji"),
-                          <Money
-                            key="g"
-                            value={budget.salary + budget.topup}
-                          />,
-                        ],
-                        [t("Terpakai"), <Money key="t" value={budget.spent} />],
-                        budget.running
-                          ? [
-                              t("Aman per hari"),
-                              <Money key="a" value={budget.safePerDay} />,
-                            ]
-                          : [t("Periode"), t("Selesai")],
-                        budget.running
-                          ? [
-                              t("Hari tersisa"),
-                              t("{n} hari", { n: budget.daysLeft }),
-                            ]
-                          : [
-                              t("Ditabung"),
-                              <Money key="d" value={budget.saved} />,
-                            ],
-                      ].map(([k, v]) => (
-                        <div
-                          key={k as string}
-                          className="rounded-[12px] bg-card px-3 py-2"
-                        >
-                          <dt className="text-[13px] text-on-surface-variant">
-                            {k}
-                          </dt>
-                          <dd className="text-[17px] font-semibold tabular-nums">
-                            {v}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                    {!budget.running && budget.leftover > 0 && (
-                      <Link
-                        href="/rencana?tab=goals"
-                        className="mt-3 flex items-center gap-2 rounded-[12px] bg-positive-container px-3 py-2.5 text-[15px] font-medium text-positive"
-                      >
-                        <Icon name="savings" className="text-[20px]" filled />
-                        <span className="flex-1">
-                          {t("Sisa")} <Money value={budget.leftover} /> —{" "}
-                          {t("pindahkan ke goal")}
-                        </span>
-                        <Icon name="chevron_right" className="text-[20px]" />
-                      </Link>
-                    )}
-                  </div>
 
-                  <div className="overflow-hidden rounded-[16px] bg-inset">
-                    <PosRow
-                      p={pos}
-                      note={
-                        pos.group.is_savings && budget.goalNeed > 0
-                          ? t(
-                              "Kebutuhan setoran goal {need} dari alokasi {limit}",
-                              {
-                                need: formatRupiah(budget.goalNeed),
-                                limit: formatRupiah(pos.limit),
-                              },
-                            )
-                          : undefined
-                      }
-                    />
-                  </div>
+                  <PosHero
+                    p={pos}
+                    hue={Math.max(0, budget.pos.findIndex((x) => x.group.id === pos.group.id))}
+                    note={
+                      pos.group.is_savings && budget.goalNeed > 0
+                        ? t("Kebutuhan setoran goal {need} dari alokasi {limit}", {
+                            need: formatRupiah(budget.goalNeed),
+                            limit: formatRupiah(pos.limit),
+                          })
+                        : undefined
+                    }
+                  />
 
                   {detail.breakdown.length > 0 && (
                     <div>
                       <h3 className="px-2 pb-2 text-[15px] font-semibold">
                         {t("Dipakai untuk")}
                       </h3>
-                      <ul className="overflow-hidden rounded-[16px] bg-inset">
+                      <ul className="overflow-hidden rounded-[20px] bg-inset">
                         {detail.breakdown.map((c) => (
                           <li
                             key={c.name}
                             className="flex items-center gap-3 border-b border-outline px-4 py-2.5 last:border-0"
                           >
-                            <span className="flex size-8 items-center justify-center rounded-[8px] bg-card text-on-surface-variant">
-                              <Icon name={c.icon} className="text-[19px]" />
+                            <span
+                              className="flex size-9 shrink-0 items-center justify-center rounded-[12px]"
+                              style={{ backgroundColor: `color-mix(in srgb, ${posTone[0]} 16%, var(--c-card))`, color: posTone[0] }}
+                            >
+                              <Icon name={c.icon} className="text-[19px]" filled />
                             </span>
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-[17px]">
@@ -742,6 +754,17 @@ export function RencanaView({
                               <span className="text-[13px] text-on-surface-variant">
                                 {t("{n} transaksi", { n: c.n })}
                               </span>
+                              {pos.used > 0 && (
+                                <span aria-hidden className="mt-1.5 block h-1 overflow-hidden rounded-full bg-on-surface/10">
+                                  <motion.span
+                                    className="block h-full rounded-full"
+                                    style={{ originX: 0, backgroundColor: posTone[0] }}
+                                    initial={{ scaleX: 0 }}
+                                    animate={{ scaleX: Math.min(1, c.total / pos.used) }}
+                                    transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+                                  />
+                                </span>
+                              )}
                             </span>
                             <span className="text-right">
                               <Money
@@ -760,42 +783,47 @@ export function RencanaView({
                     </div>
                   )}
 
-                  {detail.txs.length === 0 ? (
-                    <p className="px-2 py-6 text-center text-[13px] text-on-surface-variant">
-                      {t("Belum ada transaksi di pos ini")}
-                    </p>
-                  ) : (
-                    <div className="space-y-2">
-                      {groupTxs(
-                        detail.txs.slice(0, RECENT),
-                        "hari",
-                        "desc",
-                      ).map((g) => (
-                        <div key={g.key} className="space-y-2">
-                          <p className="px-2 pt-3 pb-1 text-[13px] text-on-surface-variant">
-                            {dayHeader(g.key, locale)}
-                          </p>
-                          {g.items.map((x) => (
-                            <TxCard
-                              key={x.id}
-                              tx={x}
-                              walletName={walletName}
-                              open={row.isOpen(x.id)}
-                              onToggle={() => row.toggle(x.id)}
-                              actions={
-                                <TxActions
-                                  tiles
-                                  tx={x}
-                                  allWallets={allWallets}
-                                  categories={categories}
-                                />
-                              }
-                            />
-                          ))}
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  <div>
+                    <h3 className="px-2 pb-2 text-[15px] font-semibold">
+                      {t("Transaksi")}
+                    </h3>
+                    {detail.txs.length === 0 ? (
+                      <p className="rounded-[16px] bg-inset px-4 py-6 text-center text-[13px] text-on-surface-variant">
+                        {t("Belum ada transaksi di pos ini")}
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {groupTxs(
+                          detail.txs.slice(0, RECENT),
+                          "hari",
+                          "desc",
+                        ).map((g) => (
+                          <div key={g.key} className="space-y-2">
+                            <p className="px-2 pt-3 pb-1 text-[13px] text-on-surface-variant">
+                              {dayHeader(g.key, locale)}
+                            </p>
+                            {g.items.map((x) => (
+                              <TxCard
+                                key={x.id}
+                                tx={x}
+                                walletName={walletName}
+                                open={row.isOpen(x.id)}
+                                onToggle={() => row.toggle(x.id)}
+                                actions={
+                                  <TxActions
+                                    tiles
+                                    tx={x}
+                                    allWallets={allWallets}
+                                    categories={categories}
+                                  />
+                                }
+                              />
+                            ))}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </>
               ) : (
                 <EmptyState
@@ -807,13 +835,16 @@ export function RencanaView({
                       "Gaji dibagi otomatis ke pos seperti Makanan, Rumah & Kost, dan Tabungan. Persentasenya bisa diatur di Pengaturan.",
                     )}
                   </p>
+                  {addAction}
                 </EmptyState>
               ))}
 
             {tab === "goals" &&
               (goal ? (
                 <GoalCard
+                  key={goal.id}
                   goal={goal}
+                  goalTxs={goalTxs}
                   wallets={wallets}
                   allWallets={allWallets}
                   payday={payday}
@@ -821,7 +852,10 @@ export function RencanaView({
                   today={today}
                 />
               ) : (
-                <EmptyState icon="flag" title={t("Belum ada goal")} />
+                <EmptyState icon="flag" title={t("Belum ada goal")}>
+                  <p className="max-w-sm text-[15px]">{t("Mis. Dana Darurat, liburan, atau DP rumah.")}</p>
+                  {addAction}
+                </EmptyState>
               ))}
 
             {tab === "tagihan" &&
@@ -836,10 +870,10 @@ export function RencanaView({
                   today={today}
                 />
               ) : (
-                <EmptyState
-                  icon="receipt_long"
-                  title={t("Belum ada tagihan")}
-                />
+                <EmptyState icon="receipt_long" title={t("Belum ada tagihan")}>
+                  <p className="max-w-sm text-[15px]">{t("Catat pengeluaran berulang seperti Netflix, kost, atau listrik.")}</p>
+                  {addAction}
+                </EmptyState>
               ))}
           </div>
         </section>
@@ -873,6 +907,51 @@ export function RencanaView({
           />
         )}
       </div>
+
+      {/* Phones: tapping a goal card slides open a full-screen detail page with full-bleed photo header + floating back button */}
+      <Dialog
+        open={tab === "goals" && !!mobileGoal}
+        onClose={() => setMobileGoalId(null)}
+        title={mobileGoal?.name ?? ""}
+        fullMobile
+        bareMobile
+      >
+        {mobileGoal && (
+          <GoalCard
+            key={mobileGoal.id}
+            goal={mobileGoal}
+            goalTxs={goalTxs}
+            wallets={wallets}
+            allWallets={allWallets}
+            payday={payday}
+            periodMonth={periodMonth}
+            today={today}
+            onBack={() => setMobileGoalId(null)}
+          />
+        )}
+      </Dialog>
+
+      {/* Phones: tapping a bill tile slides open a full-screen detail page matching Goals */}
+      <Dialog
+        open={tab === "tagihan" && !!mobileBill}
+        onClose={() => setMobileBillId(null)}
+        title={mobileBill?.name ?? ""}
+        fullMobile
+        bareMobile
+      >
+        {mobileBill && (
+          <BillDetail
+            key={mobileBill.id}
+            bill={mobileBill}
+            payments={payments}
+            wallets={wallets}
+            allWallets={allWallets}
+            categories={expense}
+            today={today}
+            onBack={() => setMobileBillId(null)}
+          />
+        )}
+      </Dialog>
     </>
   );
 }

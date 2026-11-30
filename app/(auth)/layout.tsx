@@ -5,7 +5,7 @@ import { todayWib } from "@/lib/reports";
 /** Split auth screen: form panel (logo pill, centered form, footer) + TaMoney visual panel on desktop. */
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
-    <main className="min-h-dvh bg-surface p-3 lg:p-4">
+    <main className="min-h-dvh bg-surface p-3 pt-[calc(0.75rem+env(safe-area-inset-top))] lg:p-4">
       <div className="mx-auto grid min-h-[calc(100dvh-1.5rem)] max-w-[1440px] gap-3 rounded-[32px] bg-card p-3 shadow-[0_1px_2px_rgb(0_0_0/0.04)] lg:min-h-[calc(100dvh-2rem)] lg:grid-cols-[minmax(440px,0.9fr)_1.1fr]">
         <section
           className="flex flex-col rounded-[24px] px-5 py-5 sm:px-10 lg:px-14"

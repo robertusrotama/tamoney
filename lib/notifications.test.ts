@@ -7,15 +7,15 @@ import type { Bill, BudgetGroup } from "./types";
 
 const today = "2026-10-26";
 const bill = (name: string, next_due: string): Bill => ({
-  id: name, name, icon: "bolt", amount: 350_000, category_id: "c", wallet_id: "bca", cadence: "monthly", due_day: 1, next_due, remind_days: 3, auto_debit: false, archived_at: null,
+  id: name, name, icon: "bolt", logo_url: null, cover_url: null, amount: 350_000, category_id: "c", wallet_id: "bca", cadence: "monthly", due_day: 1, next_due, remind_days: 3, auto_debit: false, archived_at: null,
 });
 const group: BudgetGroup = { id: "makan", name: "Makanan", icon: "restaurant", pct_bp: 1500, is_savings: false, sort: 2 };
 const pos = (p: Partial<PosUsage>): PosUsage => ({ group, limit: 1_000_000, used: 1_050_000, left: -50_000, pct: 105, level: "over", ...p });
 const goal = (p: Partial<GoalWithProgress>): GoalWithProgress => ({
-  id: "g", name: "Dana Darurat", icon: "savings", target: 24_000_000, initial_amount: 0, due_date: null, monthly_amount: 1_000_000, wallet_id: "jago",
+  id: "g", name: "Dana Darurat", icon: "savings", cover_url: null, target: 24_000_000, initial_amount: 0, due_date: null, monthly_amount: 1_000_000, wallet_id: "jago",
   source_wallet_id: "bca", achieved_at: null, archived_at: null, created_at: "", saved: 0, need: 1_000_000, depositedThisPeriod: 0, status: "tertinggal", ...p,
 });
-const empty: PlanningState = { today, payday: 25, periodStart: "2026-10-25", periodMonth: "2026-10-01", owed: [], groups: [], allGroups: [], periods: [], salaryWallet: null, current: null, bills: [], goals: [] };
+const empty: PlanningState = { today, payday: 25, periodStart: "2026-10-25", periodMonth: "2026-10-01", owed: [], groups: [], allGroups: [], periods: [], salaryWallet: null, current: null, bills: [], goals: [], goalTxs: [] };
 
 describe("buildNotifications", () => {
   const state: PlanningState = {

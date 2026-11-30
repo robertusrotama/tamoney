@@ -24,7 +24,7 @@ export function CatPet({ className = "" }: { className?: string }) {
   const t = useT();
   const reduce = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
-  const signals = useRef<CatSignals>({ poke: 0, tantrum: 0, still: false });
+  const signals = useRef<CatSignals>({ poke: 0, tantrum: 0, still: false, look: { x: 0, y: 0 } });
   const pokes = useRef<number[]>([]);
   const [visible, setVisible] = useState(false);
   // the bubble lives in <body> (fixed, above the cat) so the card around the cat can never clip it
@@ -43,6 +43,19 @@ export function CatPet({ className = "" }: { className?: string }) {
     const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting));
     io.observe(el);
     return () => io.disconnect();
+  }, []);
+
+  // the eyes follow the mouse anywhere on the page, not only over the cat
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const r = box.current?.getBoundingClientRect();
+      if (!r) return;
+      const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+      signals.current.look = { x: clamp((e.clientX - (r.left + r.width / 2)) / 350), y: clamp((e.clientY - (r.top + r.height * 0.4)) / 350) };
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onMove);
   }, []);
 
   useEffect(() => {
@@ -72,6 +85,7 @@ export function CatPet({ className = "" }: { className?: string }) {
       ref={box}
       role="button"
       tabIndex={0}
+      data-cursor="dot"
       aria-label={t("Colek kucing TaMoney")}
       onClick={poke}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && poke(e as unknown as React.MouseEvent)}

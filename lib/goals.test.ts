@@ -3,7 +3,7 @@ import { goalSign, goalStatus, monthlyNeed, paydaysUntil, periodNeed, saved, typ
 import type { Goal } from "./types";
 
 const goal = (p: Partial<Goal> = {}): Goal => ({
-  id: "g1", name: "Dana Darurat", icon: "savings", target: 24_000_000, initial_amount: 0, due_date: null, monthly_amount: null,
+  id: "g1", name: "Dana Darurat", icon: "savings", cover_url: null, target: 24_000_000, initial_amount: 0, due_date: null, monthly_amount: null,
   wallet_id: "jago", source_wallet_id: "bca", achieved_at: null, archived_at: null, created_at: "2026-10-01T00:00:00Z", ...p,
 });
 const tx = (p: Partial<GoalTx>): GoalTx => ({ goal_id: "g1", kind: "transfer", amount: 0, wallet_id: "bca", to_wallet_id: "jago", occurred_at: "2026-10-26T00:00:00Z", ...p });

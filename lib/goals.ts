@@ -5,12 +5,14 @@ import type { Goal, TxKind } from "./types";
 export type GoalStatus = "tercapai" | "tertinggal" | "sesuai";
 export type GoalWithProgress = Goal & { saved: number; need: number; depositedThisPeriod: number; status: GoalStatus };
 export type GoalTx = {
+  id?: string;
   goal_id: string | null;
   kind: TxKind;
   amount: number;
   wallet_id: string;
   to_wallet_id: string | null;
   goal_withdraw?: boolean;
+  note?: string | null;
   occurred_at: string;
 };
 

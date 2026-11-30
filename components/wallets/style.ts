@@ -85,3 +85,23 @@ export function cardStyle(w: { type: WalletType; color?: string | null; pattern?
 /** Yellow is the one hue where white text fails contrast; it gets dark text. */
 export const cardInk = (w: { type: WalletType; color?: string | null; pattern?: string | null }) =>
   w.color === "yellow" && !isArt(w.pattern) ? "text-black" : "text-white";
+
+/** Soft pastel tiles for categories: a flat tint with a deeper icon of the same hue (the tint is translucent, so it also sits well in dark mode). */
+const CATEGORY_TINTS = [
+  { bg: "rgb(255 59 48 / 0.16)", fg: "#e0443a" },
+  { bg: "rgb(255 149 0 / 0.17)", fg: "#d9820a" },
+  { bg: "rgb(255 204 0 / 0.22)", fg: "#b8920a" },
+  { bg: "rgb(52 199 89 / 0.17)", fg: "#2fa653" },
+  { bg: "rgb(48 190 176 / 0.18)", fg: "#1f9a8e" },
+  { bg: "rgb(10 132 255 / 0.15)", fg: "#2a7fe0" },
+  { bg: "rgb(94 92 230 / 0.15)", fg: "#5e5ce6" },
+  { bg: "rgb(175 82 222 / 0.16)", fg: "#a050d0" },
+  { bg: "rgb(255 55 95 / 0.15)", fg: "#e0436a" },
+] as const;
+
+/** A stable colour per category (from its icon), so each one is recognisable at a glance. */
+export function categoryTint(icon: string) {
+  let h = 0;
+  for (const ch of icon) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return CATEGORY_TINTS[h % CATEGORY_TINTS.length];
+}

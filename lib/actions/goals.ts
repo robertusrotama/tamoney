@@ -4,11 +4,20 @@ import { revalidatePath } from "next/cache";
 import { walletError } from "@/lib/guards";
 import { getActiveWalletIds } from "@/lib/queries";
 import { requireUser } from "@/lib/supabase/server";
+import { GOAL_ICON_QUERY, searchUnsplash } from "@/lib/unsplash";
 import { firstError, goalSchema } from "@/lib/validation";
 import { markAchieved } from "@/lib/goal-progress";
 import type { ActionState } from "./state";
 
 const FAILED = { error: "Gagal menyimpan, coba lagi" };
+
+async function pickDefaultCover(name: string, icon: string): Promise<string | null> {
+  const byName = await searchUnsplash(name, 1);
+  if (byName[0]?.url) return byName[0].url;
+  const fallbackQuery = GOAL_ICON_QUERY[icon] ?? "minimalist landscape";
+  const byIcon = await searchUnsplash(fallbackQuery, 1);
+  return byIcon[0]?.url ?? null;
+}
 
 export async function saveGoal(_: ActionState, fd: FormData): Promise<ActionState> {
   const parsed = goalSchema.safeParse(Object.fromEntries(fd));
@@ -23,8 +32,10 @@ export async function saveGoal(_: ActionState, fd: FormData): Promise<ActionStat
   const err = walletError(wallets, await getActiveWalletIds(supabase), prev ? ([prev.wallet_id, prev.source_wallet_id].filter(Boolean) as string[]) : []);
   if (err) return { error: err };
 
+  const cover_url = g.cover_url ?? (!id ? await pickDefaultCover(g.name, g.icon) : null);
+
   // A target raised above what is saved re-opens the goal; markAchieved sets it again when reached.
-  const row = { ...g, achieved_at: null };
+  const row = { ...g, cover_url, achieved_at: null };
   const { data, error } = id
     ? await supabase.from("goals").update(row).eq("id", String(id)).select("id").single()
     : await supabase.from("goals").insert(row).select("id").single();

@@ -236,6 +236,13 @@ export function AnalyticsView({
   const shownPage = Math.min(page, Math.max(1, pages));
   const visible = mobile ? sorted.slice(0, limit) : sorted.slice((shownPage - 1) * PER_PAGE, shownPage * PER_PAGE);
   const groups = groupTxs(visible, by === "tanggal" ? "hari" : "semua", dir);
+  // per-day in/out over every row of the period (not only the visible page), transfers left out
+  const dayTotals = new Map<string, { inc: number; exp: number }>();
+  if (by === "tanggal")
+    for (const g of groupTxs(sorted, "hari", dir)) {
+      const { income, expense } = monthTotals(g.items);
+      dayTotals.set(g.key, { inc: income, exp: expense });
+    }
   const goPage = (p: number) => {
     setPage(p);
     listTop.current?.scrollIntoView({ block: "start", behavior: "smooth" }); // phones: the page scrolls
@@ -400,7 +407,23 @@ export function AnalyticsView({
               <div className="space-y-2">
                 {groups.map((g) => (
                   <div key={g.key} className="space-y-2">
-                    {g.key !== "all" && <p className="px-2 pt-3 pb-1 text-[13px] text-on-surface-variant">{dayHeader(g.key, locale)}</p>}
+                    {g.key !== "all" && (
+                      <div className="flex items-center justify-between gap-3 px-2 pt-3 pb-1 text-[13px] text-on-surface-variant">
+                        <p>{dayHeader(g.key, locale)}</p>
+                        <p className="flex items-center gap-3 tabular-nums">
+                          {!!dayTotals.get(g.key)?.inc && (
+                            <span className="flex items-center gap-0.5 text-positive">
+                              <Icon name="arrow_upward" className="text-[14px]" /> {formatRupiah(dayTotals.get(g.key)!.inc)}
+                            </span>
+                          )}
+                          {!!dayTotals.get(g.key)?.exp && (
+                            <span className="flex items-center gap-0.5 text-negative">
+                              <Icon name="arrow_downward" className="text-[14px]" /> {formatRupiah(dayTotals.get(g.key)!.exp)}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                    )}
                     {g.items.map((t) => (
                       <TxCard
                         key={t.id}

@@ -10,9 +10,9 @@ updated: 2026-10-31
 Ringkasan sesi panjang pembangunan TaMoney (Fase 1+2 → budget, tagihan, goals, dompet, UI → i18n, scan struk, rekap, maskot 3D). Detail teknis ada di [[architecture]], [[database]], [[screens]], [[design-system]], [[prd]].
 
 ## Cara kerja yang user mau
-- **Bahasa obrolan:** Indonesia santai; jawab singkat. User suka mode hemat token → skill **caveman** bila diminta ("caveman mode").
+- **Bahasa obrolan:** Indonesia santai; jawab singkat.
 - **Saat pakai Opus:** langsung kerjakan perubahan, lalu tes fungsional fitur yang diminta saja (tidak perlu verifikasi/tes mendalam tiap prompt kecuali diminta).
-- **Skills:** Ponytail (perubahan terkecil), apple-design, superpowers (fitur besar), supabase (migrasi via MCP project `lunelnmwgcccapnjolht`). Skill pack `charlie947/motion-graphics-skills` terpasang di `~/.agents/skills` (video/motion; dipakai prinsip `milestone-reveal` + `animated-chart` untuk Rekap).
+- **Skills:** Ponytail (perubahan terkecil), superpowers (fitur besar), supabase (migrasi via MCP project `lunelnmwgcccapnjolht`). Skill pack `charlie947/motion-graphics-skills` terpasang di `~/.agents/skills` (video/motion; dipakai prinsip `milestone-reveal` + `animated-chart` untuk Rekap).
 - **Alur:** fitur → bangun → cek di browser (build produksi lokal: `npm run build` lalu preview `tamoney-prod` port 3005; dev server 3000 milik user sering lambat hydrate setelah banyak edit) → commit per langkah. Akun uji `smoke@tamoney.test` (password di `.env.local`).
 - **Deploy hanya kalau user bilang "deploy"** (`npx --yes vercel@latest deploy --prod --yes`). Push GitHub hanya kalau diminta. Jangan login ke akun produksi user.
 - **Migrasi DB** ke DB bersama (prod), aditif. `apply_migration` lewat MCP sering ditolak classifier → minta user setujui ("Ya, jalankan") lalu ulangi.

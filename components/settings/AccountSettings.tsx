@@ -54,7 +54,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
             aria-checked={!avatar}
             aria-label={t("Inisial nama")}
             onClick={() => setAvatar("")}
-            className={`flex aspect-square items-center justify-center rounded-full text-[15px] font-semibold ${!avatar ? "bg-primary-container text-primary ring-2 ring-primary" : "bg-surface-dim text-on-surface-variant"}`}
+            className={`flex aspect-square items-center justify-center rounded-full text-[14px] font-semibold ${!avatar ? "bg-primary-container text-primary ring-2 ring-primary" : "bg-surface-dim text-on-surface-variant hover:bg-on-surface/10"}`}
           >
             {name.charAt(0).toUpperCase() || "A"}
           </button>
@@ -70,7 +70,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
                 setAvatar(a);
                 if (!color) setColor("blue");
               }}
-              className={`flex aspect-square items-center justify-center rounded-full text-[22px] ${avatar === a ? "bg-primary-container ring-2 ring-primary" : "bg-surface-dim"}`}
+              className={`flex aspect-square items-center justify-center rounded-full text-[20px] ${avatar === a ? "bg-primary-container ring-2 ring-primary" : "bg-surface-dim hover:bg-on-surface/10"}`}
             >
               {a}
             </motion.button>
@@ -90,7 +90,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
               aria-label={CARD_COLORS[c][2]}
               onClick={() => setColor(c)}
               style={{ background: `linear-gradient(180deg, ${CARD_COLORS[c][0]}, ${CARD_COLORS[c][1]})` }}
-              className={`size-8 rounded-full ${color === c ? "ring-2 ring-primary ring-offset-2 ring-offset-card" : ""}`}
+              className={`size-8 rounded-full transition-transform hover:scale-110 active:scale-95 ${color === c ? "ring-2 ring-primary ring-offset-2 ring-offset-card" : ""}`}
             />
           ))}
         </div>

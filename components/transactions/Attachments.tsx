@@ -29,7 +29,7 @@ async function shrink(f: File): Promise<File> {
 const size = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 /**
- * "Lampiran (opsional)": receipts or proof, up to 4 photos/PDFs. New files post as `files` (a hidden file input kept in sync
+ * "Lampiran": receipts (the form shows this only once its checkbox is ticked) or proof, up to 4 photos/PDFs. New files post as `files` (a hidden file input kept in sync
  * with the list), lampiran the transaction already has post as `keep` (those still listed are kept, the rest are removed).
  */
 export function Attachments({ existing = [] }: { existing?: string[] }) {
@@ -93,10 +93,6 @@ export function Attachments({ existing = [] }: { existing?: string[] }) {
 
   return (
     <div className="space-y-2">
-      <p className="flex items-baseline justify-between px-1 text-[13px] font-medium text-on-surface-variant">
-        {t("Lampiran")}
-        <span className="font-normal">{t("Opsional")}</span>
-      </p>
       {kept.map((p) => (
         <input key={p} type="hidden" name="keep" value={p} />
       ))}

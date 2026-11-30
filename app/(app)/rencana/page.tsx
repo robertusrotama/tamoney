@@ -67,6 +67,7 @@ export default async function RencanaPage({ searchParams }: PageProps<"/rencana"
       budget={budget}
       salaryProps={{ groups: s.groups, periods: s.periods, wallets, today: s.today, payday: s.payday, salaryWallet: s.salaryWallet }}
       goals={s.goals}
+      goalTxs={s.goalTxs}
       bills={s.bills}
       payments={payments}
       wallets={wallets}

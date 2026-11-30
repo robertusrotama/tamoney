@@ -25,7 +25,7 @@ export function AppShell({ nav, profile, children }: { nav: ReactNode; profile: 
   const framed = isFramed(usePathname());
   return (
     <>
-      <div className={`mx-auto w-full max-w-[1120px] px-4 pt-4 pb-32 md:py-6 ${framed ? "md:h-dvh md:overflow-hidden" : ""}`}>
+      <div className={`mx-auto w-full max-w-[1120px] px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-32 md:py-6 ${framed ? "md:h-dvh md:overflow-hidden" : ""}`}>
         {!framed && (
           <div className="mb-4 flex items-center gap-3">
             <div className="min-w-0 flex-1 md:max-w-[460px] md:flex-none md:basis-[460px]">{nav}</div>
@@ -121,7 +121,7 @@ function TabBar() {
   return (
     // the wrapper keeps clear of the + button while open; the bar centers itself when compact
     <div
-      className={`pointer-events-none fixed inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex justify-center pl-4 md:hidden ${
+      className={`pointer-events-none fixed inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] [@media(display-mode:standalone)]:bottom-[max(0.5rem,calc(env(safe-area-inset-bottom)-1rem))] z-40 flex justify-center pl-4 md:hidden ${
         compact ? "pr-4" : "pr-[calc(1rem+60px+0.75rem)]"
       }`}
     >

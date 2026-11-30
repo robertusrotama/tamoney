@@ -64,7 +64,8 @@ export function PointerCursor() {
       const { x: px, y: py } = last.current;
       const hit = document.elementFromPoint(px, py);
       const field = hit?.closest(TEXT) as HTMLElement | null;
-      const target = field ? null : (hit?.closest(CLICKABLE) as HTMLElement | null);
+      const found = field ? null : (hit?.closest(CLICKABLE) as HTMLElement | null);
+      const target = found?.dataset.cursor === "dot" ? null : found; // data-cursor="dot": keeps the plain dot (the cat); its inner buttons still light up
 
       if (field) {
         const lh = parseFloat(getComputedStyle(field).fontSize) * 1.25 || 20;

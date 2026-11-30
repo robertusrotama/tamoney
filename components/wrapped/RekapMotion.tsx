@@ -171,7 +171,7 @@ const LuckyCat3D = dynamic(() => import("@/components/pet/LuckyCat3D"), { ssr: f
 
 /** The 3D lucky cat for the story: beckons, and celebrates with a coin burst every few seconds. */
 export function RekapCat({ className = "", every = 2.6 }: { className?: string; every?: number }) {
-  const signals = useRef<CatSignals>({ poke: 0, tantrum: 0, still: false });
+  const signals = useRef<CatSignals>({ poke: 0, tantrum: 0, still: false, look: { x: 0, y: 0 } });
   const reduce = useReducedMotion();
   useEffect(() => {
     signals.current.still = !!reduce;

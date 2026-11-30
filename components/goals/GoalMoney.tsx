@@ -37,10 +37,11 @@ function GoalMoneyForm({ goal, wallets, mode, onDone }: { goal: GoalWithProgress
       <input type="hidden" name="goal_withdraw" value={mode === "tarik" ? "1" : "0"} />
       <input type="hidden" name={mode === "setor" ? "to_wallet_id" : "wallet_id"} value={goal.wallet_id} />
       <input type="hidden" name="note" value={`${mode === "setor" ? "Setor" : "Tarik"} ${goal.name}`} />
-      <div className="flex items-center gap-3 rounded-[14px] bg-surface-dim/60 px-3 py-2.5">
-        <span className="flex size-9 items-center justify-center rounded-[10px] bg-primary-container text-primary">
-          <Icon name={goal.icon} className="text-[20px]" filled />
-        </span>
+      <div className="flex items-center gap-3 rounded-[20px] bg-surface-dim/60 px-3.5 py-2.5">
+        {goal.cover_url && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={goal.cover_url} alt="" className="size-10 shrink-0 rounded-[12px] object-cover" />
+        )}
         <div className="min-w-0">
           <p className="truncate text-[17px] font-semibold">{goal.name}</p>
           <p className="text-[13px] text-on-surface-variant">
@@ -48,7 +49,7 @@ function GoalMoneyForm({ goal, wallets, mode, onDone }: { goal: GoalWithProgress
           </p>
         </div>
       </div>
-      <AmountInput name="amount" defaultValue={suggested || undefined} large />
+      <AmountInput name="amount" defaultValue={suggested || undefined} large round />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={mode === "setor" ? "Dari dompet" : "Ke dompet"}>
           <Picker
@@ -56,11 +57,12 @@ function GoalMoneyForm({ goal, wallets, mode, onDone }: { goal: GoalWithProgress
             label={mode === "setor" ? "Dari dompet" : "Ke dompet"}
             placeholder="Pilih dompet"
             defaultValue={mode === "setor" && goal.source_wallet_id && others.some((o) => o.value === goal.source_wallet_id) ? goal.source_wallet_id : ""}
+            round
             options={others}
           />
         </Field>
         <Field label="Tanggal">
-          <DateField name="occurred_at" label="Tanggal" today={today} defaultValue={today} />
+          <DateField name="occurred_at" label="Tanggal" today={today} defaultValue={today} round />
         </Field>
       </div>
       <FormError message={state.error} />
@@ -72,11 +74,27 @@ function GoalMoneyForm({ goal, wallets, mode, onDone }: { goal: GoalWithProgress
 }
 
 /** Setor/Tarik button + dialog; reused by the notification panel. wallets = active wallets. */
-export function GoalMoneyButton({ goal, wallets, mode, size = "sm" }: { goal: GoalWithProgress; wallets: Wallet[]; mode: Mode; size?: "sm" | "md" }) {
+export function GoalMoneyButton({
+  goal,
+  wallets,
+  mode,
+  size = "sm",
+  variant,
+  className,
+}: {
+  goal: GoalWithProgress;
+  wallets: Wallet[];
+  mode: Mode;
+  size?: "sm" | "md" | "lg";
+  variant?: "primary" | "tonal" | "outline" | "ghost";
+  className?: string;
+}) {
   const d = useDialog();
+  const v = variant ?? (mode === "setor" ? "tonal" : "ghost");
   return (
     <>
-      <Button variant={mode === "setor" ? "tonal" : "ghost"} size={size} onClick={d.show}>
+      <Button variant={v} size={size} className={className} onClick={d.show}>
+        <Icon name={mode === "setor" ? "arrow_downward" : "arrow_upward"} className="text-[17px]" />
         {mode === "setor" ? "Setor" : "Tarik"}
       </Button>
       <Dialog open={d.open} origin={d.origin} onClose={d.close} title={mode === "setor" ? "Setor ke goal" : "Tarik dari goal"}>

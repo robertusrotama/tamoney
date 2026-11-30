@@ -12,7 +12,7 @@ import type { ReceiptDraft } from "@/lib/receipt-text";
 import type { Category, Wallet } from "@/lib/types";
 import { LoadingLines } from "@/components/LoadingScreen";
 import { TxForm } from "./TxForm";
-import { SavedScreen } from "./SavedScreen";
+import { SavedScreen, type CatatPhase } from "./SavedScreen";
 import type { Saved } from "./QuickPicks";
 
 /** form = Isi manual; photo = Pakai foto, with the picked `file` or the Shortcut's Live Text `text` (both run at once). */
@@ -69,6 +69,7 @@ export function CatatFlow({
   start = { step: "form" },
   external,
   onReady,
+  onPhase,
 }: {
   wallets: Wallet[];
   categories: Category[];
@@ -80,6 +81,8 @@ export function CatatFlow({
   external?: boolean;
   /** Tells that outside button whether there is a form to save yet. */
   onReady?: (ready: boolean) => void;
+  /** Reports receipt print lifecycle ("idle" | "printing" | "done") to the surrounding host (QuickAdd). */
+  onPhase?: (phase: CatatPhase) => void;
 }) {
   const t = useT();
   const [step, setStep] = useState<Step>(start.step);
@@ -87,11 +90,16 @@ export function CatatFlow({
   const [busy, setBusy] = useState<string | null>(start.text ? t("Mendeteksi transaksi…") : start.file ? t("Membaca foto…") : null);
   const [error, setError] = useState<string>();
   const [round, setRound] = useState(0); // "Tambah lagi" starts a fresh form
-  const [result, setResult] = useState<{ saved?: Saved; host: Element }>();
+  const [receipt, setReceipt] = useState<{ saved: Saved; phase: "printing" | "done" } | null>(null);
+  const [stageHost, setStageHost] = useState<Element | null>(null);
   const anchor = useRef<HTMLSpanElement>(null);
+  const phase: CatatPhase = receipt?.phase ?? "idle";
   useEffect(() => {
     onReady?.(step === "form" && !busy);
   }, [step, busy, onReady]);
+  useEffect(() => {
+    onPhase?.(phase);
+  }, [phase, onPhase]);
   const gallery = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
 
@@ -125,13 +133,24 @@ export function CatatFlow({
     else if (start.file) void fromPhoto(start.file);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once per open
 
-  // The result is portaled into the surrounding <dialog> (top layer) so it can cover the whole screen.
-  const saved = useCallback((s?: Saved) => setResult({ saved: s, host: anchor.current?.closest("dialog") ?? document.body }), []);
+  // The receipt prints inside the nearest [data-catat-stage] host (desktop left panel or dialog), never full-screen on PC.
+  const saving = useCallback((s: Saved | null) => {
+    if (!s) return setReceipt(null);
+    setStageHost(anchor.current?.closest("[data-catat-stage]") ?? document.body);
+    setReceipt({ saved: s, phase: "printing" });
+  }, []);
+  const saved = useCallback((s?: Saved) => {
+    setStageHost((prev) => prev ?? anchor.current?.closest("[data-catat-stage]") ?? document.body);
+    setReceipt((prev) => {
+      const data = s ?? prev?.saved;
+      return data ? { saved: data, phase: "done" } : null;
+    });
+  }, []);
   const again = () => {
     setDraft(null);
     setRound((r) => r + 1);
     setStep("form");
-    setResult(undefined);
+    setReceipt(null);
   };
   const fade = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -8 }, transition: { duration: 0.2 } };
 
@@ -180,25 +199,40 @@ export function CatatFlow({
       )}
 
       {step === "form" && (
-        <motion.div key="form" {...fade} className="space-y-3">
-          <TxForm key={round} wallets={wallets} categories={categories} budgetPeriod={budgetPeriod} onDone={saved} prefill={draft ?? undefined} external={external} />
+        <motion.div key="form" {...fade} inert={!!receipt} className="space-y-3">
+          <TxForm
+            key={round}
+            wallets={wallets}
+            categories={categories}
+            budgetPeriod={budgetPeriod}
+            onDone={saved}
+            onSaving={saving}
+            hideSave={!!receipt}
+            prefill={draft ?? undefined}
+            external={external}
+          />
         </motion.div>
       )}
 
       </AnimatePresence>
-      {result &&
+      {stageHost &&
         createPortal(
-          <AnimatePresence>
-            <SavedScreen
-              result={result.saved}
-              onMore={again}
-              onClose={() => {
-                again();
-                onDone?.();
-              }}
-            />
+          <AnimatePresence onExitComplete={() => !receipt && setStageHost(null)}>
+            {receipt && (
+              <SavedScreen
+                key="receipt"
+                result={receipt.saved}
+                phase={receipt.phase}
+                inline={external}
+                onMore={again}
+                onClose={() => {
+                  again();
+                  onDone?.();
+                }}
+              />
+            )}
           </AnimatePresence>,
-          result.host,
+          stageHost,
         )}
     </>
   );

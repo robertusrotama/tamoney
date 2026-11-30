@@ -39,6 +39,7 @@ export function Dialog({
   origin = null,
   glass = true,
   fullMobile = false,
+  bareMobile = false,
   children,
 }: {
   open: boolean;
@@ -49,6 +50,8 @@ export function Dialog({
   glass?: boolean;
   /** Phones: a full-screen page (back arrow + large title) that slides in from the right, instead of a sheet. */
   fullMobile?: boolean;
+  /** With fullMobile: omit the top header & padding so a full-bleed hero image can reach the very top edge. */
+  bareMobile?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -97,20 +100,31 @@ export function Dialog({
             {mobile && fullMobile ? (
               <motion.div
                 role="document"
+                data-catat-stage
                 className="relative flex h-full w-full flex-col bg-card text-left"
                 initial={reduce ? { opacity: 0 } : { x: "100%" }}
                 animate={{ x: 0, opacity: 1 }}
                 exit={reduce ? { opacity: 0 } : { x: "100%", transition: SPRING_MOMENTUM }}
                 transition={SPRING}
               >
-                <div className="shrink-0 px-3 pt-[calc(0.5rem+env(safe-area-inset-top))]">
-                  <IconButton onClick={onClose} aria-label={t("Kembali")}>
-                    <Icon name="arrow_back" className="text-[26px]" />
-                  </IconButton>
-                  <h2 className="large-title mt-3 px-2">{title}</h2>
-                </div>
+                {!bareMobile && (
+                  <div className="shrink-0 px-3 pt-[calc(0.5rem+env(safe-area-inset-top))]">
+                    <IconButton onClick={onClose} aria-label={t("Kembali")}>
+                      <Icon name="arrow_back" className="text-[26px]" />
+                    </IconButton>
+                    <h2 className="large-title mt-3 px-2">{title}</h2>
+                  </div>
+                )}
                 <DialogFooter.Provider value={footer}>
-                  <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">{children}</div>
+                  <div
+                    className={
+                      bareMobile
+                        ? "min-h-0 flex-1 overflow-y-auto overscroll-contain"
+                        : "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+                    }
+                  >
+                    {children}
+                  </div>
                   <div ref={setFooter} className="shrink-0" />
                 </DialogFooter.Provider>
               </motion.div>
@@ -144,6 +158,7 @@ export function Dialog({
             ) : (
               <motion.div
                 role="document"
+                data-catat-stage
                 className={`relative z-0 flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-[24px] text-left shadow-dialog ${glass ? "glass glass-thick" : "bg-card"}`}
                 initial={fromTrigger()}
                 animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}

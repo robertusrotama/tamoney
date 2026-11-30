@@ -85,6 +85,29 @@ export async function setWalletArchived(id: string, archived: boolean): Promise<
   return { ok: true };
 }
 
+/** Permanent delete. Only a wallet nothing refers to (no transactions, bills, goals, holdings): the foreign keys refuse otherwise. */
+export async function deleteWallet(id: string): Promise<ActionState> {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.from("wallets").delete().eq("id", id);
+  if (error) {
+    return error.code === "23503"
+      ? { error: "Dompet ini masih punya transaksi, tagihan, target, atau saham. Arsipkan saja." }
+      : SAVE_FAILED;
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Dompet drag-to-sort: `ids` are the wallets of one tab in their new order. Others keep their own numbers (tabs are sorted apart). */
+export async function reorderWallets(ids: string[]): Promise<ActionState> {
+  if (!Array.isArray(ids) || ids.length > 100 || !ids.every((x) => typeof x === "string")) return SAVE_FAILED;
+  const { supabase } = await requireUser();
+  const results = await Promise.all(ids.map((id, i) => supabase.from("wallets").update({ sort_order: i }).eq("id", id)));
+  if (results.some((r) => r.error)) return SAVE_FAILED;
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
 /** Full card details for the owner only (RLS), decrypted on the server for the "show" eye in the card modal. */
 export async function revealCard(id: string): Promise<{ card?: CardData; error?: string }> {
   const { supabase } = await requireUser();

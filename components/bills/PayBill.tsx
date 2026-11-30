@@ -58,12 +58,24 @@ function PayBillForm({ bill, wallets, onDone }: { bill: Bill; wallets: Wallet[];
 }
 
 /** "Bayar" button + dialog; used on Rencana, in the notification panel and on Ringkasan. */
-export function PayBillButton({ bill, wallets, size = "sm" }: { bill: Bill; wallets: Wallet[]; size?: "sm" | "md" }) {
+export function PayBillButton({
+  bill,
+  wallets,
+  size = "sm",
+  variant = "tonal",
+  className,
+}: {
+  bill: Bill;
+  wallets: Wallet[];
+  size?: "sm" | "md" | "lg";
+  variant?: "primary" | "tonal";
+  className?: string;
+}) {
   const d = useDialog();
   return (
     <>
-      <Button variant="tonal" size={size} onClick={d.show}>
-        Bayar
+      <Button variant={variant} size={size} className={className} onClick={d.show}>
+        <Icon name="check" className="text-[18px]" /> Bayar
       </Button>
       <Dialog open={d.open} origin={d.origin} onClose={d.close} title="Bayar tagihan">
         <PayBillForm bill={bill} wallets={wallets} onDone={d.close} />

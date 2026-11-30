@@ -14,6 +14,7 @@ export function AmountInput({
   onChange,
   required = true,
   large,
+  round,
 }: {
   name: string;
   defaultValue?: number;
@@ -21,14 +22,16 @@ export function AmountInput({
   onChange?: (v: string) => void;
   required?: boolean;
   large?: boolean;
+  round?: boolean;
 }) {
   const [own, setOwn] = useState(defaultValue ? withDots(String(defaultValue)) : "");
   const shown = value ?? own;
   const { focused, focusProps } = useFocusWithin();
   const text = large ? "text-[34px] font-bold tracking-[-0.02em]" : "text-[17px]";
+  const radius = round ? (large ? "rounded-[24px]" : "rounded-full") : "rounded-[14px]";
   let digit = 0;
   return (
-    <div {...focusProps} className={`relative flex items-baseline gap-1.5 rounded-[14px] bg-surface-dim px-4 ${large ? "py-3" : ""}`}>
+    <div {...focusProps} className={`relative flex items-baseline gap-1.5 bg-surface-dim px-4 ${radius} ${large ? "py-3" : ""}`}>
       <Ring on={focused} />
       <span aria-hidden className={`font-semibold text-on-surface-variant ${large ? "text-[22px]" : "text-[17px]"}`}>
         Rp

@@ -18,6 +18,10 @@ export function Popover({
   width = 288,
   variant = "pill",
   ariaLabel,
+  round,
+  circle,
+  fill,
+  tone,
   children,
 }: {
   label: ReactNode;
@@ -28,6 +32,13 @@ export function Popover({
   /** pill = filter chip; chip = the smaller grey one inside a card; field = looks exactly like an Input (forms) */
   variant?: "pill" | "chip" | "field";
   ariaLabel?: string;
+  /** field variant only: fully rounded (pill) instead of the 14px field radius */
+  round?: boolean;
+  /** field variant only: a 48px round button with just the label (no chevron), optionally tinted with `fill` */
+  circle?: boolean;
+  fill?: { bg: string; fg: string };
+  /** non-field variants: replaces the pill's size and colours entirely (classes) */
+  tone?: string;
   children: ReactNode | ((close: () => void) => ReactNode);
 }) {
   const [open, setOpen] = useState(false);
@@ -84,20 +95,23 @@ export function Popover({
         aria-haspopup="dialog"
         aria-label={ariaLabel}
         {...(variant === "field" ? focusProps : {})}
+        style={fill ? { background: fill.bg, color: fill.fg } : undefined}
         whileTap={{ scale: variant === "field" ? 0.99 : 0.96 }}
         className={
           variant === "field"
-            ? `${fieldClass} flex items-center justify-between gap-2 text-left`
-            : `flex items-center rounded-full font-medium focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
+            ? `${fieldClass} flex items-center justify-between gap-2 text-left ${circle ? "w-12! justify-center rounded-full! px-0!" : round ? "rounded-full! pr-3.5" : ""}`
+            : tone ? tone : `flex items-center rounded-full font-medium focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
                 variant === "chip" ? "h-10 gap-1 px-4 text-[13px] font-semibold" : "h-10 gap-1.5 px-4 text-[14px]"
               } ${active ? "bg-primary-container text-on-primary-container" : `${variant === "chip" ? "bg-inset" : "bg-card"} text-on-surface hover:bg-surface-dim`}`
         }
       >
         {variant === "field" && <Ring on={open || focused} />}
         <span className="flex min-w-0 items-center gap-1.5 truncate">{label}</span>
-        <motion.span animate={{ rotate: open ? 180 : 0 }} className="flex">
-          <Icon name="expand_more" className="text-[18px] opacity-70" />
-        </motion.span>
+        {!circle && (
+          <motion.span animate={{ rotate: open ? 180 : 0 }} className="flex">
+            <Icon name="expand_more" className="text-[18px] opacity-70" />
+          </motion.span>
+        )}
       </motion.button>
       {place &&
         createPortal(

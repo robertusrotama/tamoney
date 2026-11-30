@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, us
 import { usePathname, useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
 import { CatatFlow, type CatatStart } from "@/components/transactions/CatatFlow";
+import type { CatatPhase } from "@/components/transactions/SavedScreen";
 import { Dialog, useDialog } from "@/components/ui/Dialog";
 import { FlipPanel } from "@/components/ui/FlipPanel";
 import { useMedia } from "@/components/ui/useMedia";
@@ -65,8 +66,11 @@ type Ctx = {
   inline: boolean;
   /** the card has a form to save (not still on the photo step or reading a photo) */
   ready: boolean;
+  /** receipt print lifecycle while open inline */
+  phase: CatatPhase;
   form: ReactNode;
   closeInline: () => void;
+  againInline: () => void;
   registerHost: () => () => void;
 };
 const QuickCtx = createContext<Ctx | null>(null);
@@ -110,6 +114,7 @@ export function QuickAdd({
   const [hosts, setHosts] = useState(0);
   const [inline, setInline] = useState<CatatStart | null>(null);
   const [ready, setReady] = useState(false);
+  const [phase, setPhase] = useState<CatatPhase>("idle");
   const wide = useMedia("(min-width: 768px)");
   const registerHost = useCallback(() => {
     setHosts((n) => n + 1);
@@ -117,16 +122,24 @@ export function QuickAdd({
       setHosts((n) => n - 1);
       setInline(null);
       setReady(false);
+      setPhase("idle");
     };
   }, []);
   const closeInline = useCallback(() => {
     setInline(null);
     setReady(false);
+    setPhase("idle");
+  }, []);
+  const againInline = useCallback(() => {
+    setInline({ step: "form" });
+    setPhase("idle");
+    setOpens((n) => n + 1);
   }, []);
   const flipped = inline !== null && hosts > 0;
 
   const open = (s: CatatStart) => {
     setMenu(false);
+    setPhase("idle");
     setOpens((n) => n + 1);
     if (hosts > 0 && wide) return setInline(s);
     setStart(s);
@@ -151,13 +164,13 @@ export function QuickAdd({
     };
   }, [menu, desk]);
 
-  // Esc turns the card back over (unless a dialog or the result screen is in front).
+  // Esc turns the card back over (unless a dialog is in front or a save is mid-print).
   useEffect(() => {
     if (!flipped) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !document.querySelector("dialog[open], [role=status]") && closeInline();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && phase !== "printing" && !document.querySelector("dialog[open]") && closeInline();
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [flipped, closeInline]);
+  }, [flipped, phase, closeInline]);
 
   // The iPhone Shortcut arrives with the receipt's Live Text in #struk=… (a fragment never reaches the server
   // or its logs) and goes straight to detection. ?scan=1 = the photo step.
@@ -203,7 +216,9 @@ export function QuickAdd({
         setDesk,
         inline: flipped,
         ready,
+        phase,
         closeInline,
+        againInline,
         registerHost,
         form: flipped && (
           <CatatFlow
@@ -214,6 +229,7 @@ export function QuickAdd({
             start={inline}
             external
             onReady={setReady}
+            onPhase={setPhase}
             onDone={closeInline}
           />
         ),
@@ -226,7 +242,7 @@ export function QuickAdd({
       {mounted &&
         createPortal(
           direct ? (
-            <div className="fixed right-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 md:hidden">
+            <div className="fixed right-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] [@media(display-mode:standalone)]:bottom-[max(0.5rem,calc(env(safe-area-inset-bottom)-1rem))] z-40 md:hidden">
               <motion.button
                 type="button"
                 // The page renders exactly one add button (Buat goal / Tambah tagihan / Catat gaji / Tambah dompet); press it.
@@ -239,7 +255,7 @@ export function QuickAdd({
               </motion.button>
             </div>
           ) : (
-            <div ref={phone} className="fixed right-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 md:hidden">
+            <div ref={phone} className="fixed right-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] [@media(display-mode:standalone)]:bottom-[max(0.5rem,calc(env(safe-area-inset-bottom)-1rem))] z-40 md:hidden">
               <AnimatePresence>{menu && <Menu items={items} onPick={pick} up />}</AnimatePresence>
               <motion.button
                 {...toggle}
@@ -285,17 +301,37 @@ export function CatatButton({ className = "h-14", up }: { className?: string; up
       className="relative"
     >
       {c.inline ? (
-        // submits the form inside the card; the result screen's blue grows from the middle of this button
-        <motion.button
-          type="submit"
-          form="catat-form"
-          disabled={!c.ready}
-          data-save="button"
-          whileTap={{ scale: 0.97 }}
-          className={`${look} disabled:pointer-events-none disabled:opacity-50`}
-        >
-          {t("Simpan")}
-        </motion.button>
+        c.phase === "done" ? (
+          <div className="grid grid-cols-[1fr_1.35fr] gap-2.5">
+            <motion.button
+              type="button"
+              onClick={c.closeInline}
+              whileTap={{ scale: 0.97 }}
+              className={`flex w-full items-center justify-center rounded-full bg-card text-[15px] font-semibold text-on-surface ${className}`}
+            >
+              {t("Tutup")}
+            </motion.button>
+            <motion.button type="button" onClick={c.againInline} whileTap={{ scale: 0.97 }} className={look}>
+              <Icon name="add" className="text-[18px]" />
+              <span>{t("Tambah lagi")}</span>
+            </motion.button>
+          </div>
+        ) : c.phase === "printing" ? (
+          <button type="button" disabled className={`${look} pointer-events-none opacity-70`}>
+            {t("Mencetak struk…")}
+          </button>
+        ) : (
+          <motion.button
+            type="submit"
+            form="catat-form"
+            disabled={!c.ready}
+            data-save="button"
+            whileTap={{ scale: 0.97 }}
+            className={`${look} disabled:pointer-events-none disabled:opacity-50`}
+          >
+            {t("Simpan")}
+          </motion.button>
+        )
       ) : (
         <>
           <motion.button {...c.toggle} whileTap={{ scale: 0.97 }} className={look}>

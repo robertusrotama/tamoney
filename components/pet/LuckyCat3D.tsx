@@ -8,7 +8,8 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { MarchingCubes } from "three/examples/jsm/objects/MarchingCubes.js";
 
 /** What the host asks the cat to do; bump the numbers to fire one-shots. */
-export type CatSignals = { poke: number; tantrum: number; still: boolean };
+/** `look`: where the cursor is, relative to the cat, each axis -1..1 (tracked on the whole window, not just the canvas). */
+export type CatSignals = { poke: number; tantrum: number; still: boolean; look: { x: number; y: number } };
 
 // Polished gold figurine (reference 1) under soft clay-render light (reference 3).
 const gold = () =>
@@ -261,8 +262,8 @@ function Cat({ signals }: { signals: React.RefObject<CatSignals> }) {
 
     // head: springs toward the pointer (with overshoot), idle tilt, angry shake
     const shake = st.tantrum > 0.05 ? Math.sin(t * 55) * 0.1 * Math.min(1, st.tantrum * 2) : 0;
-    [st.yaw, st.yawV] = spring(st.yaw, st.yawV, state.pointer.x * 0.45, 60, 7, dt);
-    [st.pitch, st.pitchV] = spring(st.pitch, st.pitchV, -state.pointer.y * 0.22, 60, 7, dt);
+    [st.yaw, st.yawV] = spring(st.yaw, st.yawV, sig.look.x * 0.5, 60, 7, dt);
+    [st.pitch, st.pitchV] = spring(st.pitch, st.pitchV, -sig.look.y * 0.28, 60, 7, dt);
     head.current!.rotation.set(st.pitch, st.yaw + shake, Math.sin(t * 0.7) * 0.06 * idle - st.squash * 0.2);
 
     // expression: angry while in a tantrum, surprised right after a poke, happy otherwise
@@ -273,6 +274,7 @@ function Cat({ signals }: { signals: React.RefObject<CatSignals> }) {
       if (g) {
         g.visible = st.face[m] > 0.02;
         g.scale.set(1, Math.max(0.01, st.face[m]), 1); // a blink-like swap
+        g.position.set(sig.look.x * 0.09, sig.look.y * 0.05, 0); // eyes slide toward the cursor on the face
       }
     });
     mats.blush.opacity = st.face.angry * 0.55;

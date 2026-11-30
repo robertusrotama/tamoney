@@ -1,14 +1,14 @@
 "use client";
 
 import { AnimatePresence } from "motion/react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/components/I18n";
-import { DateField } from "@/components/ui/DateField";
 import { Field, FormError, Input } from "@/components/ui/Field";
 import { Picker } from "@/components/ui/Picker";
 import { SlideToSave, saveOrigin } from "@/components/ui/SlideToSave";
 import { AmountDisplay, Keypad, useAmountPad } from "@/components/transactions/AmountPad";
-import { Chips, DateChips, type Saved } from "@/components/transactions/QuickPicks";
+import { Chips, DatePicks, type Saved } from "@/components/transactions/QuickPicks";
+import { resolveBankLogo } from "@/lib/bank-logo-match";
 import { useDefaultWalletId } from "./DefaultWallet";
 import { WALLET_ICON } from "./style";
 import { useFormDone } from "@/components/ui/useFormDone";
@@ -29,12 +29,16 @@ export function TransferForm({
   wallets: allWallets,
   initial,
   onDone,
+  onSaving,
+  hideSave,
   prefill,
   external,
 }: {
   wallets: Wallet[];
   initial?: Tx;
   onDone?: (saved?: Saved) => void;
+  onSaving?: (draft: Saved | null) => void;
+  hideSave?: boolean;
   prefill?: Prefill;
   /** Saved by a button outside (the Catat card's Simpan): no save control of its own, and the form gets an id for it. */
   external?: boolean;
@@ -43,8 +47,11 @@ export function TransferForm({
   const last = useRef<Saved>(undefined);
   const done = useCallback(() => onDone?.(last.current), [onDone]);
   const { state, pending, onSubmit, version } = useFormDone(saveTransfer, done);
+  useEffect(() => {
+    if (state.error) onSaving?.(null);
+  }, [state, onSaving]);
   const t = useT();
-  const options = wallets.map((w) => ({ value: w.id, label: w.name, icon: WALLET_ICON[w.type] }));
+  const options = wallets.map((w) => ({ value: w.id, label: w.name, icon: WALLET_ICON[w.type], logo: resolveBankLogo(w.logo, w.name)?.key }));
   const { expr, setExpr, total, pad, typing, openPad, closePad, key } = useAmountPad(initial?.amount ?? prefill?.amount, !initial);
   const defaultWallet = useDefaultWalletId(wallets);
   const [from, setFrom] = useState(initial?.wallet_id ?? prefill?.walletId ?? defaultWallet);
@@ -75,7 +82,22 @@ export function TransferForm({
           e.preventDefault();
           return refuse();
         }
-        last.current = { kind: "transfer", amount: total, label: `${name(from)} → ${name(to)}`, icon: "swap_horiz", origin: saveOrigin(e.currentTarget) };
+        const ref = (id: string) => {
+          const w = wallets.find((x) => x.id === id);
+          return w && { name: w.name, icon: WALLET_ICON[w.type], logo: resolveBankLogo(w.logo, w.name)?.key };
+        };
+        last.current = {
+          kind: "transfer",
+          amount: total,
+          label: `${name(from)} → ${name(to)}`,
+          icon: "swap_horiz",
+          origin: saveOrigin(e.currentTarget),
+          wallet: ref(from),
+          to: ref(to),
+          note: note.trim() || undefined,
+          date,
+        };
+        onSaving?.(last.current);
         onSubmit(e);
       }}
     >
@@ -100,32 +122,39 @@ export function TransferForm({
       <div className={pad ? "hidden" : "mt-6 space-y-5"}>
         <div className="grid grid-cols-2 gap-3">
           <Field label={t("Dari dompet")} error={tried && miss.from ? t("Pilih dompet") : undefined}>
-            <Picker name="wallet_id" label={t("Dari dompet")} placeholder={t("Pilih dompet")} value={from} onChange={setFrom} options={options} />
+            <Picker name="wallet_id" label={t("Dari dompet")} placeholder={t("Pilih dompet")} value={from} onChange={setFrom} options={options} round />
           </Field>
           <Field label={t("Ke dompet")} error={tried && miss.to ? (to ? t("Dompet tujuan harus berbeda") : t("Pilih dompet")) : undefined}>
-            <Picker name="to_wallet_id" label={t("Ke dompet")} placeholder={t("Pilih dompet")} value={to} onChange={setTo} options={options} />
+            <Picker name="to_wallet_id" label={t("Ke dompet")} placeholder={t("Pilih dompet")} value={to} onChange={setTo} options={options} round />
           </Field>
         </div>
 
         <div className="space-y-3">
           <Field label={t("Catatan")}>
-            <Input name="note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={t("Opsional")} />
+            <Input name="note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={t("Opsional")} className="rounded-full!" />
           </Field>
           <Chips items={TRANSFER_NOTES.map((s) => ({ key: s, label: t(s), on: note === t(s) }))} onPick={(s) => setNote(t(s))} />
         </div>
 
-        <div className="space-y-3">
-          <Field label={t("Tanggal")}>
-            <DateField key={date} name="occurred_at" label={t("Tanggal")} today={today} defaultValue={date} onChange={setDate} />
-          </Field>
-          <DateChips date={date} today={today} onPick={setDate} />
+        <div className="space-y-1.5">
+          <span className="block px-1 text-[13px] font-medium text-on-surface-variant">{t("Tanggal")}</span>
+          <DatePicks name="occurred_at" date={date} today={today} onPick={setDate} />
         </div>
 
-        <FormError message={state.error} />
-        {!external && (
-          <div className="pt-4">
-            <SlideToSave label={pending ? t("Menyimpan…") : t("Geser untuk transfer")} buttonLabel={pending ? t("Menyimpan…") : t("Transfer")} pending={pending} blocked={invalid} onBlocked={refuse} />
-          </div>
+        {external ? (
+          <FormError message={state.error} />
+        ) : (
+          <SlideToSave
+            label={pending ? t("Menyimpan…") : t("Geser untuk transfer")}
+            buttonLabel={pending ? t("Menyimpan…") : t("Transfer")}
+            pending={pending}
+            blocked={invalid}
+            onBlocked={refuse}
+            error={state.error}
+            hidden={pad}
+            covered={hideSave}
+            noSpinner={!!onSaving}
+          />
         )}
       </div>
     </form>
