@@ -5,13 +5,13 @@ type: decision
 updated: 2026-11-30
 ---
 
-Konfirmasi sukses **Catat Transaksi** (`components/transactions/SavedScreen.tsx`) dirancang ulang menjadi **kartu struk/receipt** yang mengikuti tema terang/gelap (`bg-card` di atas panggung `bg-surface`), dengan header logo TaMoney + nomor struk & stempel WIB, perforasi lekukan tiket kiri-kanan + garis putus-putus, rincian transaksi (termasuk Dari → Ke untuk transfer), kotak ringkasan Total (`bg-inset`), dan barcode SVG deterministik (`lib/receipt-code.ts`).
+Konfirmasi sukses **Catat Transaksi** (`components/transactions/SavedScreen.tsx`) dirancang ulang menjadi **kartu struk/receipt** yang mengikuti tema terang/gelap (`bg-card` dengan lekukan perforasi transparan), header logo TaMoney + nomor struk & stempel WIB, rincian transaksi (termasuk Dari → Ke untuk transfer), kotak ringkasan Total (`bg-inset`), dan barcode SVG deterministik (`lib/receipt-code.ts`).
 
-Saat pengguna menekan **Simpan** (PC) atau menggeser **SlideToSave** (HP — knob meluncur halus sampai ujung dulu sebelum submit, tanpa spinner dan tanpa layout jump), `CatatFlow` langsung memulai animasi kertas struk keluar dari celah bawah ke atas (`motion/react`) tanpa header judul/`×`. Selama kertas masih keluar, seluruh isi tampil sebagai skeleton; begitu kertas mendarat di atas dan server sukses, skeleton memudar menjadi teks tebal bertahap ala Polaroid (atau menariknya kembali ke form jika gagal, tanpa kehilangan isian form).
+Saat pengguna menekan **Simpan** (PC) atau menggeser **SlideToSave** (HP — knob meluncur halus sampai ujung dulu sebelum submit, tanpa spinner dan tanpa layout jump), form Catat lebih dulu memudar keluar (`0.18s`), baru panggung struk muncul dan kertas meluncur naik kontinu (`motion/react` spring `bounce: 0`). Selama masih menyimpan, seluruh isi tampil sebagai skeleton; begitu mendarat dan server sukses, skeleton memudar menjadi teks tebal bertahap ala Polaroid (atau kembali ke form jika gagal tanpa kehilangan isian).
 
-Di **PC**, tampilan cetak & struk tidak lagi full-screen (`fixed inset-0`), melainkan di-portal ke kontainer `[data-catat-stage]` terdekat:
-- Halaman Riwayat: di dalam panel kiri `CatatFlip` (`FlipPanel`), dan tombol `CatatButton` di bawahnya berubah **Simpan** → **Mencetak struk…** → **Tutup** + **Tambah lagi**.
-- Halaman lain (desktop) & HP: di dalam panel `Dialog` Catat, dengan tombol **Tutup** + **Tambah lagi** di footer struk.
+Latar belakang & aksi penutup per layar:
+- **PC (halaman Riwayat `CatatFlip` & halaman lain `Dialog`):** latar belakang transparan (`FlipPanel` / `Dialog` memudarkan krom panelnya), dan hanya ada **satu tombol sekunder `Tutup`** di bagian bawah (`CatatButton` berubah **Simpan** → **Mencetak struk…** → **Tutup**).
+- **HP (`Dialog fullMobile`):** latar belakang memakai gradien bertema (`.receipt-stage` di `app/globals.css`), tanpa tombol aksi — hanya teks petunjuk **Geser ke bawah untuk tutup**, dan kartu struknya bisa diseret/dibuang ke bawah (`drag` dengan kemiringan & lemparan keluar layar) untuk menutup.
 
 **Why:** user ingin konfirmasi sukses Catat terasa seperti struk belanja yang sedang dicetak keluar dari bawah ke atas, menggantikan loading muter, dan di PC cukup tampil di panel kiri Catat tanpa menutup seluruh layar.
 

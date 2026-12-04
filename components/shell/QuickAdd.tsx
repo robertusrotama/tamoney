@@ -70,7 +70,6 @@ type Ctx = {
   phase: CatatPhase;
   form: ReactNode;
   closeInline: () => void;
-  againInline: () => void;
   registerHost: () => () => void;
 };
 const QuickCtx = createContext<Ctx | null>(null);
@@ -115,6 +114,7 @@ export function QuickAdd({
   const [inline, setInline] = useState<CatatStart | null>(null);
   const [ready, setReady] = useState(false);
   const [phase, setPhase] = useState<CatatPhase>("idle");
+  const [dialogPhase, setDialogPhase] = useState<CatatPhase>("idle");
   const wide = useMedia("(min-width: 768px)");
   const registerHost = useCallback(() => {
     setHosts((n) => n + 1);
@@ -130,16 +130,17 @@ export function QuickAdd({
     setReady(false);
     setPhase("idle");
   }, []);
-  const againInline = useCallback(() => {
-    setInline({ step: "form" });
-    setPhase("idle");
-    setOpens((n) => n + 1);
-  }, []);
+  const closeDialog = useCallback(() => {
+    if (dialogPhase === "printing") return;
+    setDialogPhase("idle");
+    d.close();
+  }, [dialogPhase, d]);
   const flipped = inline !== null && hosts > 0;
 
   const open = (s: CatatStart) => {
     setMenu(false);
     setPhase("idle");
+    setDialogPhase("idle");
     setOpens((n) => n + 1);
     if (hosts > 0 && wide) return setInline(s);
     setStart(s);
@@ -218,7 +219,6 @@ export function QuickAdd({
         ready,
         phase,
         closeInline,
-        againInline,
         registerHost,
         form: flipped && (
           <CatatFlow
@@ -281,8 +281,8 @@ export function QuickAdd({
           if (file) open({ step: "photo", file });
         }}
       />
-      <Dialog open={d.open} origin={d.origin} onClose={d.close} title={t("Catat Transaksi")} fullMobile>
-        <CatatFlow key={opens} wallets={wallets} categories={categories} onDone={d.close} budgetPeriod={budgetPeriod} start={start} />
+      <Dialog open={d.open} origin={d.origin} onClose={closeDialog} title={t("Catat Transaksi")} fullMobile transparentDesktop={dialogPhase !== "idle"}>
+        <CatatFlow key={opens} wallets={wallets} categories={categories} onDone={closeDialog} onPhase={setDialogPhase} budgetPeriod={budgetPeriod} start={start} />
       </Dialog>
     </QuickCtx.Provider>
   );
@@ -302,20 +302,14 @@ export function CatatButton({ className = "h-14", up }: { className?: string; up
     >
       {c.inline ? (
         c.phase === "done" ? (
-          <div className="grid grid-cols-[1fr_1.35fr] gap-2.5">
-            <motion.button
-              type="button"
-              onClick={c.closeInline}
-              whileTap={{ scale: 0.97 }}
-              className={`flex w-full items-center justify-center rounded-full bg-card text-[15px] font-semibold text-on-surface ${className}`}
-            >
-              {t("Tutup")}
-            </motion.button>
-            <motion.button type="button" onClick={c.againInline} whileTap={{ scale: 0.97 }} className={look}>
-              <Icon name="add" className="text-[18px]" />
-              <span>{t("Tambah lagi")}</span>
-            </motion.button>
-          </div>
+          <motion.button
+            type="button"
+            onClick={c.closeInline}
+            whileTap={{ scale: 0.97 }}
+            className={`flex w-full items-center justify-center rounded-full bg-card text-[15px] font-semibold text-on-surface hover:brightness-95 dark:hover:brightness-125 ${className}`}
+          >
+            {t("Tutup")}
+          </motion.button>
         ) : c.phase === "printing" ? (
           <button type="button" disabled className={`${look} pointer-events-none opacity-70`}>
             {t("Mencetak struk…")}
@@ -352,5 +346,15 @@ export function CatatFlip({ front, className = "" }: { front: ReactNode; classNa
   const t = useT();
   const { registerHost } = c;
   useEffect(() => registerHost(), [registerHost]);
-  return <FlipPanel flipped={c.inline} front={front} back={c.form} title={t("Catat Transaksi")} onClose={c.closeInline} className={className} />;
+  return (
+    <FlipPanel
+      flipped={c.inline}
+      front={front}
+      back={c.form}
+      title={t("Catat Transaksi")}
+      onClose={c.closeInline}
+      transparentBack={c.inline && c.phase !== "idle"}
+      className={className}
+    />
+  );
 }

@@ -18,6 +18,7 @@ export function FlipPanel({
   back,
   title,
   onClose,
+  transparentBack = false,
   className = "",
 }: {
   flipped: boolean;
@@ -25,6 +26,8 @@ export function FlipPanel({
   back: ReactNode;
   title: string;
   onClose: () => void;
+  /** Fades out the back face card chrome & header so an inline overlay (receipt stage) floats on a transparent panel. */
+  transparentBack?: boolean;
   className?: string;
 }) {
   const t = useT();
@@ -58,15 +61,29 @@ export function FlipPanel({
           animate={{ opacity: flipped ? 1 : 0 }}
           transition={swap}
           style={{ rotateX: 180 }}
-          className={`hidden ${face} flex-col overflow-hidden rounded-[24px] bg-card md:flex`}
+          className={`hidden ${face} flex-col overflow-hidden rounded-[24px] md:flex`}
         >
-          <div className="flex shrink-0 items-center justify-between py-4 pr-4 pl-6">
-            <h2 className="font-display text-[24px] leading-[1.15]">{title}</h2>
-            <IconButton onClick={onClose} aria-label={t("Tutup")}>
-              <Icon name="close" className="text-[20px]" />
-            </IconButton>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">{back}</div>
+          <motion.div
+            aria-hidden
+            initial={false}
+            animate={{ opacity: transparentBack ? 0 : 1 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+            className="pointer-events-none absolute inset-0 rounded-[24px] bg-card"
+          />
+          <motion.div
+            initial={false}
+            animate={{ opacity: transparentBack ? 0 : 1 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+            className="relative flex min-h-0 flex-1 flex-col"
+          >
+            <div className="flex shrink-0 items-center justify-between py-4 pr-4 pl-6">
+              <h2 className="font-display text-[24px] leading-[1.15]">{title}</h2>
+              <IconButton onClick={onClose} aria-label={t("Tutup")}>
+                <Icon name="close" className="text-[20px]" />
+              </IconButton>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">{back}</div>
+          </motion.div>
         </motion.div>
       </motion.div>
     </div>

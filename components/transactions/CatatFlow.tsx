@@ -245,7 +245,6 @@ export function CatatFlow({
                 result={receipt.saved}
                 phase={receipt.phase}
                 inline={external}
-                onMore={again}
                 onClose={() => {
                   again();
                   onDone?.();

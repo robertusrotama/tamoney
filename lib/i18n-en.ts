@@ -777,6 +777,7 @@ export const EN: Record<string, string> = {
   "Mencetak struk…": "Printing receipt…",
   "Struk transaksi": "Transaction receipt",
   "Struk": "Receipt",
+  "Geser ke bawah untuk tutup": "Swipe down to close",
   "Pengeluaran sudah dicatat di Riwayat.": "Expense has been added to your History.",
   "Pemasukan sudah dicatat di Riwayat.": "Income has been added to your History.",
   "Transfer antar dompet sudah tercatat.": "Wallet transfer has been recorded.",

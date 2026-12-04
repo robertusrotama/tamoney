@@ -40,6 +40,7 @@ export function Dialog({
   glass = true,
   fullMobile = false,
   bareMobile = false,
+  transparentDesktop = false,
   children,
 }: {
   open: boolean;
@@ -52,6 +53,8 @@ export function Dialog({
   fullMobile?: boolean;
   /** With fullMobile: omit the top header & padding so a full-bleed hero image can reach the very top edge. */
   bareMobile?: boolean;
+  /** Desktop: fade out dialog panel chrome & header so an inline overlay (receipt stage) floats transparently over scrim. */
+  transparentDesktop?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -159,17 +162,24 @@ export function Dialog({
               <motion.div
                 role="document"
                 data-catat-stage
-                className={`relative z-0 flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-[24px] text-left shadow-dialog ${glass ? "glass glass-thick" : "bg-card"}`}
+                className={`relative z-0 flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-[24px] text-left ${
+                  transparentDesktop ? "" : `shadow-dialog ${glass ? "glass glass-thick" : "bg-card"}`
+                }`}
                 initial={fromTrigger()}
                 animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
                 exit={fromTrigger()}
               >
-                {glass && <GlassLens surface="panel" radius={24} />}
+                {glass && !transparentDesktop && <GlassLens surface="panel" radius={24} />}
                 {/* the scrolling lives in here, so the lens layer behind it stays put */}
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                <motion.div
+                  initial={false}
+                  animate={{ opacity: transparentDesktop ? 0 : 1 }}
+                  transition={{ duration: 0.18, ease: "easeOut" }}
+                  className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+                >
                   <Header title={title} onClose={onClose} />
                   <div className="px-6 pb-6">{children}</div>
-                </div>
+                </motion.div>
               </motion.div>
             )}
           </div>

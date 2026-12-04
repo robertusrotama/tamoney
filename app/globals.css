@@ -360,3 +360,23 @@ html.ipad-cursor * {
     font-size: max(16px, 1em);
   }
 }
+
+/* Mobile receipt stage uses an atmospheric gradient; desktop stays transparent over canvas/scrim. */
+.receipt-stage {
+  background-color: var(--c-surface);
+  background-image:
+    radial-gradient(95% 55% at 50% 0%, color-mix(in srgb, var(--c-primary) 30%, transparent), transparent 72%),
+    radial-gradient(85% 50% at 85% 98%, color-mix(in srgb, var(--c-tertiary) 24%, transparent), transparent 70%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--c-primary) 12%, var(--c-surface)) 0%,
+      var(--c-surface) 52%,
+      color-mix(in srgb, var(--c-tertiary) 10%, var(--c-surface)) 100%
+    );
+}
+@media (min-width: 768px) {
+  .receipt-stage {
+    background-color: transparent;
+    background-image: none;
+  }
+}
