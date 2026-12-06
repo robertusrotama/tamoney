@@ -273,7 +273,7 @@ export function MobileWalletStack({
               <div
                 data-stack-card
                 aria-hidden={hiddenCard || undefined}
-                className={`will-change-transform ${hiddenCard ? "pointer-events-none" : ""}`}
+                className={`will-change-transform ${hiddenCard ? "pointer-events-none" : "pointer-events-auto"}`}
               >
                 {isPicked ? (
                   <div className="space-y-2">

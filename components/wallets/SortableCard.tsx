@@ -111,7 +111,7 @@ export function SortableCard({
         e.stopPropagation();
       }}
       onContextMenu={(e) => e.preventDefault()} // a long press must not open the phone's menu
-      className="relative touch-manipulation select-none [-webkit-touch-callout:none]"
+      className={`relative select-none [-webkit-touch-callout:none] ${disabled ? "pointer-events-none" : "touch-manipulation"}`}
     >
       {children}
     </motion.div>
