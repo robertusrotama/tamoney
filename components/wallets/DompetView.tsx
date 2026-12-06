@@ -241,7 +241,6 @@ export function DompetView({
               pickedId={current?.id ?? null}
               flipped={flipped}
               face={face}
-              error={error}
               onPick={(wid) => setPick(wid)}
               onFlip={flip}
               onFront={() => setCard(null)}
@@ -255,6 +254,9 @@ export function DompetView({
               wallet={current}
               wallets={wallets}
               formTypes={formTypes}
+              hasCardFace={!!face}
+              flipped={flipped}
+              error={error}
               editing={editing}
               onEditChange={setEditing}
               onDelete={() => setRemoving(true)}

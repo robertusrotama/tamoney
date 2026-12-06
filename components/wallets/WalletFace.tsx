@@ -101,11 +101,11 @@ export function WalletFace({ wallet, card, network, className = "" }: { wallet: 
             </p>
           </div>
         ) : card ? (
-          <p className="min-w-0 truncate font-mono text-[15px] font-medium tracking-[0.1em] leading-none tabular-nums">
+          <p className="min-w-0 truncate font-mono text-[15px] font-medium tracking-[0.1em] leading-tight tabular-nums">
             {card.number}
           </p>
         ) : (
-          <p className="min-w-0 truncate font-sans text-[13.5px] font-medium tracking-normal leading-none opacity-85 tabular-nums">
+          <p className="min-w-0 truncate font-sans text-[13.5px] font-medium tracking-normal leading-tight opacity-85 tabular-nums">
             {loan ? (
               wallet.credit_limit === null || wallet.credit_limit === undefined ? (
                 <>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { circularStackSlot, resolveSheetSnap, sheetDetents } from "./wallet-sheet";
+import { circularStackSlot, resolveSheetSnap, sheetDetents, snapTargetY, stackCardTarget } from "./wallet-sheet";
 
 describe("sheetDetents", () => {
   it("computes ordered detents for a standard 844px phone viewport", () => {
@@ -63,5 +63,29 @@ describe("circularStackSlot", () => {
     expect(circularStackSlot(0, 0, 2)).toEqual({ role: "active", slot: 1, zIndex: 4, visible: true, depth: 0 });
     expect(circularStackSlot(1, 0, 2)).toEqual({ role: "peek", slot: 0, zIndex: 3, visible: true, depth: 1 });
     expect(circularStackSlot(0, 0, 1)).toEqual({ role: "active", slot: 0, zIndex: 3, visible: true, depth: 0 });
+  });
+});
+
+describe("stackCardTarget", () => {
+  it("keeps full 28px peek separation when card 0 is active and card 4 wraps above it", () => {
+    const c0 = stackCardTarget(0, 0, 5);
+    const c4 = stackCardTarget(4, 0, 5);
+    const c3 = stackCardTarget(3, 0, 5);
+    // screen Y = naturalY + y; c3 at 0px, c4 at 28px, c0 at 56px
+    expect(0 * 76 + c0.y).toBe(56);
+    expect(4 * 76 + c4.y).toBe(28);
+    expect(3 * 76 + c3.y).toBe(0);
+    expect(c0.opacity).toBe(1);
+    expect(c4.opacity).toBe(1);
+    expect(c3.opacity).toBe(1);
+  });
+});
+
+describe("snapTargetY", () => {
+  it("keeps sheet on-screen when rotating from 844px portrait to 390px landscape", () => {
+    const landscape = sheetDetents(390);
+    const y = snapTargetY("half", landscape);
+    expect(y).toBe(landscape.halfY);
+    expect(y).toBeLessThan(landscape.closeY);
   });
 });

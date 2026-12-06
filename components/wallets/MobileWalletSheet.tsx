@@ -9,13 +9,14 @@ import { dayHeader } from "@/components/analytics/AnalyticsView";
 import { useLocale, useT } from "@/components/I18n";
 import { TxCard } from "@/components/transactions/TxCard";
 import { IconButton } from "@/components/ui/Button";
+import { FormError } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { groupTxs } from "@/lib/drilldown";
 import type { TxWithCategory } from "@/lib/queries";
 import type { Holding, Wallet, WalletType } from "@/lib/types";
 import { isLoan, loanUsage } from "@/lib/wallet-groups";
-import { resolveSheetSnap, sheetDetents, type SheetDetents, type SheetSnap } from "@/lib/wallet-sheet";
+import { resolveSheetSnap, sheetDetents, snapTargetY, type SheetDetents, type SheetSnap } from "@/lib/wallet-sheet";
 import { Portfolio } from "./Portfolio";
 import { WalletForm } from "./WalletForm";
 
@@ -32,6 +33,9 @@ export function MobileWalletSheet({
   wallet,
   wallets,
   formTypes,
+  hasCardFace,
+  flipped,
+  error,
   editing,
   onEditChange,
   onDelete,
@@ -48,6 +52,9 @@ export function MobileWalletSheet({
   wallet: Wallet;
   wallets: Wallet[];
   formTypes: WalletType[];
+  hasCardFace: boolean;
+  flipped: boolean;
+  error?: string;
   editing: boolean;
   onEditChange: (v: boolean) => void;
   onDelete: () => void;
@@ -74,11 +81,16 @@ export function MobileWalletSheet({
   const [snap, setSnap] = useState<"half" | "full">("half");
   const [detents, setDetents] = useState<SheetDetents>(() => sheetDetents(typeof window === "undefined" ? 844 : window.innerHeight));
   const detentsRef = useRef(detents);
+  const snapRef = useRef<"half" | "full">(snap);
   const onCloseRef = useRef(onClose);
 
   useEffect(() => {
     detentsRef.current = detents;
   }, [detents]);
+
+  useEffect(() => {
+    snapRef.current = snap;
+  }, [snap]);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -137,6 +149,10 @@ export function MobileWalletSheet({
       detentsRef.current = next;
       setDetents(next);
       draggableRef.current?.applyBounds({ minY: next.fullY, maxY: next.closeY });
+      if (!closingRef.current && sheetRef.current) {
+        gsap.set(sheetRef.current, { y: snapTargetY(snapRef.current, next) });
+        draggableRef.current?.update();
+      }
     };
     document.addEventListener("keydown", onKey);
     window.addEventListener("resize", onResize);
@@ -199,8 +215,19 @@ export function MobileWalletSheet({
     };
   }, [mounted, snapTo]);
 
-  // Reset internal history scroll position to top when switching cards (without touching sheet height/position)
+  // Reset internal scroll on card switch, and cancel any in-flight close if user picked another card
   useEffect(() => {
+    if (closingRef.current && sheetRef.current) {
+      closingRef.current = false;
+      gsap.killTweensOf(sheetRef.current);
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      gsap.to(sheetRef.current, {
+        y: snapTargetY(snapRef.current, detentsRef.current),
+        duration: reduce ? 0 : 0.25,
+        ease: "power3.out",
+        onUpdate: () => draggableRef.current?.update(),
+      });
+    }
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [wallet.id]);
 
@@ -280,6 +307,7 @@ export function MobileWalletSheet({
           swipeStart.current = { y: e.touches[0]?.clientY ?? 0, scrollTop: e.currentTarget.scrollTop };
         }}
         onTouchMove={(e) => {
+          if (editing) return;
           const s = swipeStart.current;
           if (!s) return;
           const dy = (e.touches[0]?.clientY ?? 0) - s.y;
@@ -304,6 +332,10 @@ export function MobileWalletSheet({
           </div>
         ) : (
           <div className="flex flex-col gap-3 pb-2">
+            <FormError message={error} />
+            {hasCardFace && !flipped && (
+              <p className="text-[12px] text-on-surface-variant">{t("Ketuk kartu untuk melihat sisi belakang")}</p>
+            )}
             {wallet.type === "stock" && (
               <Portfolio
                 wallet={wallet}
