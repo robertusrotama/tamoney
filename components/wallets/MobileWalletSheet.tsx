@@ -74,27 +74,32 @@ export function MobileWalletSheet({
   const [snap, setSnap] = useState<"half" | "full">("half");
   const [detents, setDetents] = useState<SheetDetents>(() => sheetDetents(typeof window === "undefined" ? 844 : window.innerHeight));
   const detentsRef = useRef(detents);
+  const onCloseRef = useRef(onClose);
 
   useEffect(() => {
     detentsRef.current = detents;
   }, [detents]);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   const animateClose = useCallback(() => {
     if (closingRef.current) return;
     closingRef.current = true;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) {
-      onClose();
+      onCloseRef.current();
       return;
     }
     const d = detentsRef.current;
     gsap.killTweensOf(sheetRef.current);
     if (sheetRef.current) {
-      gsap.to(sheetRef.current, { y: d.closeY, duration: 0.28, ease: "power3.in", onComplete: onClose });
+      gsap.to(sheetRef.current, { y: d.closeY, duration: 0.28, ease: "power3.in", onComplete: () => onCloseRef.current() });
     } else {
-      onClose();
+      onCloseRef.current();
     }
-  }, [onClose]);
+  }, []);
 
   const snapTo = useCallback(
     (target: SheetSnap) => {

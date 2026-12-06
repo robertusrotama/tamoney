@@ -3,12 +3,13 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { motion } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useT } from "@/components/I18n";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FormError } from "@/components/ui/Field";
 import type { CardNetwork } from "@/lib/card-network";
 import type { Wallet } from "@/lib/types";
+import { circularStackSlot } from "@/lib/wallet-sheet";
 import { FlipCard } from "./FlipCard";
 import { SortableCard } from "./SortableCard";
 import { CARD_H, WalletBack, WalletFace } from "./WalletFace";
@@ -23,7 +24,7 @@ const masked = (w: Wallet) => (w.card_last4 ? { number: `•••• ${w.card_l
 /**
  * Phone wallet stack: full-width vertical overlapping cards with GSAP bottom-up reveal and smooth scroll.
  * Tapping a card brings it forward in-place inside the same stack (same order, no duplicate popup card),
- * while cards behind it stay peeking at the top so tapping any back card switches immediately.
+ * wraps cards infinitely behind it so you can always tap or vertically scroll/swipe to cycle through every wallet.
  */
 export function MobileWalletStack({
   list,
@@ -58,12 +59,24 @@ export function MobileWalletStack({
   const stackRef = useRef<HTMLDivElement>(null);
   const pickedRef = useRef<string | null>(pickedId);
   const wasPickedRef = useRef(false);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const swipedRef = useRef(false);
+  const wheelCooldown = useRef(0);
   const count = list.length;
   const pickedIndex = pickedId ? list.findIndex((w) => w.id === pickedId) : -1;
 
   useEffect(() => {
     pickedRef.current = pickedId;
   }, [pickedId]);
+
+  const stepCard = useCallback(
+    (delta: 1 | -1) => {
+      if (pickedIndex < 0 || count <= 1) return;
+      const nextIdx = (pickedIndex + delta + count) % count;
+      onPick(list[nextIdx].id);
+    },
+    [pickedIndex, count, list, onPick],
+  );
 
   // Entrance reveal (bottom -> top) & smooth scroll motion while unpicked
   useEffect(() => {
@@ -114,7 +127,7 @@ export function MobileWalletStack({
     return () => ctx.revert();
   }, [tabKey, count]);
 
-  // In-place GSAP stack transition when a card is picked, switched, or closed
+  // In-place GSAP infinite circular stack transition when a card is picked, switched, or closed
   useEffect(() => {
     const root = stackRef.current;
     const isPicked = pickedIndex >= 0;
@@ -145,28 +158,27 @@ export function MobileWalletStack({
       window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
     }
 
-    const peekCount = Math.min(pickedIndex, MAX_PEEK);
+    const peekCount = Math.min(Math.max(0, count - 1), MAX_PEEK);
     const activeY = peekCount * PEEK_STEP;
     const hiddenY = activeY + CARD_H + 160;
 
     cards.forEach((el, i) => {
       const naturalY = i * STACK_STEP;
-      if (i < pickedIndex) {
-        const slot = Math.max(0, i - (pickedIndex - peekCount));
-        const depth = pickedIndex - i;
-        gsap.to(el, {
-          y: slot * PEEK_STEP - naturalY,
-          opacity: i < pickedIndex - MAX_PEEK ? 0 : 1,
-          scale: Math.max(0.92, 1 - depth * 0.025),
-          duration: dur,
-          ease: "power3.out",
-          overwrite: "auto",
-        });
-      } else if (i === pickedIndex) {
+      const info = circularStackSlot(i, pickedIndex, count, MAX_PEEK);
+      if (info.role === "active") {
         gsap.to(el, {
           y: activeY - naturalY,
           opacity: 1,
           scale: 1,
+          duration: dur,
+          ease: "power3.out",
+          overwrite: "auto",
+        });
+      } else if (info.role === "peek") {
+        gsap.to(el, {
+          y: info.slot * PEEK_STEP - naturalY,
+          opacity: 1,
+          scale: Math.max(0.92, 1 - info.depth * 0.025),
           duration: dur,
           ease: "power3.out",
           overwrite: "auto",
@@ -199,11 +211,52 @@ export function MobileWalletStack({
   }
 
   return (
-    <div ref={stackRef} className="relative z-20 pt-1 pb-2">
+    <div
+      ref={stackRef}
+      onTouchStart={(e) => {
+        if (pickedIndex < 0 || count <= 1) return;
+        const pt = e.touches[0];
+        if (!pt) return;
+        swipedRef.current = false;
+        touchStart.current = { x: pt.clientX, y: pt.clientY };
+      }}
+      onTouchMove={(e) => {
+        const s = touchStart.current;
+        if (!s || pickedIndex < 0 || count <= 1) return;
+        const pt = e.touches[0];
+        if (!pt) return;
+        const dx = pt.clientX - s.x;
+        const dy = pt.clientY - s.y;
+        if (Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx) * 1.4) {
+          touchStart.current = null;
+          swipedRef.current = true;
+          stepCard(dy > 0 ? -1 : 1);
+        }
+      }}
+      onTouchEnd={() => {
+        touchStart.current = null;
+      }}
+      onClickCapture={(e) => {
+        if (!swipedRef.current) return;
+        swipedRef.current = false;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+      onWheel={(e) => {
+        if (pickedIndex < 0 || count <= 1 || Math.abs(e.deltaY) < 16) return;
+        const now = performance.now();
+        if (now - wheelCooldown.current < 260) return;
+        wheelCooldown.current = now;
+        stepCard(e.deltaY > 0 ? 1 : -1);
+      }}
+      className={`relative z-20 pt-1 pb-2 ${pickedIndex >= 0 ? "touch-none" : ""}`}
+    >
       <div className="flex flex-col">
         {list.map((w, i) => {
           const isPicked = w.id === pickedId;
-          const hiddenBelow = pickedIndex >= 0 && i > pickedIndex;
+          const info = pickedIndex >= 0 ? circularStackSlot(i, pickedIndex, count, MAX_PEEK) : null;
+          const hiddenCard = info ? !info.visible : false;
+          const zIndex = info ? info.zIndex : i + 1;
           return (
             <SortableCard
               key={w.id}
@@ -215,12 +268,12 @@ export function MobileWalletStack({
               disabled={pickedIndex >= 0}
               onMove={onMove}
               onDrop={onDrop}
-              style={{ zIndex: i + 1, marginBottom: i < count - 1 ? STACK_STEP - CARD_H : 0 }}
+              style={{ zIndex, marginBottom: i < count - 1 ? STACK_STEP - CARD_H : 0 }}
             >
               <div
                 data-stack-card
-                aria-hidden={hiddenBelow || undefined}
-                className={`will-change-transform ${hiddenBelow ? "pointer-events-none" : ""}`}
+                aria-hidden={hiddenCard || undefined}
+                className={`will-change-transform ${hiddenCard ? "pointer-events-none" : ""}`}
               >
                 {isPicked ? (
                   <div className="space-y-2">

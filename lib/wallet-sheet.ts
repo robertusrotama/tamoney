@@ -1,5 +1,6 @@
 export type SheetDetents = { fullY: number; halfY: number; closeY: number };
 export type SheetSnap = "full" | "half" | "close";
+export type StackSlot = { role: "active" | "peek" | "hidden"; slot: number; zIndex: number; visible: boolean; depth: number };
 
 const FLICK_VELOCITY = 450; // px/s
 
@@ -19,4 +20,13 @@ export function resolveSheetSnap(currentY: number, velocityY: number, detents: S
   if (velocityY <= -FLICK_VELOCITY) return "full";
   if (velocityY >= FLICK_VELOCITY) return currentY >= detents.halfY - 20 ? "close" : "half";
   return currentY <= (detents.fullY + detents.halfY) / 2 ? "full" : "half";
+}
+
+/** Computes a card's circular slot and z-order around `pickedIndex` so the stack wraps infinitely. */
+export function circularStackSlot(index: number, pickedIndex: number, count: number, maxPeek = 2): StackSlot {
+  const peekCount = Math.min(Math.max(0, count - 1), maxPeek);
+  const behind = (pickedIndex - index + count) % count;
+  if (behind === 0) return { role: "active", slot: peekCount, zIndex: count + 2, visible: true, depth: 0 };
+  if (behind <= peekCount) return { role: "peek", slot: peekCount - behind, zIndex: count + 2 - behind, visible: true, depth: behind };
+  return { role: "hidden", slot: peekCount, zIndex: Math.max(1, count - behind), visible: false, depth: behind };
 }
