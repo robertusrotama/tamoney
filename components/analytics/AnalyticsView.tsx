@@ -9,11 +9,12 @@ import { useLocale, useT } from "@/components/I18n";
 import { Pagination } from "@/components/ui/Pagination";
 import { useMedia } from "@/components/ui/useMedia";
 import { CatatButton, CatatFlip } from "@/components/shell/QuickAdd";
-import { TxActions } from "@/components/transactions/TxActions";
-import { TxCard, useOpenRow } from "@/components/transactions/TxCard";
+import { TxCard } from "@/components/transactions/TxCard";
+import { useTxReceipt } from "@/components/transactions/TxReceipt";
 import { Button } from "@/components/ui/Button";
 import { Dialog, useDialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { MobileTabs } from "@/components/ui/MobileTabs";
 import { Icon } from "@/components/ui/Icon";
 import { Money } from "@/components/ui/Money";
 import { Bone, ListBones } from "@/components/ui/Skeleton";
@@ -270,7 +271,7 @@ export function AnalyticsView({
   const names = new Map(wallets.map((w) => [w.id, w.name]));
   const walletName = (id: string) => names.get(id) ?? "—";
   const periodQs = new URLSearchParams(periodParams(period, 0)).toString();
-  const row = useOpenRow();
+  const receipt = useTxReceipt(wallets, categories);
 
   const change = pctChange(now.expense, before.expense);
   const pct = change === null ? 0 : Math.round(Math.abs(change) * 100);
@@ -395,31 +396,7 @@ export function AnalyticsView({
   return (
     <>
       {/* Phones: sub-menu switcher (desktop uses the top-center SubNav). */}
-      <div role="tablist" aria-label={t("Sub-menu")} className="order-0 flex shrink-0 gap-1 rounded-[20px] bg-card p-1.5 md:hidden">
-        {homeTabs.map((o) => {
-          const active = o.value === tab;
-          return (
-            <motion.button
-              key={o.value}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setTab(o.value)}
-              whileTap={{ scale: 0.96 }}
-              className="relative flex h-9 flex-1 items-center justify-center rounded-full text-[14px] font-medium focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-            >
-              {active && (
-                <motion.span
-                  layoutId="home-mobile-tab"
-                  transition={{ type: "spring", bounce: 0, duration: 0.35 }}
-                  className="absolute inset-0 rounded-full bg-on-surface"
-                />
-              )}
-              <span className={`relative ${active ? "text-card" : "text-on-surface-variant"}`}>{o.label}</span>
-            </motion.button>
-          );
-        })}
-      </div>
+      <MobileTabs value={tab} onChange={setTab} options={homeTabs} layoutId="home-mobile-tab" className="order-0" />
 
       {/* phones: shown on Riwayat; desktop: always occupies the left column's free height so Catat stays 1-click */}
       <CatatFlip
@@ -500,9 +477,7 @@ export function AnalyticsView({
                             tx={t}
                             walletName={walletName}
                             showDate={g.key === "all"}
-                            open={row.isOpen(t.id)}
-                            onToggle={() => row.toggle(t.id)}
-                            actions={<TxActions tiles tx={t} allWallets={wallets} categories={categories} />}
+                            onOpen={() => receipt.open(t)}
                           />
                         ))}
                       </div>
@@ -527,6 +502,7 @@ export function AnalyticsView({
           </>
         )}
       </div>
+      {receipt.node}
     </>
   );
 }

@@ -15,7 +15,7 @@ import { Money } from "@/components/ui/Money";
 import { Picker } from "@/components/ui/Picker";
 import { useFormDone } from "@/components/ui/useFormDone";
 import { WALLET_ICON } from "@/components/wallets/style";
-import { saveGoal, setGoalArchived } from "@/lib/actions/goals";
+import { deleteGoal, saveGoal } from "@/lib/actions/goals";
 import { resolveBankLogo } from "@/lib/bank-logo-match";
 import { goalSign, periodNeed, type GoalStatus, type GoalTx, type GoalWithProgress } from "@/lib/goals";
 import { parseRupiah } from "@/lib/money";
@@ -306,16 +306,19 @@ export function GoalCard({
       : 0;
   const activeCover = editing ? (coverTouched ? coverUrl || null : coverUrl || cover) : cover;
 
-  const archive = async () => {
+  const remove = async () => {
     if (
       await confirm({
-        title: t("Arsipkan {name}?", { name: goal.name }),
-        message: t("Goal tidak lagi ditampilkan. Setoran yang sudah tercatat tetap ada di riwayat transfer."),
-        confirmLabel: t("Arsipkan"),
+        title: t("Hapus {name}?", { name: goal.name }),
+        message: t("Goal akan dihapus. Setoran yang sudah tercatat tetap ada di riwayat transfer."),
+        confirmLabel: t("Hapus"),
         destructive: true,
       })
     )
-      start(async () => void (await setGoalArchived(goal.id, true)));
+      start(async () => {
+        await deleteGoal(goal.id);
+        onBack?.();
+      });
   };
 
   const statusPill = (
@@ -357,6 +360,7 @@ export function GoalCard({
     <>
       {/* Full-bleed photo header reaching the very top edge on both phones and desktop */}
       <div
+        data-detail-hero
         className="relative isolate flex h-72 w-full shrink-0 flex-col justify-between overflow-hidden md:h-80"
         style={{ backgroundColor: hero.bg, minHeight: 288 }}
       >
@@ -369,7 +373,7 @@ export function GoalCard({
           className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-28"
           style={{ background: "linear-gradient(to bottom, rgba(0,0,0,0.42) 0%, transparent 100%)" }}
         />
-        <div className="flex items-center justify-between gap-2 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] md:px-5 md:pt-4">
+        <div className="flex items-center justify-between gap-2 px-4 pt-4 md:px-5">
           {onBack ? (
             editing ? (
               <Button
@@ -442,13 +446,13 @@ export function GoalCard({
                   <Icon name="edit" className="text-[16px]" /> {t("Ubah")}
                 </Button>
                 <IconButton
-                  aria-label={t("Arsipkan {name}", { name: goal.name })}
-                  onClick={archive}
+                  aria-label={t("Hapus {name}", { name: goal.name })}
+                  onClick={remove}
                   disabled={pending}
                   tone="inherit"
                   className="size-8! bg-white text-black shadow-pop hover:bg-white/90"
                 >
-                  <Icon name="archive" className="text-[17px]" />
+                  <Icon name="delete" className="text-[17px]" />
                 </IconButton>
               </>
             )}
@@ -472,7 +476,7 @@ export function GoalCard({
       </div>
 
       {/* Overlapping rounded detail sheet */}
-      <div className="relative z-10 -mt-7 space-y-5 rounded-t-[28px] bg-card px-5 pt-6 pb-6 md:px-6">
+      <div data-detail-sheet className="relative z-10 -mt-7 space-y-5 rounded-t-[28px] bg-card px-5 pt-6 pb-6 md:px-6">
         {editing ? (
           <div className="space-y-4">
             {editingCover && (
@@ -609,6 +613,16 @@ export function GoalCard({
                 )}
               </p>
             </div>
+
+            {/* Phones: inline Tarik/Setor actions when rendered inside the card container (not a full-screen dialog) */}
+            {onBack && !footer && (
+              <div className="flex items-center gap-2.5">
+                <GoalMoneyButton goal={goal} wallets={wallets} mode="tarik" size="md" variant="tonal" className="flex-1" />
+                {goal.status !== "tercapai" && (
+                  <GoalMoneyButton goal={goal} wallets={wallets} mode="setor" size="md" variant="primary" className="flex-1" />
+                )}
+              </div>
+            )}
 
             {/* Stat tiles (matching reference's compact info cards) */}
             <dl className="grid grid-cols-2 gap-2.5">

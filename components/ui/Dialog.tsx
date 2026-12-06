@@ -99,19 +99,32 @@ export function Dialog({
       <AnimatePresence onExitComplete={() => ref.current?.close()}>
         {open && (
           <div key="layer" className="fixed inset-0 flex items-end justify-center md:items-center md:p-6">
-            <motion.div className="absolute inset-0 bg-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+            <motion.div
+              className={`absolute inset-0 ${mobile && fullMobile && transparentDesktop ? "bg-transparent" : "bg-scrim"}`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={onClose}
+            />
             {mobile && fullMobile ? (
               <motion.div
                 role="document"
                 data-catat-stage
-                className="relative flex h-full w-full flex-col bg-card text-left"
+                className="relative flex h-full w-full flex-col text-left"
                 initial={reduce ? { opacity: 0 } : { x: "100%" }}
                 animate={{ x: 0, opacity: 1 }}
-                exit={reduce ? { opacity: 0 } : { x: "100%", transition: SPRING_MOMENTUM }}
+                exit={reduce || transparentDesktop ? { opacity: 0, transition: { duration: 0.15 } } : { x: "100%", transition: SPRING_MOMENTUM }}
                 transition={SPRING}
               >
+                <motion.div
+                  aria-hidden
+                  initial={false}
+                  animate={{ opacity: transparentDesktop ? 0 : 1 }}
+                  transition={{ duration: 0.18, delay: transparentDesktop ? 0.18 : 0, ease: "easeOut" }}
+                  className="pointer-events-none absolute inset-0 bg-card"
+                />
                 {!bareMobile && (
-                  <div className="shrink-0 px-3 pt-[calc(0.5rem+env(safe-area-inset-top))]">
+                  <div className={`relative shrink-0 px-3 pt-[calc(0.5rem+env(safe-area-inset-top))] ${transparentDesktop ? "opacity-0" : ""}`}>
                     <IconButton onClick={onClose} aria-label={t("Kembali")}>
                       <Icon name="arrow_back" className="text-[26px]" />
                     </IconButton>
@@ -120,15 +133,15 @@ export function Dialog({
                 )}
                 <DialogFooter.Provider value={footer}>
                   <div
-                    className={
+                    className={`relative ${
                       bareMobile
                         ? "min-h-0 flex-1 overflow-y-auto overscroll-contain"
                         : "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
-                    }
+                    } ${transparentDesktop ? "opacity-0" : ""}`}
                   >
                     {children}
                   </div>
-                  <div ref={setFooter} className="shrink-0" />
+                  <div ref={setFooter} className="relative shrink-0" />
                 </DialogFooter.Provider>
               </motion.div>
             ) : mobile ? (

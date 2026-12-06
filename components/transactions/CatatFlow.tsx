@@ -90,7 +90,6 @@ export function CatatFlow({
   const [draft, setDraft] = useState<ReceiptDraft | null>(null);
   const [busy, setBusy] = useState<string | null>(start.text ? t("Mendeteksi transaksi…") : start.file ? t("Membaca foto…") : null);
   const [error, setError] = useState<string>();
-  const [round, setRound] = useState(0); // "Tambah lagi" starts a fresh form
   const [receipt, setReceipt] = useState<{ saved: Saved; phase: "printing" | "done" } | null>(null);
   const [stageReady, setStageReady] = useState(false);
   const [stageHost, setStageHost] = useState<Element | null>(null);
@@ -158,13 +157,6 @@ export function CatatFlow({
       return data ? { saved: data, phase: "done" } : null;
     });
   }, []);
-  const again = () => {
-    setDraft(null);
-    setRound((r) => r + 1);
-    setStep("form");
-    setStageReady(false);
-    setReceipt(null);
-  };
   const fade = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -8 }, transition: { duration: 0.2 } };
 
   return (
@@ -222,7 +214,6 @@ export function CatatFlow({
           className="space-y-3"
         >
           <TxForm
-            key={round}
             wallets={wallets}
             categories={categories}
             budgetPeriod={budgetPeriod}
@@ -246,7 +237,6 @@ export function CatatFlow({
                 phase={receipt.phase}
                 inline={external}
                 onClose={() => {
-                  again();
                   onDone?.();
                 }}
               />

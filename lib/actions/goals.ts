@@ -55,3 +55,16 @@ export async function setGoalArchived(id: string, archived: boolean): Promise<Ac
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+export async function deleteGoal(id: string): Promise<ActionState> {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.from("goals").delete().eq("id", id);
+  if (error?.code === "23503") {
+    const { error: arcErr } = await supabase.from("goals").update({ archived_at: new Date().toISOString() }).eq("id", id);
+    if (arcErr) return FAILED;
+  } else if (error) {
+    return FAILED;
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

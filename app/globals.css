@@ -374,9 +374,30 @@ html.ipad-cursor * {
       color-mix(in srgb, var(--c-tertiary) 10%, var(--c-surface)) 100%
     );
 }
+/* History receipt detail blurs the page behind it (translucent gradient on phones, blurred scrim on desktop). */
+.receipt-stage.receipt-blur {
+  background-color: color-mix(in srgb, var(--c-surface) 70%, transparent);
+  background-image:
+    radial-gradient(95% 55% at 50% 0%, color-mix(in srgb, var(--c-primary) 26%, transparent), transparent 72%),
+    radial-gradient(85% 50% at 85% 98%, color-mix(in srgb, var(--c-tertiary) 22%, transparent), transparent 70%);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+}
 @media (min-width: 768px) {
   .receipt-stage {
     background-color: transparent;
     background-image: none;
+  }
+  .receipt-stage.receipt-blur {
+    background-color: var(--c-scrim);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .receipt-stage.receipt-blur {
+    background-color: var(--c-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }

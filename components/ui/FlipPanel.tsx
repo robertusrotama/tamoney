@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { useT } from "@/components/I18n";
 import { IconButton } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -19,6 +19,8 @@ export function FlipPanel({
   title,
   onClose,
   transparentBack = false,
+  flushMobile = false,
+  frontRef,
   className = "",
 }: {
   flipped: boolean;
@@ -28,6 +30,9 @@ export function FlipPanel({
   onClose: () => void;
   /** Fades out the back face card chrome & header so an inline overlay (receipt stage) floats on a transparent panel. */
   transparentBack?: boolean;
+  /** Removes mobile outer padding & clips corners so a full-bleed detail hero reaches the top edge. */
+  flushMobile?: boolean;
+  frontRef?: Ref<HTMLDivElement>;
   className?: string;
 }) {
   const t = useT();
@@ -45,11 +50,14 @@ export function FlipPanel({
         className="h-full md:absolute md:inset-0"
       >
         <motion.div
+          ref={frontRef}
           inert={flipped}
           initial={false}
           animate={{ opacity: flipped ? 0 : 1 }}
           transition={swap}
-          className={`${face} flex h-full flex-col gap-6 rounded-[24px] bg-card p-5 md:gap-5 md:overflow-hidden md:p-6`}
+          className={`${face} relative flex h-full flex-col rounded-[24px] bg-card md:gap-5 md:overflow-hidden md:p-6 ${
+            flushMobile ? "gap-0 overflow-hidden p-0" : "gap-6 p-5"
+          }`}
         >
           {front}
         </motion.div>

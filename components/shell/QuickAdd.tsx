@@ -249,7 +249,7 @@ export function QuickAdd({
                 onClick={press}
                 aria-label={onBudget ? t("Catat gaji") : target === "wallet" ? t("Tambah Dompet") : t("Buat goal atau tagihan")}
                 whileTap={{ scale: 0.9 }}
-                className="flex size-[60px] items-center justify-center rounded-full bg-primary text-[30px] text-white shadow-pop"
+                className="flex size-[68px] items-center justify-center rounded-full bg-primary text-[30px] text-white shadow-pop"
               >
                 <Icon name="add" className="text-[1em]" />
               </motion.button>
@@ -260,7 +260,7 @@ export function QuickAdd({
               <motion.button
                 {...toggle}
                 whileTap={{ scale: 0.9 }}
-                className="relative flex size-[60px] items-center justify-center overflow-hidden rounded-full bg-primary text-[30px] text-white shadow-pop"
+                className="relative flex size-[68px] items-center justify-center overflow-hidden rounded-full bg-primary text-[30px] text-white shadow-pop"
               >
                 {grey}
                 <span className="relative">{plus}</span>

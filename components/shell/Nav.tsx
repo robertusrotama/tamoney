@@ -1,13 +1,15 @@
 "use client";
 
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useT } from "@/components/I18n";
 import { Icon } from "@/components/ui/Icon";
 import { isActive, isFramed, NAV_ITEMS, subNavFor } from "./active";
 
+const noop = () => () => {};
 const SPRING = { type: "spring", bounce: 0, duration: 0.4 } as const;
 
 /**
@@ -128,6 +130,7 @@ function SubNav() {
 function SideRail() {
   const path = usePathname();
   const t = useT();
+  const [hovered, setHovered] = useState<string | null>(null);
   return (
     <nav
       aria-label={t("Navigasi utama")}
@@ -136,21 +139,44 @@ function SideRail() {
       {NAV_ITEMS.map((i) => {
         const active = isActive(path, i.href);
         const label = t(i.label);
+        const showLabel = hovered === i.href;
         return (
-          <motion.div key={i.href} whileTap={{ scale: 0.92 }}>
+          <motion.div
+            key={i.href}
+            whileTap={{ scale: 0.92 }}
+            onMouseEnter={() => setHovered(i.href)}
+            onMouseLeave={() => setHovered((cur) => (cur === i.href ? null : cur))}
+            className="relative"
+          >
             <Link
               href={i.href}
               prefetch
               aria-current={active ? "page" : undefined}
               aria-label={label}
-              title={label}
+              onFocus={() => setHovered(i.href)}
+              onBlur={() => setHovered((cur) => (cur === i.href ? null : cur))}
               className="relative flex size-11 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
             >
-              {active && <motion.span layoutId="rail-pill" transition={SPRING} className="absolute inset-0 rounded-full bg-on-surface" />}
-              <span className={`relative flex ${active ? "text-card" : "text-on-surface-variant hover:text-on-surface"}`}>
+              {active && <motion.span layoutId="rail-pill" transition={SPRING} className="absolute inset-0 rounded-full bg-primary" />}
+              <span className={`relative flex ${active ? "text-on-primary" : "text-on-surface-variant hover:text-on-surface"}`}>
                 <Icon name={i.icon} filled={active} className="text-[21px]" />
               </span>
             </Link>
+            <AnimatePresence>
+              {showLabel && (
+                <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-full z-30 ml-3 flex items-center">
+                  <motion.span
+                    initial={{ opacity: 0, x: -6, scale: 0.96 }}
+                    animate={{ opacity: 1, x: 0, scale: 1 }}
+                    exit={{ opacity: 0, x: -6, scale: 0.96 }}
+                    transition={SPRING}
+                    className="rounded-full bg-card px-3 py-1.5 text-[13px] font-medium whitespace-nowrap text-on-surface shadow-pop"
+                  >
+                    {label}
+                  </motion.span>
+                </span>
+              )}
+            </AnimatePresence>
           </motion.div>
         );
       })}
@@ -203,11 +229,17 @@ function TabBar() {
   const path = usePathname();
   const t = useT();
   const [compact, setCompact] = useCompactOnScroll(path);
-  return (
+  const mounted = useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  );
+  if (!mounted) return null;
+  return createPortal(
     // the wrapper keeps clear of the + button while open; the bar centers itself when compact
     <div
       className={`pointer-events-none fixed inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] [@media(display-mode:standalone)]:bottom-[max(0.5rem,calc(env(safe-area-inset-bottom)-1rem))] z-40 flex justify-center pl-4 md:hidden ${
-        compact ? "pr-4" : "pr-[calc(1rem+60px+0.75rem)]"
+        compact ? "pr-4" : "pr-[calc(1rem+68px+0.75rem)]"
       }`}
     >
       <motion.nav
@@ -221,7 +253,7 @@ function TabBar() {
           setCompact(false);
         }}
         style={{ borderRadius: 9999 }}
-        className={`pointer-events-auto flex items-center bg-card shadow-pop ${compact ? "mb-2 h-11 gap-1 p-1.5" : "h-[60px] w-full gap-2 p-2"}`}
+        className={`pointer-events-auto flex items-center bg-card shadow-pop ${compact ? "h-12 gap-1 p-1.5" : "h-[68px] w-full gap-2 p-2"}`}
       >
         {NAV_ITEMS.map((i) => {
           const active = isActive(path, i.href);
@@ -233,7 +265,7 @@ function TabBar() {
                 aria-current={active ? "page" : undefined}
                 aria-label={t(i.label)}
                 className={`relative flex items-center justify-center gap-2 rounded-full bg-inset font-semibold ${
-                  compact ? "size-8 text-[13px]" : "h-11 text-[15px]"
+                  compact ? "size-9 text-[13px]" : "h-[52px] text-[15px]"
                 }`}
               >
                 {active && <motion.span layoutId="tab-pill" transition={SPRING} className="absolute inset-0 rounded-full bg-primary" />}
@@ -246,6 +278,7 @@ function TabBar() {
           );
         })}
       </motion.nav>
-    </div>
+    </div>,
+    document.body,
   );
 }

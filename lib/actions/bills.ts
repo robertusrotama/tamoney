@@ -75,3 +75,16 @@ export async function setBillArchived(id: string, archived: boolean): Promise<Ac
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+export async function deleteBill(id: string): Promise<ActionState> {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.from("bills").delete().eq("id", id);
+  if (error?.code === "23503") {
+    const { error: arcErr } = await supabase.from("bills").update({ archived_at: new Date().toISOString() }).eq("id", id);
+    if (arcErr) return FAILED;
+  } else if (error) {
+    return FAILED;
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

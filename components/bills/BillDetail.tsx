@@ -17,7 +17,7 @@ import { Picker } from "@/components/ui/Picker";
 import { Segmented } from "@/components/ui/Segmented";
 import { useFormDone } from "@/components/ui/useFormDone";
 import { WALLET_ICON } from "@/components/wallets/style";
-import { saveBill, setBillArchived, skipBill } from "@/lib/actions/bills";
+import { deleteBill, saveBill, skipBill } from "@/lib/actions/bills";
 import { resolveBankLogo } from "@/lib/bank-logo-match";
 import { dueLabel, dueStatus, type DueState } from "@/lib/bills";
 import type { BillPayment } from "@/lib/queries";
@@ -139,16 +139,20 @@ export function BillDetail({
     )
       run(() => skipBill(bill.id, bill.next_due));
   };
-  const archive = async () => {
+  const remove = async () => {
     if (
       await confirm({
-        title: t("Arsipkan {name}?", { name: bill.name }),
-        message: t("Tagihan berhenti diingatkan. Riwayat pembayarannya tetap tersimpan."),
-        confirmLabel: t("Arsipkan"),
+        title: t("Hapus {name}?", { name: bill.name }),
+        message: t("Tagihan akan dihapus dan berhenti diingatkan. Riwayat pembayarannya tetap tersimpan."),
+        confirmLabel: t("Hapus"),
         destructive: true,
       })
     )
-      run(() => setBillArchived(bill.id, true));
+      run(async () => {
+        const res = await deleteBill(bill.id);
+        if (!res.error) onBack?.();
+        return res;
+      });
   };
 
   const info: [string, string][] = [
@@ -199,6 +203,7 @@ export function BillDetail({
     <>
       {/* Full-bleed header (Unsplash cover when set, otherwise status gradient) matching Goals */}
       <div
+        data-detail-hero
         className="relative isolate flex h-56 w-full shrink-0 flex-col justify-between overflow-hidden md:h-60"
         style={activeCover ? { backgroundColor: hero.bg, minHeight: 224 } : { background: hero.gradient, minHeight: 224 }}
       >
@@ -220,7 +225,7 @@ export function BillDetail({
           />
         )}
 
-        <div className="flex items-center justify-between gap-2 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] md:px-5 md:pt-4">
+        <div className="flex items-center justify-between gap-2 px-4 pt-4 md:px-5">
           {onBack ? (
             editing ? (
               <Button
@@ -294,13 +299,13 @@ export function BillDetail({
                   <Icon name="edit" className="text-[16px]" /> {t("Ubah")}
                 </Button>
                 <IconButton
-                  aria-label={t("Arsipkan {name}", { name: bill.name })}
-                  onClick={archive}
+                  aria-label={t("Hapus {name}", { name: bill.name })}
+                  onClick={remove}
                   disabled={pending}
                   tone="inherit"
                   className="size-8! bg-white text-black shadow-pop hover:bg-white/90"
                 >
-                  <Icon name="archive" className="text-[17px]" />
+                  <Icon name="delete" className="text-[17px]" />
                 </IconButton>
               </>
             )}
@@ -335,7 +340,7 @@ export function BillDetail({
       </div>
 
       {/* Overlapping rounded detail sheet */}
-      <div className="relative z-10 -mt-7 space-y-5 rounded-t-[28px] bg-card px-5 pt-6 pb-6 md:px-6">
+      <div data-detail-sheet className="relative z-10 -mt-7 space-y-5 rounded-t-[28px] bg-card px-5 pt-6 pb-6 md:px-6">
         {editing ? (
           <div className="space-y-4">
             {editingVisual && (
@@ -450,6 +455,16 @@ export function BillDetail({
               </p>
               {error && <p className="mt-2 text-[13px] text-negative">{error}</p>}
             </div>
+
+            {/* Phones: inline Lewati/Bayar actions when rendered inside the card container (not a full-screen dialog) */}
+            {onBack && !footer && (
+              <div className="flex items-center gap-2.5">
+                <Button variant="tonal" size="md" className="flex-1" onClick={skip} disabled={pending}>
+                  <Icon name="skip_next" className="text-[18px]" /> {t("Lewati")}
+                </Button>
+                <PayBillButton bill={bill} wallets={wallets} size="md" variant="primary" className="flex-1" />
+              </div>
+            )}
 
             {/* Boxed info tiles (matching Goals' stat cards) */}
             <dl className="grid grid-cols-2 gap-2.5">

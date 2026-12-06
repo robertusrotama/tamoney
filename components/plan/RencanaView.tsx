@@ -1,8 +1,9 @@
 "use client";
 
+import gsap from "gsap";
 import { motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { dayHeader } from "@/components/analytics/AnalyticsView";
 import { BillDetail } from "@/components/bills/BillDetail";
 import { BillDialog, BillForm } from "@/components/bills/BillForm";
@@ -17,16 +18,14 @@ import {
 import { GoalCard, GoalPhotoCard } from "@/components/goals/GoalList";
 import { GoalDialog, GoalForm } from "@/components/goals/GoalForm";
 import { useLocale, useT } from "@/components/I18n";
-import { TxActions } from "@/components/transactions/TxActions";
-import { TxCard, useOpenRow } from "@/components/transactions/TxCard";
+import { TxCard } from "@/components/transactions/TxCard";
+import { useTxReceipt } from "@/components/transactions/TxReceipt";
 import { Button } from "@/components/ui/Button";
-import { Dialog, useDialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FlipPanel } from "@/components/ui/FlipPanel";
 import { Icon } from "@/components/ui/Icon";
+import { MobileTabs } from "@/components/ui/MobileTabs";
 import { Money } from "@/components/ui/Money";
-import { setBillArchived } from "@/lib/actions/bills";
-import { setGoalArchived } from "@/lib/actions/goals";
 import { dueLabel, dueStatus, monthTotal } from "@/lib/bills";
 import type { PosUsage } from "@/lib/budget";
 import { groupTxs } from "@/lib/drilldown";
@@ -114,67 +113,6 @@ function BillsSummary({ bills, today }: { bills: Bill[]; today: string }) {
   );
 }
 
-/** Rows of items hidden from the list (archived goals or bills) with a restore button each. */
-function ArchivedBar({
-  title,
-  items,
-  restore,
-}: {
-  title: string;
-  items: { id: string; name: string; icon: string; right?: ReactNode }[];
-  restore: (id: string) => Promise<unknown>;
-}) {
-  const t = useT();
-  const d = useDialog();
-  const [pending, start] = useTransition();
-  if (items.length === 0) return null;
-  return (
-    <section className="flex shrink-0 items-center justify-between gap-3 rounded-[28px] bg-card py-3 pr-3 pl-6">
-      <p className="flex items-center gap-2 text-[14px] text-on-surface-variant">
-        <span
-          aria-hidden
-          className="size-2 shrink-0 rounded-full bg-on-surface-variant"
-        />
-        {t("{n} diarsipkan", { n: items.length })}
-      </p>
-      <button
-        type="button"
-        onClick={d.show}
-        className="flex h-9 shrink-0 items-center rounded-full bg-inset px-[18px] text-[14px] font-medium hover:bg-surface-dim focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-      >
-        {t("Lihat")}
-      </button>
-      <Dialog open={d.open} origin={d.origin} onClose={d.close} title={title}>
-        <ul className="overflow-hidden rounded-[16px] bg-inset">
-          {items.map((i) => (
-            <li
-              key={i.id}
-              className="flex items-center gap-3 border-b border-outline px-4 py-2.5 last:border-0"
-            >
-              <Icon
-                name={i.icon}
-                className="text-[20px] text-on-surface-variant"
-              />
-              <span className="min-w-0 flex-1 truncate text-[17px]">
-                {i.name}
-              </span>
-              {i.right}
-              <Button
-                variant="tonal"
-                size="sm"
-                disabled={pending}
-                onClick={() => start(() => void restore(i.id))}
-              >
-                {t("Pulihkan")}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      </Dialog>
-    </section>
-  );
-}
-
 /**
  * Rencana, laid out like Dompet: Budget / Goals / Tagihan as tabs on a list card on the left (press an item to pick it), the
  * picked one in full on the right. The tab lives only in ?tab= so links, notifications and the shell's + agree with it.
@@ -210,24 +148,66 @@ export function RencanaView({
   const t = useT();
   const locale = useLocale();
   const tab = planTab(useSearchParams().get("tab"));
+  const [pick, setPick] = useState<Partial<Record<PlanTab, string>>>({});
+  const [mobileGoalId, setMobileGoalId] = useState<string | null>(null);
+  const [mobileBillId, setMobileBillId] = useState<string | null>(null);
+  const mobileFrontRef = useRef<HTMLDivElement>(null);
+  const desktopPanelRef = useRef<HTMLDivElement>(null);
+  const prevHeightRef = useRef<number | null>(null);
+  const pendingSnapRef = useRef<HTMLElement | null>(null);
+
+  const captureMobileTransition = () => {
+    const el = mobileFrontRef.current;
+    if (!el || window.matchMedia("(min-width: 48rem)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    prevHeightRef.current = el.offsetHeight;
+    pendingSnapRef.current?.remove();
+    const snap = el.cloneNode(true) as HTMLElement;
+    snap.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+    snap.setAttribute("aria-hidden", "true");
+    snap.style.position = "absolute";
+    snap.style.inset = "0";
+    snap.style.height = `${el.offsetHeight}px`;
+    snap.style.margin = "0";
+    snap.style.zIndex = "20";
+    snap.style.pointerEvents = "none";
+    snap.style.background = "var(--c-card)";
+    snap.style.borderRadius = "24px";
+    snap.style.overflow = "hidden";
+    snap.style.transform = "none";
+    pendingSnapRef.current = snap;
+  };
+
   const setTab = (v: PlanTab) => {
+    if (v === tab && !mobileGoalId && !mobileBillId) return;
+    captureMobileTransition();
+    setMobileGoalId(null);
+    setMobileBillId(null);
     const sp = new URLSearchParams(window.location.search);
     sp.set("tab", v);
     window.history.replaceState(null, "", `${window.location.pathname}?${sp}`);
   };
-  const [pick, setPick] = useState<Partial<Record<PlanTab, string>>>({});
-  const [mobileGoalId, setMobileGoalId] = useState<string | null>(null);
-  const [mobileBillId, setMobileBillId] = useState<string | null>(null);
   const choose = (id: string) => setPick((p) => ({ ...p, [tab]: id }));
   const openGoal = (id: string) => {
     choose(id);
-    if (!window.matchMedia("(min-width: 48rem)").matches) setMobileGoalId(id);
+    if (!window.matchMedia("(min-width: 48rem)").matches) {
+      captureMobileTransition();
+      setMobileGoalId(id);
+    }
   };
   const openBill = (id: string) => {
     choose(id);
-    if (!window.matchMedia("(min-width: 48rem)").matches) setMobileBillId(id);
+    if (!window.matchMedia("(min-width: 48rem)").matches) {
+      captureMobileTransition();
+      setMobileBillId(id);
+    }
   };
-  const row = useOpenRow();
+  const closeMobileDetail = () => {
+    captureMobileTransition();
+    setMobileGoalId(null);
+    setMobileBillId(null);
+  };
+  const receipt = useTxReceipt(allWallets, categories);
 
   // The add button turns the list card over into the form (desktop); `opens` gives every opening a fresh form.
   const [adding, setAdding] = useState(false);
@@ -455,49 +435,141 @@ export function RencanaView({
       </>
     );
 
-  const archivedGoals = goals.filter((g) => g.archived_at);
-  const archivedBills = bills.filter((b) => b.archived_at);
+  const showingMobileDetail = (tab === "goals" && !!mobileGoal) || (tab === "tagihan" && !!mobileBill);
+  const mobileKey = tab === "goals" && mobileGoal ? `goal-${mobileGoal.id}` : tab === "tagihan" && mobileBill ? `bill-${mobileBill.id}` : `list-${tab}`;
+  const desktopKey = tab === "budget" ? `budget-${pos?.group.id ?? "empty"}` : tab === "goals" ? `goals-${goal?.id ?? "empty"}` : `tagihan-${bill?.id ?? "empty"}`;
+
+  const prevMobileKeyRef = useRef(mobileKey);
+  const prevDesktopKeyRef = useRef(desktopKey);
+
+  // Silky GSAP container height + layered hero/sheet transition on phones (list <-> detail and tab switch).
+  useLayoutEffect(() => {
+    const prevKey = prevMobileKeyRef.current;
+    prevMobileKeyRef.current = mobileKey;
+    const snap = pendingSnapRef.current;
+    pendingSnapRef.current = null;
+    const prevH = prevHeightRef.current;
+    prevHeightRef.current = null;
+
+    if (prevKey === mobileKey) {
+      snap?.remove();
+      return;
+    }
+    const el = mobileFrontRef.current;
+    if (!el || window.matchMedia("(min-width: 48rem)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      snap?.remove();
+      return;
+    }
+
+    el.style.height = "auto";
+    const nextH = el.scrollHeight;
+    if (snap) el.appendChild(snap);
+
+    const ctx = gsap.context(() => {
+      if (prevH && Math.abs(prevH - nextH) > 2) {
+        gsap.fromTo(el, { height: prevH, overflow: "hidden" }, { height: nextH, duration: 0.48, ease: "power3.inOut", clearProps: "height,overflow" });
+      }
+      if (snap) {
+        gsap.to(snap, {
+          opacity: 0,
+          scale: showingMobileDetail ? 0.97 : 1.015,
+          y: showingMobileDetail ? -8 : 10,
+          duration: 0.28,
+          ease: "power2.out",
+          onComplete: () => snap.remove(),
+        });
+      }
+      if (showingMobileDetail) {
+        const hero = el.querySelector<HTMLElement>("[data-detail-hero]");
+        const sheet = el.querySelector<HTMLElement>("[data-detail-sheet]");
+        if (hero) {
+          gsap.fromTo(hero, { opacity: 0, scale: 1.06 }, { opacity: 1, scale: 1, duration: 0.52, ease: "power3.out", clearProps: "transform,opacity" });
+        }
+        if (sheet) {
+          gsap.fromTo(sheet, { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.5, delay: 0.04, ease: "power3.out", clearProps: "transform,opacity" });
+        }
+        if (el.getBoundingClientRect().top < 12) {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      } else {
+        const panel = el.querySelector<HTMLElement>("[data-mobile-panel]");
+        if (panel) {
+          gsap.fromTo(panel, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.42, delay: 0.04, ease: "power3.out", clearProps: "transform,opacity" });
+        }
+      }
+    }, mobileFrontRef);
+
+    return () => {
+      ctx.revert();
+      snap?.remove();
+    };
+  }, [mobileKey, showingMobileDetail]);
+
+  // Smooth GSAP entrance on desktop right-column selection & tab changes.
+  useLayoutEffect(() => {
+    const prevKey = prevDesktopKeyRef.current;
+    prevDesktopKeyRef.current = desktopKey;
+    if (prevKey === desktopKey) return;
+    const root = desktopPanelRef.current;
+    if (!root || window.matchMedia("(max-width: 767px)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const ctx = gsap.context(() => {
+      const hero = root.querySelector<HTMLElement>("[data-detail-hero]");
+      const sheet = root.querySelector<HTMLElement>("[data-detail-sheet]");
+      if (hero && sheet) {
+        gsap.fromTo(hero, { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1, duration: 0.44, ease: "power3.out", clearProps: "transform,opacity" });
+        gsap.fromTo(sheet, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.44, delay: 0.04, ease: "power3.out", clearProps: "transform,opacity" });
+      } else {
+        gsap.fromTo(root, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.36, ease: "power3.out", clearProps: "transform,opacity" });
+      }
+    }, desktopPanelRef);
+
+    return () => ctx.revert();
+  }, [desktopKey]);
 
   return (
     // The frame (nav, profile) is in the layout: these containers fill its grid.
     <>
+      <MobileTabs value={tab} onChange={setTab} options={tabs} layoutId="rencana-mobile-tab" />
       <FlipPanel
-        className="md:col-start-1 md:row-start-2 md:min-h-0"
+        className="scroll-mt-4 md:col-start-1 md:row-start-2 md:min-h-0"
+        frontRef={mobileFrontRef}
         flipped={adding}
+        flushMobile={showingMobileDetail}
         title={addLabel}
         onClose={() => setAdding(false)}
         back={back}
         front={
-          <>
-            <div role="tablist" className="flex shrink-0 gap-1 md:hidden">
-              {tabs.map((o) => (
-                <motion.button
-                  key={o.value}
-                  type="button"
-                  role="tab"
-                  aria-selected={o.value === tab}
-                  onClick={() => setTab(o.value)}
-                  whileTap={{ scale: 0.96 }}
-                  className="relative flex h-9 items-center rounded-full bg-inset px-4 text-[14px] font-medium hover:brightness-95 dark:hover:brightness-125 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-                >
-                  {/* one blue pill that slides to the picked tab */}
-                  {o.value === tab && (
-                    <motion.span
-                      layoutId="rencana-tab"
-                      transition={{ type: "spring", bounce: 0, duration: 0.35 }}
-                      className="absolute inset-0 rounded-full bg-primary"
-                    />
-                  )}
-                  <span
-                    className={`relative transition-colors duration-200 ${o.value === tab ? "text-on-primary" : "text-on-surface"}`}
-                  >
-                    {o.label}
-                  </span>
-                </motion.button>
-              ))}
+          tab === "goals" && mobileGoal ? (
+            <div key={mobileKey} className="md:hidden">
+              <GoalCard
+                goal={mobileGoal}
+                goalTxs={goalTxs}
+                wallets={wallets}
+                allWallets={allWallets}
+                payday={payday}
+                periodMonth={periodMonth}
+                today={today}
+                onBack={closeMobileDetail}
+              />
             </div>
-            {list}
-          </>
+          ) : tab === "tagihan" && mobileBill ? (
+            <div key={mobileKey} className="md:hidden">
+              <BillDetail
+                bill={mobileBill}
+                payments={payments}
+                wallets={wallets}
+                allWallets={allWallets}
+                categories={expense}
+                today={today}
+                onBack={closeMobileDetail}
+              />
+            </div>
+          ) : (
+            <div key={mobileKey} data-mobile-panel className="flex min-h-0 flex-1 flex-col gap-5">
+              {list}
+            </div>
+          )
         }
       />
       {/* phones: the + in the tab bar presses the hidden dialog button (data-add) */}
@@ -546,6 +618,7 @@ export function RencanaView({
           )}
 
           <div className="flex flex-col gap-3 md:min-h-0 md:flex-1 md:overflow-y-auto [&>*]:shrink-0">
+            <div ref={desktopPanelRef} key={desktopKey} className="flex flex-col gap-3">
             {tab === "budget" &&
               (budget && pos && detail ? (
                 <>
@@ -640,16 +713,7 @@ export function RencanaView({
                                 key={x.id}
                                 tx={x}
                                 walletName={walletName}
-                                open={row.isOpen(x.id)}
-                                onToggle={() => row.toggle(x.id)}
-                                actions={
-                                  <TxActions
-                                    tiles
-                                    tx={x}
-                                    allWallets={allWallets}
-                                    categories={categories}
-                                  />
-                                }
+                                onOpen={() => receipt.open(x)}
                               />
                             ))}
                           </div>
@@ -708,83 +772,11 @@ export function RencanaView({
                   {addAction}
                 </EmptyState>
               ))}
+            </div>
           </div>
         </section>
-
-        {tab === "goals" && (
-          <ArchivedBar
-            title={t("Diarsipkan")}
-            items={archivedGoals.map((g) => ({
-              id: g.id,
-              name: g.name,
-              icon: g.icon,
-              right: (
-                <Money
-                  value={g.saved}
-                  className="text-[15px] text-on-surface-variant"
-                />
-              ),
-            }))}
-            restore={(id) => setGoalArchived(id, false)}
-          />
-        )}
-        {tab === "tagihan" && (
-          <ArchivedBar
-            title={t("Diarsipkan")}
-            items={archivedBills.map((b) => ({
-              id: b.id,
-              name: b.name,
-              icon: b.icon,
-            }))}
-            restore={(id) => setBillArchived(id, false)}
-          />
-        )}
       </div>
-
-      {/* Phones: tapping a goal card slides open a full-screen detail page with full-bleed photo header + floating back button */}
-      <Dialog
-        open={tab === "goals" && !!mobileGoal}
-        onClose={() => setMobileGoalId(null)}
-        title={mobileGoal?.name ?? ""}
-        fullMobile
-        bareMobile
-      >
-        {mobileGoal && (
-          <GoalCard
-            key={mobileGoal.id}
-            goal={mobileGoal}
-            goalTxs={goalTxs}
-            wallets={wallets}
-            allWallets={allWallets}
-            payday={payday}
-            periodMonth={periodMonth}
-            today={today}
-            onBack={() => setMobileGoalId(null)}
-          />
-        )}
-      </Dialog>
-
-      {/* Phones: tapping a bill tile slides open a full-screen detail page matching Goals */}
-      <Dialog
-        open={tab === "tagihan" && !!mobileBill}
-        onClose={() => setMobileBillId(null)}
-        title={mobileBill?.name ?? ""}
-        fullMobile
-        bareMobile
-      >
-        {mobileBill && (
-          <BillDetail
-            key={mobileBill.id}
-            bill={mobileBill}
-            payments={payments}
-            wallets={wallets}
-            allWallets={allWallets}
-            categories={expense}
-            today={today}
-            onBack={() => setMobileBillId(null)}
-          />
-        )}
-      </Dialog>
+      {receipt.node}
     </>
   );
 }
