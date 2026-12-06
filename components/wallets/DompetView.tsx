@@ -238,7 +238,13 @@ export function DompetView({
               tabKey={tab}
               inv={inv}
               networks={networks}
+              pickedId={current?.id ?? null}
+              flipped={flipped}
+              face={face}
+              error={error}
               onPick={(wid) => setPick(wid)}
+              onFlip={flip}
+              onFront={() => setCard(null)}
               onMove={move}
               onDrop={saveOrder}
             />
@@ -249,13 +255,6 @@ export function DompetView({
               wallet={current}
               wallets={wallets}
               formTypes={formTypes}
-              face={face}
-              maskedCard={masked(current)}
-              network={networks[current.id]}
-              flipped={flipped}
-              onFlip={flip}
-              onFront={() => setCard(null)}
-              error={error}
               editing={editing}
               onEditChange={setEditing}
               onDelete={() => setRemoving(true)}

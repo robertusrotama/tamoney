@@ -19,6 +19,7 @@ export function SortableCard({
   count,
   step,
   axis = "y",
+  disabled = false,
   style,
   onMove,
   onDrop,
@@ -30,6 +31,7 @@ export function SortableCard({
   step: number;
   /** "x" for a horizontal strip (phone). */
   axis?: "x" | "y";
+  disabled?: boolean;
   style?: CSSProperties;
   onMove: (id: string, to: number) => void;
   onDrop: () => void;
@@ -82,6 +84,7 @@ export function SortableCard({
         onDrop();
       }}
       onPointerDown={(e) => {
+        if (disabled) return;
         if (e.pointerType === "mouse" && e.button !== 0) return;
         swallow.current = false;
         start.current = { x: e.clientX, y: e.clientY };
