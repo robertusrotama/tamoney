@@ -112,6 +112,8 @@ export const EN: Record<string, string> = {
   "Arsipkan {name}?": "Archive {name}?",
   "Arsipkan menyembunyikan dompet dan menyimpan riwayatnya (bisa dipulihkan). Hapus permanen tidak bisa dibatalkan dan hanya bisa untuk dompet yang belum punya transaksi.": "Archive hides the wallet and keeps its history (can be restored). Permanent delete cannot be undone and only works for a wallet with no transactions.",
   "Hapus permanen": "Delete permanently",
+  "Goal akan dihapus. Setoran yang sudah tercatat tetap ada di riwayat transfer.": "The goal will be deleted. Recorded deposits remain in your transfer history.",
+  "Tagihan akan dihapus dan berhenti diingatkan. Riwayat pembayarannya tetap tersimpan.": "The bill will be deleted and reminders will stop. Its payment history is kept.",
   "Dompet ini masih punya transaksi, tagihan, target, atau saham. Arsipkan saja.": "This wallet still has transactions, bills, goals or stocks. Archive it instead.",
   "Atur password baru": "Set a new password",
   "Bank": "Bank",
@@ -777,6 +779,7 @@ export const EN: Record<string, string> = {
   "Mencetak struk…": "Printing receipt…",
   "Struk transaksi": "Transaction receipt",
   "Struk": "Receipt",
+  "Detail transaksi": "Transaction detail",
   "Geser ke bawah untuk tutup": "Swipe down to close",
   "Pengeluaran sudah dicatat di Riwayat.": "Expense has been added to your History.",
   "Pemasukan sudah dicatat di Riwayat.": "Income has been added to your History.",
@@ -935,4 +938,5 @@ export const EN: Record<string, string> = {
   "Hapus logo": "Remove logo",
   "Logo tidak ditemukan. Coba nama merek lain.": "No logos found. Try another brand name.",
   "{pct}% terpakai": "{pct}% used",
+  "Perkecil": "Minimize",
 };

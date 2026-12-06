@@ -66,6 +66,7 @@ Satu catatan per keputusan atau fakta proyek. Keputusan baru → catatan baru di
 - [[redesign-navigasi-rail]] — redesain shell desktop: rail ikon kiri, pil sub-menu tengah atas, bel + profil kanan atas, kartu saldo bersih, dan kanvas mesh gradient (2026-11-30)
 - [[analitik-dashboard]] — sub-menu Riwayat (default) & Dashboard 4 kartu tenang di `/` memakai data ter-cache tanpa query DB baru (2026-11-30)
 - [[budget-gauge-overview]] — kolom kiri Rencana → Budget jadi spidometer 180° tersegmen dengan tooltip pie chart + kartu meteran 36-segmen (chip ringkas di HP) (2026-11-30)
+- [[dompet-hp-stack-gsap]] — tampilan Dompet HP jadi tumpukan kartu vertikal GSAP + sheet riwayat transaksi yang bisa diseret ke full history (2026-12-06)
 
 ## Riwayat desain
 - Spec: `docs/superpowers/specs/2026-10-29-tamoney-fase1-2-design.md`
