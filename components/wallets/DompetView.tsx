@@ -93,6 +93,7 @@ export function DompetView({
   const insightTab = inv && tab === "insight";
   const setTab = (v: string) => {
     setPick(null);
+    setSheetMinY(undefined);
     const sp = new URLSearchParams(window.location.search);
     sp.set("tab", v);
     window.history.replaceState(null, "", `${window.location.pathname}?${sp}`);
@@ -113,6 +114,7 @@ export function DompetView({
   const addTab = (insightTab ? "investasi" : tab) as WalletGroup;
   const insight = inv ? investmentInsight(wallets, holdings) : null;
   const [pick, setPick] = useState<string | null>(null);
+  const [sheetMinY, setSheetMinY] = useState<number | undefined>(undefined);
   const picked = insightTab ? null : phone ? (list.find((w) => w.id === pick) ?? null) : (list.find((w) => w.id === pick) ?? list[0] ?? null);
   const id = picked?.id ?? null;
 
@@ -246,6 +248,7 @@ export function DompetView({
               onFront={() => setCard(null)}
               onMove={move}
               onDrop={saveOrder}
+              onSheetMinY={setSheetMinY}
             />
           )}
           {archivedBar}
@@ -258,9 +261,13 @@ export function DompetView({
               flipped={flipped}
               error={error}
               editing={editing}
+              minHalfY={sheetMinY}
               onEditChange={setEditing}
               onDelete={() => setRemoving(true)}
-              onClose={() => setPick(null)}
+              onClose={() => {
+                setPick(null);
+                setSheetMinY(undefined);
+              }}
               txs={mine}
               walletName={walletName}
               onOpenTx={(x) => receipt.open(x)}

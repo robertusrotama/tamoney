@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { circularStackSlot, resolveSheetSnap, sheetDetents, snapTargetY, stackCardTarget } from "./wallet-sheet";
+import { circularStackSlot, resolveSheetSnap, sheetDetents, snapTargetY, STACK_STEP, stackCardTarget } from "./wallet-sheet";
 
 describe("sheetDetents", () => {
   it("computes ordered detents for a standard 844px phone viewport", () => {
@@ -8,6 +8,18 @@ describe("sheetDetents", () => {
     expect(d.fullY).toBeLessThan(d.halfY);
     expect(d.halfY).toBeLessThan(d.closeY);
     expect(d.closeY).toBe(844);
+  });
+
+  it("pushes halfY below minHalfY so the sheet keeps a clean gap below the active card", () => {
+    const d = sheetDetents(844, 468);
+    expect(d.halfY).toBe(468);
+    expect(d.halfY).toBeLessThan(d.closeY - 160);
+  });
+
+  it("caps halfY on short screens so at least 160px of the sheet stays visible", () => {
+    const d = sheetDetents(600, 520);
+    expect(d.halfY).toBe(440);
+    expect(d.halfY).toBeGreaterThan(d.fullY);
   });
 
   it("keeps fullY < halfY < closeY even on very short or zero viewports", () => {
@@ -67,14 +79,15 @@ describe("circularStackSlot", () => {
 });
 
 describe("stackCardTarget", () => {
-  it("keeps full 28px peek separation when card 0 is active and card 4 wraps above it", () => {
+  it("uses compact STACK_STEP (58px) and keeps clean peek separation when card 0 is active", () => {
+    expect(STACK_STEP).toBe(58);
     const c0 = stackCardTarget(0, 0, 5);
     const c4 = stackCardTarget(4, 0, 5);
     const c3 = stackCardTarget(3, 0, 5);
-    // screen Y = naturalY + y; c3 at 0px, c4 at 28px, c0 at 56px
-    expect(0 * 76 + c0.y).toBe(56);
-    expect(4 * 76 + c4.y).toBe(28);
-    expect(3 * 76 + c3.y).toBe(0);
+    // screen Y = naturalY + y; c3 at 0px, c4 at 22px, c0 at 44px
+    expect(0 * 58 + c0.y).toBe(44);
+    expect(4 * 58 + c4.y).toBe(22);
+    expect(3 * 58 + c3.y).toBe(0);
     expect(c0.opacity).toBe(1);
     expect(c4.opacity).toBe(1);
     expect(c3.opacity).toBe(1);

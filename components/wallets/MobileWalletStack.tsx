@@ -8,7 +8,7 @@ import { useT } from "@/components/I18n";
 import { EmptyState } from "@/components/ui/EmptyState";
 import type { CardNetwork } from "@/lib/card-network";
 import type { Wallet } from "@/lib/types";
-import { circularStackSlot, MAX_PEEK, STACK_STEP, stackCardTarget } from "@/lib/wallet-sheet";
+import { circularStackSlot, MAX_PEEK, PEEK_STEP, STACK_STEP, stackCardTarget } from "@/lib/wallet-sheet";
 import { FlipCard } from "./FlipCard";
 import { SortableCard } from "./SortableCard";
 import { CARD_H, WalletBack, WalletFace } from "./WalletFace";
@@ -34,6 +34,7 @@ export function MobileWalletStack({
   onFront,
   onMove,
   onDrop,
+  onSheetMinY,
 }: {
   list: Wallet[];
   tabKey: string;
@@ -47,10 +48,12 @@ export function MobileWalletStack({
   onFront: () => void;
   onMove: (id: string, to: number) => void;
   onDrop: () => void;
+  onSheetMinY?: (y: number | undefined) => void;
 }) {
   const t = useT();
   const stackRef = useRef<HTMLDivElement>(null);
   const pickedRef = useRef<string | null>(pickedId);
+  const onSheetMinYRef = useRef(onSheetMinY);
   const enteringRef = useRef(false);
   const wasPickedRef = useRef(false);
   const prevTabRef = useRef(tabKey);
@@ -65,6 +68,10 @@ export function MobileWalletStack({
   useEffect(() => {
     pickedRef.current = pickedId;
   }, [pickedId]);
+
+  useEffect(() => {
+    onSheetMinYRef.current = onSheetMinY;
+  }, [onSheetMinY]);
 
   useEffect(() => () => window.clearTimeout(swipeTimerRef.current), []);
 
@@ -178,6 +185,11 @@ export function MobileWalletStack({
     if (!wasPicked && window.scrollY > 0) {
       window.scrollTo({ top: 0, behavior: "auto" });
     }
+
+    const peekCount = Math.min(Math.max(0, count - 1), MAX_PEEK);
+    const activeY = peekCount * PEEK_STEP;
+    const rect = root.getBoundingClientRect();
+    onSheetMinYRef.current?.(Math.round(rect.top + activeY + CARD_H + 14));
 
     cards.forEach((el, i) => {
       const target = stackCardTarget(i, pickedIndex, count);

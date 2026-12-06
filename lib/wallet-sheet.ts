@@ -1,5 +1,5 @@
-export const STACK_STEP = 76; // px of each card's top strip exposed above the next card
-export const PEEK_STEP = 28; // px of each back card peeking behind the active card
+export const STACK_STEP = 58; // px of each card's top strip exposed above the next card
+export const PEEK_STEP = 22; // px of each back card peeking behind the active card
 export const MAX_PEEK = 2; // how many cards behind the active card stay visible
 const CARD_HEIGHT = 207;
 
@@ -10,11 +10,15 @@ export type StackSlot = { role: "active" | "peek" | "hidden"; slot: number; zInd
 const FLICK_VELOCITY = 450; // px/s
 
 /** Vertical Y positions (px from viewport top) for the mobile wallet history sheet's two detents and closed state. */
-export function sheetDetents(viewportHeight: number): SheetDetents {
+export function sheetDetents(viewportHeight: number, minHalfY?: number): SheetDetents {
   const safeH = Math.max(240, Number.isFinite(viewportHeight) ? viewportHeight : 844);
   const fullY = Math.max(24, Math.min(64, Math.round(safeH * 0.065)));
-  const halfY = Math.max(fullY + 96, Math.round(safeH * 0.52));
-  const closeY = Math.max(halfY + 48, Math.round(safeH));
+  const rawClose = Math.max(fullY + 144, Math.round(safeH));
+  const baseHalf = Math.max(fullY + 96, Math.round(safeH * 0.52));
+  const wantedHalf = minHalfY !== undefined && Number.isFinite(minHalfY) ? Math.max(baseHalf, Math.round(minHalfY)) : baseHalf;
+  const maxHalf = Math.max(fullY + 96, rawClose - 160);
+  const halfY = Math.min(wantedHalf, maxHalf);
+  const closeY = Math.max(halfY + 48, rawClose);
   return { fullY, halfY, closeY };
 }
 

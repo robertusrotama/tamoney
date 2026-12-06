@@ -37,6 +37,7 @@ export function MobileWalletSheet({
   flipped,
   error,
   editing,
+  minHalfY,
   onEditChange,
   onDelete,
   onClose,
@@ -56,6 +57,7 @@ export function MobileWalletSheet({
   flipped: boolean;
   error?: string;
   editing: boolean;
+  minHalfY?: number;
   onEditChange: (v: boolean) => void;
   onDelete: () => void;
   onClose: () => void;
@@ -79,14 +81,19 @@ export function MobileWalletSheet({
   const swipeStart = useRef<{ y: number; scrollTop: number } | null>(null);
 
   const [snap, setSnap] = useState<"half" | "full">("half");
-  const [detents, setDetents] = useState<SheetDetents>(() => sheetDetents(typeof window === "undefined" ? 844 : window.innerHeight));
+  const [detents, setDetents] = useState<SheetDetents>(() => sheetDetents(typeof window === "undefined" ? 844 : window.innerHeight, minHalfY));
   const detentsRef = useRef(detents);
+  const minHalfRef = useRef(minHalfY);
   const snapRef = useRef<"half" | "full">(snap);
   const onCloseRef = useRef(onClose);
 
   useEffect(() => {
     detentsRef.current = detents;
   }, [detents]);
+
+  useEffect(() => {
+    minHalfRef.current = minHalfY;
+  }, [minHalfY]);
 
   useEffect(() => {
     snapRef.current = snap;
@@ -145,7 +152,7 @@ export function MobileWalletSheet({
       if (e.key === "Escape" && !document.querySelector("dialog[open]")) animateClose();
     };
     const onResize = () => {
-      const next = sheetDetents(window.innerHeight);
+      const next = sheetDetents(window.innerHeight, minHalfRef.current);
       detentsRef.current = next;
       setDetents(next);
       draggableRef.current?.applyBounds({ minY: next.fullY, maxY: next.closeY });
@@ -170,7 +177,7 @@ export function MobileWalletSheet({
     const handle = handleRef.current;
     if (!sheet || !handle) return;
 
-    const initialDetents = sheetDetents(window.innerHeight);
+    const initialDetents = sheetDetents(window.innerHeight, minHalfRef.current);
     detentsRef.current = initialDetents;
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -214,6 +221,23 @@ export function MobileWalletSheet({
       ctx.revert();
     };
   }, [mounted, snapTo]);
+
+  // Keep half detent aligned below the active card when measured minHalfY updates
+  useEffect(() => {
+    if (!mounted || minHalfY === undefined) return;
+    const next = sheetDetents(window.innerHeight, minHalfY);
+    detentsRef.current = next;
+    draggableRef.current?.applyBounds({ minY: next.fullY, maxY: next.closeY });
+    if (!closingRef.current && snapRef.current === "half" && sheetRef.current) {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      gsap.to(sheetRef.current, {
+        y: next.halfY,
+        duration: reduce ? 0 : 0.28,
+        ease: "power3.out",
+        onUpdate: () => draggableRef.current?.update(),
+      });
+    }
+  }, [mounted, minHalfY]);
 
   // Reset internal scroll on card switch, and cancel any in-flight close if user picked another card
   useEffect(() => {
